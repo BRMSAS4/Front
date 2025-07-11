@@ -1,115 +1,226 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+'use client';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTheme } from "@/contexts/ThemeContext";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+export default function LoginPage() {
+  const [email, setEmail] = useState<string>("");
+  const [senha, setSenha] = useState<string>("");
+  const [lembrar, setLembrar] = useState(false);
+  const { tema, alternarTema } = useTheme();
+  const router = useRouter();
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+  const isEscuro = tema === "escuro";
 
-export default function Home() {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    try {
+      const response = await fetch("http://159.65.242.223:8003/api/v1/accounts/login/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password: senha }),
+      });
+
+      const data = await response.json();
+      const accessToken = data.data.token?.access;
+      const refreshToken = data.data.token?.refresh;
+
+      if (response.ok) {
+        localStorage.setItem("accessToken", accessToken);
+        localStorage.setItem("refreshToken", refreshToken);
+        localStorage.setItem("loginTimestamp", Date.now().toString());
+
+        alert("✅ Login bem-sucedido! " + (data.message || ""));
+        router.push("/menupage");
+      } else {
+        alert("❌ Erro no login: " + (data.message || "Verifique os dados."));
+      }
+    } catch (err: any) {
+      alert("❌ Erro na requisição: " + err.message);
+    }
+  };
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]`}
-    >
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/pages/index.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
+      
+      {/* Fundo com brilho reduzido */}
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundImage: "url('/fundo2.jpeg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          filter: "brightness(60%)",
+          zIndex: 0,
+        }}
+      />
+
+      {/* Conteúdo */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 1,
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "1rem",
+          color: isEscuro ? "white" : "black",
+        }}
+      >
+        {/* Card Central */}
+        <div
+          style={{
+            display: "flex",
+            width: "700px",
+            height: "420px",
+            justifyContent: "center",
+            backgroundColor: isEscuro ? "#1f1f1f" : "#ffffff",
+            borderRadius: "1rem",
+            boxShadow: isEscuro
+              ? "0 0 12px rgb(255, 255, 255)"
+              : "0 0 12px rgba(0, 0, 0, 0.1)",
+            overflow: "hidden",
+          }}
+        >
+          {/* Lado esquerdo - Formulário */}
+          <div
+            style={{
+              width: "50%",
+              padding: "2rem",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+            <h2 style={{ fontSize: "1.8rem", marginBottom: "1rem", fontWeight: "bold" }}>
+              Login
+            </h2>
+
+            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <input
+                type="email"
+                placeholder="Usuário"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                style={{
+                  padding: "0.5rem",
+                  borderRadius: "0.5rem",
+                  border: "1px solid #ccc",
+                  backgroundColor: isEscuro ? "#2c2c2c" : "#fff",
+                  color: isEscuro ? "white" : "black",
+                }}
+                required
+              />
+              <input
+                type="password"
+                placeholder="Senha"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                style={{
+                  padding: "0.5rem",
+                  borderRadius: "0.5rem",
+                  border: "1px solid #ccc",
+                  backgroundColor: isEscuro ? "#2c2c2c" : "#fff",
+                  color: isEscuro ? "white" : "black",
+                }}
+                required
+              />
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <input
+                  type="checkbox"
+                  checked={lembrar}
+                  onChange={() => setLembrar(!lembrar)}
+                />
+                <label style={{ fontSize: "0.9rem" }}>Lembrar-me</label>
+              </div>
+              <button
+                type="submit"
+                style={{
+                  backgroundColor: "#218847",
+                  color: "white",
+                  padding: "0.6rem",
+                  borderRadius: "0.5rem",
+                  fontWeight: "bold",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                🚀 Entrar
+              </button>
+              <a
+                href="/reset1"
+                style={{
+                  fontSize: "0.85rem",
+                  textDecoration: "underline",
+                  color: "#3b82f6",
+                }}
+              >
+                Resetar Senha
+              </a>
+            </form>
+          </div>
+
+          {/* Lado direito - Imagem */}
+          <div
+            style={{
+              width: "50%",
+              backgroundColor: "#f3f4f6",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "1rem",
+            }}
+          >
+            <img
+              src="/.png"
+              alt="Imagem"
+              style={{ maxWidth: "90%", maxHeight: "90%", objectFit: "contain" }}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+
+        {/* Rodapé - BRMS */}
+        <div
+          style={{
+            position: "absolute",
+            bottom: "1rem",
+            fontSize: "0.85rem",
+            fontWeight: "bold",
+            color: "white"
+          }}
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+          BRMS
+        </div>
+
+        {/* Botão tema claro/escuro */}
+        <button
+          onClick={alternarTema}
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            backgroundColor: isEscuro ? "#f5f5f5" : "#222",
+            color: isEscuro ? "#222" : "#f5f5f5",
+            padding: "0.6rem 1.2rem",
+            borderRadius: "9999px",
+            border: "none",
+            fontWeight: "bold",
+            cursor: "pointer",
+            boxShadow: "0 0 8px rgba(0,0,0,0.2)",
+          }}
         >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          {isEscuro ? "🌞 Claro" : "🌙 Escuro"}
+        </button>
+      </div>
     </div>
   );
 }

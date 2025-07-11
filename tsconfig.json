@@ -17,6 +17,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "src/pages/app/login/pageteste.tsx", "src/pages/app/login/components/cadlogin.tsx", "src/pages/cadlogin.js", "src/contexts/auth.ts"],
   "exclude": ["node_modules"]
 }
