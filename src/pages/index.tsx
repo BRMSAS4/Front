@@ -157,7 +157,7 @@ export default function LoginPage() {
                 🚀 Entrar
               </button>
               <a
-                href="/reset1"
+                href="/"
                 style={{
                   fontSize: "0.85rem",
                   textDecoration: "underline",

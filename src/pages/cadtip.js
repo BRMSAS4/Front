@@ -86,7 +86,7 @@ export default function CadastroTipo() {
 
       {[
         { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'number' },
+        { label: 'Filial', name: 'filial', type: 'text' },
         { label: 'Código', name: 'codigo' },
         { label: 'Descrição', name: 'descricao' }
       ].map(({ label, name, type = 'text' }) => (

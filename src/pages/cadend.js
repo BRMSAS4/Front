@@ -90,8 +90,8 @@ export default function CadastroEndereco() {
 
       {[
         { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'number' },
-        { label: 'Armazém', name: 'armazem', type: 'number' },
+        { label: 'Filial', name: 'filial', type: 'text' },
+        { label: 'Armazém', name: 'armazem', type: 'text' },
         { label: 'Tipo de Endereço', name: 'tipo_endereco', type: 'number' },
         { label: 'Tipo de Bloqueio', name: 'tipo_bloqueio', type: 'number' },
         { label: 'Código', name: 'codigo' },

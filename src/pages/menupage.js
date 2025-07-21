@@ -18,14 +18,30 @@ import CadastroTipo from './cadtip';
 import CadastroEndereco from './cadend';
 import CadastroPerfil from './cadperfil';
 import CadastroPerfis from './cadperfis';
+import CadTeste from './consulped';//teste
+import CadastroUz from './caduz'
 import UserDropdown from '@/components/UserDropdown';
-
+import CadastroPedido from './cadpedi';
+import CadastroVariacao from './cadvar';
+import BotaoOffcanvas from '../components/BotaoOffcanvas';
 
 export default function PainelPrincipal() {
+
+    
+  useEffect(() => {
+    // Importa o Bootstrap JS somente no navegador
+    import('bootstrap/dist/css/bootstrap.min.css');
+    import('bootstrap/dist/js/bootstrap.bundle.min.js');
+  }, []);
+
   const [paginaAtual, setPaginaAtual] = useState('relatorio');
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const [guiaAberta, setGuiaAberta] = useState(false);
+  const [conteudoGuia, setConteudoGuia] = useState('');
+
+
   //const { UserDropdown } = UserDropdown();
 
   const handleClick = (opcao) => {
@@ -36,6 +52,11 @@ export default function PainelPrincipal() {
       // qualquer outra lógica para outras opções
       setPaginaAtual(opcao);
     }
+  };
+
+  const abrirGuia = (conteudo) => {
+    setConteudoGuia(conteudo);
+    setGuiaAberta(true);
   };
 
   //✅ Verifica o token na primeira renderização
@@ -78,6 +99,10 @@ export default function PainelPrincipal() {
       case 'cadend': return <CadastroEndereco />;
       case 'cadperfil': return <CadastroPerfil />;
       case 'cadperfis': return <CadastroPerfis />;
+      case 'consulped': return <CadTeste/>;
+      case 'cadpedi': return <CadastroPedido/>;
+      case 'caduz': return <CadastroUz/>;
+      case 'cadvar': return <CadastroVariacao/>;
       default: return <p>Selecione uma opção no menu.</p>;
     }
   };
@@ -86,7 +111,7 @@ export default function PainelPrincipal() {
   return (
     
     <div style={{
-      minHeight: '100vh',
+      minHeight: '100%',
       backgroundColor: isEscuro ? 'black' : '#f0f0f0',
       display: 'flex',
       color: isEscuro ? '#f0f0f0' : '#1a1a1a',
@@ -94,9 +119,9 @@ export default function PainelPrincipal() {
 
       {/* Sidebar */}
       <div style={{
-        width: '80px',
+        width: '90px',
         backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-        borderRadius: '1rem',
+        //borderRadius: '1rem',
         boxShadow: isEscuro ? '0 0 10px rgb(255, 255, 255)' : '0 0 10px rgba(0, 0, 0, 0.1)',
         padding: '1rem 0.5rem',
         display: 'flex',
@@ -105,193 +130,170 @@ export default function PainelPrincipal() {
         justifyContent: 'space-between'
       }}>
         {/* Topo: logo + ícones */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-          <img src="/logo.jpeg" alt="Logo" style={{ width: '70px', borderRadius: '0.5rem' }} />
 
-          <button onClick={() => setPaginaAtual('consulta')} title="Consulta"
-            style={{
-              backgroundColor: paginaAtual === 'consulta' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>       
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
+          <img src="/logo.jpeg" alt="Logo" style={{ width: '90px', borderRadius: '0.5rem' }} />
 
-            <img src="/lupa.png" alt="Logo"
-            
-            style={{ width: '110%', borderRadius: '0.5rem', margin: '0 auto' }}  />
-         </button>
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasExample" aria-labelledby="offcanvasExampleLabel">
+        </div>
 
-          <button onClick={() => setPaginaAtual('relatorio')} title="Relatório"
-            style={{
-              backgroundColor: paginaAtual === 'relatorio' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/rel.jpeg" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
+        {/* Offcanvas lateral */}
 
-          <button onClick={() => setPaginaAtual('cadastroUsuario')} title="Cadastro de Usuario"
-            style={{
-              backgroundColor: paginaAtual === 'cadastroUsuario' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_user.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
+        <BotaoOffcanvas
+          id="offcanvasRelatorio"
+          imagem="/lupa.png"
+          titulo="Relatorio"
+          menuOpcoes={[
+            { label: 'Relatório Estoque', onClick: () => handleClick('relatorio') },         ]}
+        />
+              
+        <BotaoOffcanvas
+              id="offcanvasConsultaProduto"
+              imagem="/lupa.png"
+              titulo="Consulta"
+              menuOpcoes={[
+               { label: 'Cadastro Usuários', onClick: () => handleClick('/') },
+                
+
+            ]}/>
+
+            <BotaoOffcanvas
+              id="offcanvascadastroUsuario"
+              imagem="/cad_user.png"  
+              titulo="Usuario"
+              menuOpcoes={[    
+                { label: 'Cadastro Usuários', onClick: () => handleClick('cadastroUsuario') },
+                { label: 'Cadastro Perfil', onClick: () => handleClick('cadperfil') },
+                { label: 'Cadastro de Perfis', onClick: () => handleClick('cadperfis') },
+
+            ]}/>
+
+            {/*<BotaoOffcanvas
+              id="offcanvascadperfil"
+              imagem="/cad_perfil.png"
+              titulo="Cad Perf"
+              menuOpcoes={[
+                { label: 'Cadastro Perfil', link: '/cadperfil' },
+            ]}/>*/}
+
+            <BotaoOffcanvas
+              id="offcanvascademp"
+              imagem="/cad_emp.png"
+              titulo="Empresa"
+              menuOpcoes={[
+                { label: 'Cadastro Empresa', onClick: () => handleClick('cademp') },
+                { label: 'Cadastro Filial', onClick: () => handleClick('cadfil') },
+            ]}/>
           
-          <button onClick={() => setPaginaAtual('cadperfil')} title="Cadastro Perfil"
-            style={{
-              backgroundColor: paginaAtual === 'cadperfil' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_perfil.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
 
-        <button onClick={() => setPaginaAtual('cadperfis')} title="Cadastro Perfis"
-            style={{
-              backgroundColor: paginaAtual === 'cadpefis' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_perfis.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
+           {/*} <BotaoOffcanvas
+              id="offcanvascadfil"
+              //imagem="/cad_perfil.png"
+              titulo="Cad Fil"
+              menuOpcoes={[
+                { label: 'Cadastro Filial', link: '/cadfil' },
+            ]}/>*/}
+          
+          
+            <BotaoOffcanvas
+              id="offcanvascadarm"
+              imagem="/cad_arm.png"
+              titulo="Cad Arm"
+              menuOpcoes={[
+                { label: 'Cadastro Armazem', onClick: () => handleClick('cadarm') },
+                { label: 'Cadastro Uz', onClick: () => handleClick('caduz') },
+            ]}/>
+          
+          
+            {/*<BotaoOffcanvas
+              id="offcanvascadperfil"
+              //imagem="/cad_perfil.png"
+              titulo="Cad Filial"
+              menuOpcoes={[
+                { label: 'Cadastro Usuários', link: '/CadastroFilial' },
+            ]}/>*/}
+          
+          
+            <BotaoOffcanvas
+              id="offcanvascadtra"
+              imagem="/cad_tra.png"
+              titulo="Cad Tra"
+              menuOpcoes={[
+                 { label: 'Cadastro Transportadora', onClick: () => handleClick('cadtra') },
 
-          <button onClick={() => setPaginaAtual('cademp')} title="Cadastro de Empresa"
-            style={{
-              backgroundColor: paginaAtual === 'cademp' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_emp.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
+            ]}/>
+          
+          
+            <BotaoOffcanvas
+              id="offcanvascadfor"
+              imagem="/cad_for.png"
+              titulo="Cad For"
+              menuOpcoes={[
+                 { label: 'Cadastro Fornecedor', onClick: () => handleClick('cadfor') },
 
-          <button onClick={() => setPaginaAtual('cadfil')} title="Cadastro de Filial"
-            style={{
-              backgroundColor: paginaAtual === 'cadfil' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/rel.jpeg" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
-        <button onClick={() => setPaginaAtual('cadarm')} title="Cadastro de Armazem"
-            style={{
-              backgroundColor: paginaAtual === 'cadarm' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_arm.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
-        <button onClick={() => setPaginaAtual('cadtra')} title="Cadastro de Transportadora"
-            style={{
-              backgroundColor: paginaAtual === 'cadtra' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_tra.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-                <button onClick={() => setPaginaAtual('cadfor')} title="Cadastro Fornecedor"
-            style={{
-              backgroundColor: paginaAtual === 'cadfor' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_for.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
-        <button onClick={() => setPaginaAtual('cadpro')} title="Cadastro de Produto"
-            style={{
-              backgroundColor: paginaAtual === 'cadpro' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/cad_pro.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
-        <button onClick={() => setPaginaAtual('cadblo')} title="Bloqueio de Produto"
-            style={{
-              backgroundColor: paginaAtual === 'cadblo' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/bloq.png" alt="Logo" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
-        <button onClick={() => setPaginaAtual('cadtip')} title="Cadastro Tipo Endereço"
-            style={{
-              backgroundColor: paginaAtual === 'cadtip' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/local_Est2.PNG" alt="Logo" style={{ width: '90%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
-
+            ]}/>
+                    
+            <BotaoOffcanvas
+              id="offcanvascadpro"
+              imagem="/cad_pro.png"
+              titulo="Cad Pro"
+              menuOpcoes={[
+                { label: 'Cadastro Produto', onClick: () => handleClick('cadpro') },
+            ]}/>
             
-        <button onClick={() => setPaginaAtual('cadend')} title="Cadastro de Endereço"
-            style={{
-              backgroundColor: paginaAtual === 'cadend' ? '#22c55e' : '#f0f0f0',
-              border: 'none',
-              borderRadius: '0.5rem',
-              padding: '0.5rem',
-              color: isEscuro ? '#22c55e' : '#000',
-              fontSize: '1.5rem',
-              cursor: 'pointer'
-            }}>         
-              <img src="/local_Est.PNG" alt="Logo" style={{ width: '60%', borderRadius: '0.5rem', margin: '0 auto' }} />
-         </button>
+
+            <BotaoOffcanvas
+              id="offcanvascadblo"
+              imagem="/bloq.png"
+              titulo="Cad Blo"
+              menuOpcoes={[
+                { label: 'Cadastro Bloqueio endereço', onClick: () => handleClick('cadblo') },
+
+            ]}/>
+
+            <BotaoOffcanvas
+              id="offcanvascadtip"
+              imagem="/local_est.png"
+              titulo="Endereço"
+              menuOpcoes={[
+                { label: 'Cadastro Tipo endereço', onClick: () => handleClick('cadtip') },
+                { label: 'Cadastro Endereço', onClick: () => handleClick('cadend') },
+            ]}/>
+
+            {/*<BotaoOffcanvas
+              id="offcanvascadend"
+              imagem="/local_Est2.PNG"
+              titulo="Cad End"
+              menuOpcoes={[
+                { label: 'Cadastro Endereços', link: '/cadend' },
+            ]}/>*/}
+
+            {/*<BotaoOffcanvas
+              id="offcanvascadperfis"
+              imagem="/cad_perfis.png"
+              titulo="Perfis"
+              menuOpcoes={[
+                { label: 'Cadastro Perfil', link: '/cadperfis' },
+            ]}/>*/}
+
+           {/* <BotaoOffcanvas
+              id="offcanvasconsulped"
+              //imagem="/cad_perfil.png"
+              titulo="Consulta"
+              menuOpcoes={[
+                { label: 'Consulta Pedido', link: '/consulped' },
+            ]}/>*/}
+
+            <BotaoOffcanvas
+              id="offcanvascadpedi"
+              imagem="/cad_arm.png"
+              titulo="Pedidos"
+              menuOpcoes={[
+                { label: 'Cadastro Pedido', onClick: () => handleClick('cadpedi') },
+                { label: 'Consulta Pedido', onClick: () => handleClick('consulped') },
+
+            ]}/>
+
 
         </div>
 
@@ -307,7 +309,7 @@ export default function PainelPrincipal() {
           }}
         >
           <img
-            src="/logout.png"
+            src="/logout.svg"
             alt="Sair"
             style={{
               backgroundColor: paginaAtual === '' ? '#22c55e' : '#f0f0f0',
@@ -327,26 +329,28 @@ export default function PainelPrincipal() {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        marginLeft: '1.5rem'
+        marginLeft: '0rem'//marginLeft: '1.5rem'
       }}>
         {/* Cabeçalho */}
         <div style={{
-          height: '60px',
+          height: '71px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 1.5rem',
           backgroundColor: isEscuro ? '#000000' : '#ffffff',
-          borderBottom: isEscuro ? '2px solid #2e2e2e' : '2px solid #ccc',
-          borderTopLeftRadius: '1rem',
-          borderTopRightRadius: '1rem',
+          borderBottom: isEscuro ? '2px solid #2e2e2e' :  '2px solid #2e2e2e',
+          //borderTopLeftRadius: '1rem',
+          //borderTopRightRadius: '1rem',
           boxShadow: isEscuro ? '0 2px 4px rgba(255, 255, 255, 0.1)' : '0 2px 4px rgba(0, 0, 0, 0.1)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            {/*<img src="/logo.jpeg" alt="Logo" style={{ height: '30px' }} />*/}
+            {/*<img src="/banner.jpg" alt="Logo" style={{ height: '150px' }} />*/}
+            
             <span style={{ fontWeight: 'bold', fontSize: '1rem' }}>
-              BR Motorsport Teste
+             BR Motorsport Teste
             </span>
+            
           </div>
 
          <UserDropdown/>
@@ -354,18 +358,28 @@ export default function PainelPrincipal() {
         </div>
 
         {/* Área de conteúdo */}
-        <div style={{
-          flex: 1,
-          backgroundColor: isEscuro ? '#030303' : '#ffffff',
-          padding: '2rem',
-          borderBottomLeftRadius: '1rem',
-          borderBottomRightRadius: '1rem',
-          boxShadow: isEscuro ? '0 0 10px rgb(255, 255, 255)' : '0 0 10px rgba(0,0,0,0.1)',
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'flex-start'
-        }}>
-          {renderConteudo()}
+        <div style={{ flex: 1, display: 'flex' }}>
+          {guiaAberta && (
+          <> 
+            {/* Sobreposição escura nem funciona*/}
+            <div onClick={() => setGuiaAberta(false)} style={{
+              position: 'fixed',
+              top: 0,
+              right: 0,
+              width: '100vw',
+              height: '100vh',
+              backgroundColor: 'rgba(255, 217, 0, 0.5)',
+              zIndex: 999
+            }}
+            
+            />
+            
+          </>
+        )}
+          <div style={{ flex: 1, padding: '2rem', backgroundColor: isEscuro ? '#000000' : '#ffffff', }}>
+            {renderConteudo()}
+          </div>
+        
         </div>
       </div>
     </div>

@@ -94,7 +94,7 @@ export default function CadastroProduto() {
       {[
         { label: 'Código', name: 'codigo' },
         { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'number' },
+        { label: 'Filial', name: 'filial', type: 'text' },
         { label: 'Descrição', name: 'descricao' },
         { label: 'Unidade de Medida', name: 'unidade_medida' },
         { label: 'Peso Bruto (kg)', name: 'peso_bruto', type: 'number' },

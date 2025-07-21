@@ -4,23 +4,25 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 
+import InputForm from '@/components/InputForm';
+import CheckboxForm from '@/components/CheckboxForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
 export default function CadastroArmazem() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
   const router = useRouter(); 
 
-  // ✅ Verifica o token na primeira renderização
   useEffect(() => {
-      const validarToken = async () => {
+    const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
         alert("Sessão expirada. Faça login novamente.");
-        router.push('/'); // redireciona para o login
+        router.push('/');
       }
     };
-
     validarToken();
-  }, [router]);//teste token 
+  }, [router]);
 
   const [form, setForm] = useState({
     empresa: '',
@@ -41,9 +43,8 @@ export default function CadastroArmazem() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     console.log('Dados do armazém:', form);
-  try {
+    try {
       const token = localStorage.getItem('accessToken');
-
       const response = await fetch('http://159.65.242.223:8003/api/v1/armazem/', {
         method: 'POST',
         headers: {
@@ -52,20 +53,17 @@ export default function CadastroArmazem() {
         },
         body: JSON.stringify(form),
       });
-
       const data = await response.json();
-
       if (response.ok) {
-        alert('✅ Armazem cadastrada com sucesso!');
+        alert('✅ Armazém cadastrado com sucesso!');
         console.log('Resposta da API:', data);
       } else {
-        alert(`❌ Erro ao cadastrar Filial: ${data.message || 'Verifique os dados.'}`);
+        alert(`❌ Erro ao cadastrar: ${data.message || 'Verifique os dados.'}`);
         console.log('Resposta da API:', data);
       }
     } catch (error) {
       console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Filial. Tente novamente.' );
-     
+      alert('❌ Erro ao cadastrar Armazém. Tente novamente.');
     }
   };
 
@@ -79,75 +77,20 @@ export default function CadastroArmazem() {
         width: '100%'
       }}
     >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Armazém
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', textAlign: 'center' }}>
+        📦 Cadastro de Armazém
       </h1>
 
-      {[
-        { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'number' },
-        { label: 'Código', name: 'codigo' },
-        { label: 'Descrição', name: 'descricao' }
-      ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label
-            htmlFor={name}
-            style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}
-          >
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
+      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} type="number" />
+      <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Descrição" name="descricao" value={form.descricao} onChange={handleChange} isEscuro={isEscuro} />
 
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.875rem'
-        }}
-      >
-        <input
-          type="checkbox"
-          name="is_active"
-          checked={!!form.is_active}
-          onChange={handleChange}
-        />
-        Ativo
-      </label>
+      <CheckboxForm label="Ativo" name="ativo" checked={form.ativo} onChange={handleChange} />
 
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem'
-        }}
-      >
-        Cadastrar Armazém
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
+        <BotaoPadrao label="Cadastrar Armazém" type="submit" />
+      </div>
     </form>
   );
 }
