@@ -1,10 +1,10 @@
 'use client';
 import React from 'react';
 
-export default function InputForm({ label, name, value, onChange, type = 'text', isEscuro }) {
+export default function InputForm({ label, name, value, onChange, isEscuro, type = 'text', flex }) {
   return (
-    <div style={{ flex: 1 }}>
-      <label htmlFor={name} style={{ display: 'flex', flexDirection: 'column' }}>
+    <div style={{ flex: flex || 'unset' }}>
+      <label htmlFor={name} style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>
         {label}
       </label>
       <input
@@ -14,14 +14,13 @@ export default function InputForm({ label, name, value, onChange, type = 'text',
         value={value}
         onChange={onChange}
         style={{
-          padding: '0.75rem',
+          width: '100%',
+          padding: '0.5rem',
           borderRadius: '0.5rem',
-          border: '1px solid #ccc',
-          backgroundColor: isEscuro ? '#333' : '#fff',
-          color: isEscuro ? '#fff' : '#000',
-          width: '100%'
+          backgroundColor: isEscuro ? '#1a1a1a' : '#fff',
+          border: '1px solid #3f3f46',
+          color: isEscuro ? 'white' : 'black',
         }}
-        required
       />
     </div>
   );

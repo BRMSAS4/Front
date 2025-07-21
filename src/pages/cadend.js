@@ -4,6 +4,11 @@ import { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 
+import InputForm from '@/components/InputForm';
+import CheckboxForm from '@/components/CheckboxForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
+
 export default function CadastroEndereco() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -75,88 +80,30 @@ export default function CadastroEndereco() {
 
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-        width: '100%'
-      }}
-    >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Endereço
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', textAlign: 'center' }}>
+        🏢 Cadastro de Endereço
       </h1>
 
-      {[
-        { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'text' },
-        { label: 'Armazém', name: 'armazem', type: 'text' },
-        { label: 'Tipo de Endereço', name: 'tipo_endereco', type: 'number' },
-        { label: 'Tipo de Bloqueio', name: 'tipo_bloqueio', type: 'number' },
-        { label: 'Código', name: 'codigo' },
-        { label: 'Capacidade Máxima', name: 'capacidade_max', type: 'number' },
-        { label: 'Capacidade Mínima', name: 'capacidade_min', type: 'number' }
-      ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label
-            htmlFor={name}
-            style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}
-          >
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
+    <div style={{ display: 'flex', gap: '1rem' }}>  
+      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
+    </div>
 
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.875rem'
-        }}
-      >
-        <input
-          type="checkbox"
-          name="is_active"
-          checked={!!form.is_active}
-          onChange={handleChange}
-        />
-        Ativo
-      </label>
+    <div style={{ display: 'flex', gap: '1rem' }}>  
+      <InputForm label="Armazém" name="armazem" value={form.armazem} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Tipo de Endereço" name="tipo_endereco" value={form.tipo_endereco} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Tipo de Bloqueio" name="tipo_bloqueio" value={form.tipo_bloqueio} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Capacidade Máxima" name="capacidade_max" value={form.capacidade_max} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Capacidade Mínima" name="capacidade_min" value={form.capacidade_min} onChange={handleChange} isEscuro={isEscuro} />
+    </div>
 
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem'
-        }}
-      >
-        Cadastrar Endereço
-      </button>
+
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+        <BotaoPadrao label="Cadastrar Endereço" type="submit" />
+      </div>
     </form>
   );
 }
