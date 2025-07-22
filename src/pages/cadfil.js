@@ -4,6 +4,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 import { useRouter } from 'next/navigation';
 
+import InputForm from '@/components/InputForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
 export default function CadastroFilial() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -79,111 +81,33 @@ export default function CadastroFilial() {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}
-    >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Filial
-      </h1>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}> Cadastro de Filial</h2>
 
-      {[
-        { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Código', name: 'codigo' },
-        { label: 'Razão Social', name: 'razao_social' },
-        { label: 'Nome Fantasia', name: 'nome_fantasia' },
-        { label: 'CNPJ', name: 'cnpj' },
-        { label: 'CEP', name: 'cep' },
-        { label: 'Estado', name: 'estado' },
-        { label: 'Cidade', name: 'cidade' },
-        { label: 'Bairro', name: 'bairro' },
-        { label: 'Endereço', name: 'endereco' },
-        { label: 'Número', name: 'numero' },
-        { label: 'Complemento', name: 'complemento' }
-        //{ label: 'Data de Criação', name: 'data_insert', type: 'datetime-local' },
-        //{ label: 'Data de Atualização', name: 'data_update', type: 'datetime-local' }
-      ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label htmlFor={name} style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}>
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
-
+      {/* Primeiro Nome e Sobrenome lado a lado */}
       <div style={{ display: 'flex', gap: '1rem' }}>
-        {[
-        ].map(({ label, name }) => (
-          <label
-            key={name}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              fontSize: '0.875rem'
-            }}
-          >
-            <input
-              type="checkbox"
-              name={name}
-              checked={form[name]}
-              onChange={handleChange}
-            />
-            {label}
-          </label>
-        ))}
+        <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Razão Social" name="razao_social" value={form.razao_social} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange} isEscuro={isEscuro} />
       </div>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            fontSize: '0.875rem',
-          }}
-        >
-          <input
-            type="checkbox"
-            name="is_active"
-            checked={!!form.is_active}//garante que está bol
-            onChange={handleChange}
-          />
-          Ativo
-        </label>
-      </div>   
+        <InputForm label="CEP" name="cep" value={form.cep} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Estado" name="estado" value={form.estado} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Cidade" name="cidade" value={form.cidade} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Bairro" name="bairro" value={form.bairro} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Endereço" name="endereco" value={form.endereco} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Número" name="numero" value={form.numero} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Complemento" name="complemento" value={form.complemento} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
 
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem'
-        }}
-      >
-        Cadastrar Filial
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
+        <BotaoPadrao label="Salvar" type="submit" />
+      </div>
     </form>
   );
 }
+

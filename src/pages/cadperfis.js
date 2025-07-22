@@ -4,6 +4,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 
+import InputForm from '@/components/InputForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
 
 export default function CadastroPerfis() {
   const { tema } = useTheme();
@@ -71,68 +73,22 @@ export default function CadastroPerfis() {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        👤 Cadastro de Perfis
-      </h1>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>Cadastro de Perfis</h2>
 
-      {[
-        { label: 'Empresa', name: 'empresa', type: 'integer' },
-        { label: 'Filial', name: 'filial', type: 'integer' },
-        { label: 'Perfil Acesso', name: 'perfil_acesso', type: 'integer' },
-        { label: 'Usuario', name: 'nameuser', type: 'integer' },
-    ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label htmlFor={name} style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}>{label}</label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
-
+      {/* Primeiro Nome e Sobrenome lado a lado */}
       <div style={{ display: 'flex', gap: '1rem' }}>
-        {[
-          //{ label: 'ADM', name: 'is_superuser' },
-          { label: 'Ativo', name: 'is_active' }
-        ].map(({ label, name }) => (
-          <label key={name} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
-            <input
-              type="checkbox"
-              name={name}
-              checked={form[name]}
-              onChange={handleChange}
-            />
-            {label}
-          </label>
-        ))}
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
       </div>
 
-      <button type="submit" style={{
-        backgroundColor: '#1e40af',
-        color: 'white',
-        padding: '0.75rem',
-        border: 'none',
-        borderRadius: '0.5rem',
-        cursor: 'pointer',
-        fontWeight: 'bold',
-        marginTop: '1rem'
-      }}>
-        Cadastrar Perfis
-      </button>
+      <InputForm label="Usuario" name="nameuser" value={form.nameuser} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Perfil Acesso" name="perfil_acesso" type="integer" value={form.perfil_acesso} onChange={handleChange} isEscuro={isEscuro} />
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
+        <BotaoPadrao label="Salvar" type="submit" />
+      </div>
     </form>
   );
 }

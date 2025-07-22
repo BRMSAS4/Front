@@ -4,6 +4,9 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 import { useRouter } from 'next/router';
 
+import InputForm from '@/components/InputForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
 export default function CadastroFornecedor() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -73,86 +76,27 @@ export default function CadastroFornecedor() {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-        width: '100%'
-      }}
-    >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Fornecedor
-      </h1>
-
-      {[
-        { label: 'CNPJ', name: 'cnpj' },
-        { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'number' },
-        { label: 'Razão Social', name: 'razao_social' },
-        { label: 'Nome Fantasia', name: 'nome_fantasia' },
-        { label: 'Código', name: 'codigo' }
-      ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label
-            htmlFor={name}
-            style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}
-          >
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
-
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.875rem'
-        }}
-      >
-        <input
-          type="checkbox"
-          name="is_active"
-          checked={!!form.is_active}
-          onChange={handleChange}
-        />
-        Ativo
-      </label>
-
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem'
-        }}
-      >
-        Cadastrar Fornecedor
-      </button>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>👤 Cadastro de Fornecedor</h2>
+ 
+      {/* Primeiro Nome e Sobrenome lado a lado */}
+      <div style={{ display: 'flex', gap: '1rem' }}>
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
+ 
+      <div style={{ display: 'flex', gap: '1rem' }}>
+        <InputForm label="Razao Social" name="razao_social" type="email" value={form.razao_social} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
+ 
+        <InputForm label="Código" name="codigo" value={form.nome_fantasia} onChange={handleChange} isEscuro={isEscuro} />
+ 
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
+        <BotaoPadrao label="Salvar" type="submit" />
+      </div>
     </form>
   );
 }

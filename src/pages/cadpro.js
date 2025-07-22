@@ -4,6 +4,9 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 
+import InputForm from '@/components/InputForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
 export default function CadastroProduto() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -77,91 +80,35 @@ export default function CadastroProduto() {
     }
   };
 
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-        width: '100%'
-      }}
-    >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Produto
-      </h1>
-
-      {[
-        { label: 'Código', name: 'codigo' },
-        { label: 'Empresa', name: 'empresa', type: 'number' },
-        { label: 'Filial', name: 'filial', type: 'text' },
-        { label: 'Descrição', name: 'descricao' },
-        { label: 'Unidade de Medida', name: 'unidade_medida' },
-        { label: 'Peso Bruto (kg)', name: 'peso_bruto', type: 'number' },
-        { label: 'Peso Líquido (kg)', name: 'peso_liquido', type: 'number' },
-        { label: 'Altura (cm)', name: 'altura', type: 'number' },
-        { label: 'Largura (cm)', name: 'largura', type: 'number' },
-        { label: 'Comprimento (cm)', name: 'comprimento', type: 'number' }
-      ].map(({ label, name, type = 'text' }) => (
-        <div key={name}>
-          <label
-            htmlFor={name}
-            style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}
-          >
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: isEscuro ? 'white' : 'black',
-            }}
-            required
-          />
-        </div>
-      ))}
-
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.875rem'
-        }}
-      >
-        <input
-          type="checkbox"
-          name="ativo"
-          checked={form.ativo}
-          onChange={handleChange}
-        />
-        Ativo
-      </label>
-
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem'
-        }}
-      >
-        Cadastrar Produto
-      </button>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}> Cadastro de Produto</h2>
+ 
+      {/* Primeiro Nome e Sobrenome lado a lado */}
+      <div style={{ display: 'flex', gap: '1rem' }}>
+        <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro}/>
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Descrição" name="descricao" value={form.descricao} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
+ 
+      <div style={{ display: 'flex', gap: '1rem' }}>
+        <InputForm label="Unidade de Medida" name="unidade_medida" value={form.razao_social} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Peso Bruto (kg)" name="peso_bruto" value={form.peso_bruto} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Peso Líquido (kg)" name="peso_liquido" value={form.peso_liquido} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
+    
+      <div style={{ display: 'flex', gap: '1rem' }}>
+        <InputForm label="Altura (cm)" name="altura" value={form.altura} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Largura (cm)" name="largura" value={form.largura} onChange={handleChange} isEscuro={isEscuro} />
+        <InputForm label="Comprimento (cm)" name="comprimento" value={form.comprimento} onChange={handleChange} isEscuro={isEscuro} />
+      </div>
+ 
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
+        <BotaoPadrao label="Salvar" type="submit" />
+      </div>
     </form>
   );
 }
