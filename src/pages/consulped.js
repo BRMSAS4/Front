@@ -5,7 +5,7 @@ import { refreshTokenIfNeeded } from "@/utils/auth";
 import { useRouter } from 'next/router';
 import * as XLSX from 'xlsx';
 
-export default function FiltroPedidos() {
+export default function CadTeste() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
   const router = useRouter();

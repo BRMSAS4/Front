@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import Head from 'next/head';
 
 export default function BotaoOffcanvas({
   id,
@@ -8,6 +9,7 @@ export default function BotaoOffcanvas({
   menuOpcoes = [],
 }) {
   return (
+  
     <div style={{
         display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
       <a
@@ -19,7 +21,6 @@ export default function BotaoOffcanvas({
         <img src={imagem } alt="Ícone" style={{ width: '50%', borderRadius: '0.5rem', margin: '0 auto' }} />
         <figcaption style={{ fontSize: '0.8rem', color: 'black' }}>{titulo}</figcaption>
       </a>
-
       <div className="offcanvas offcanvas-start" tabIndex="-1" id={id} aria-labelledby={`${id}Label`}>
         <div className="offcanvas-header">
           <h5 className="offcanvas-title" id={`${id}Label`}>{titulo}</h5>

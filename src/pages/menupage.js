@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
+import Head from 'next/head';
 import { useLoginPage } from '/';
 import CadastroUsuario from './CadastroUsuario';
 import CadastroArmazem from './cadarm';
@@ -18,22 +19,15 @@ import CadastroTipo from './cadtip';
 import CadastroEndereco from './cadend';
 import CadastroPerfil from './cadperfil';
 import CadastroPerfis from './cadperfis';
-import CadTeste from './consulped';//teste
-import CadastroUz from './caduz'
+import CadTeste from './consulped'; // teste
+import CadastroUz from './caduz';
 import UserDropdown from '@/components/UserDropdown';
 import CadastroPedido from './cadpedi';
 import CadastroVariacao from './cadvar';
+import CadastroCliente from './cadcli';
 import BotaoOffcanvas from '../components/BotaoOffcanvas';
 
 export default function PainelPrincipal() {
-
-    
-  useEffect(() => {
-    // Importa o Bootstrap JS somente no navegador
-    import('bootstrap/dist/css/bootstrap.min.css');
-    import('bootstrap/dist/js/bootstrap.bundle.min.js');
-  }, []);
-
   const [paginaAtual, setPaginaAtual] = useState('relatorio');
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -41,15 +35,34 @@ export default function PainelPrincipal() {
   const [guiaAberta, setGuiaAberta] = useState(false);
   const [conteudoGuia, setConteudoGuia] = useState('');
 
+  useEffect(() => {
+    import('bootstrap/dist/css/bootstrap.min.css');
+    import('bootstrap/dist/js/bootstrap.bundle.min.js');
+  }, []);
 
-  //const { UserDropdown } = UserDropdown();
+  useEffect(() => {
+    const validarToken = async () => {
+      const token = await refreshTokenIfNeeded();
+      if (!token) {
+        alert("Sessão expirada ou não autenticada. Faça login novamente.");
+        router.push('/');
+      }
+    };
+    validarToken();
+  }, [router]);
+
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      refreshTokenIfNeeded();
+    }, 25 * 60 * 1000); // 25 min
+    return () => clearInterval(intervalo);
+  }, []);
 
   const handleClick = (opcao) => {
     if (opcao === 'Sair') {
       localStorage.clear();
-      router.push('/'); // redireciona para a página de login
+      router.push('/');
     } else {
-      // qualquer outra lógica para outras opções
       setPaginaAtual(opcao);
     }
   };
@@ -58,30 +71,6 @@ export default function PainelPrincipal() {
     setConteudoGuia(conteudo);
     setGuiaAberta(true);
   };
-
-  //✅ Verifica o token na primeira renderização
-  useEffect(() => {
-      const validarToken = async () => {
-      const token = await refreshTokenIfNeeded();
-
-      if (!token) {
-        alert("Sessão expirada ou não autenticada. Faça login novamente.");
-        router.push('/'); // redireciona para o login
-      }
-    };
-
-  validarToken();
-  }, [router]);//teste token 
-
-  useEffect(() => {
-  const intervalo = setInterval(() => {
-    refreshTokenIfNeeded();
-  }, 25 * 60 * 1000); // a cada 25 minutos
-
-  return () => clearInterval(intervalo);
-  }, []);
-
-
 
   const renderConteudo = () => {
     switch (paginaAtual) {
@@ -99,62 +88,63 @@ export default function PainelPrincipal() {
       case 'cadend': return <CadastroEndereco />;
       case 'cadperfil': return <CadastroPerfil />;
       case 'cadperfis': return <CadastroPerfis />;
-      case 'consulped': return <CadTeste/>;
-      case 'cadpedi': return <CadastroPedido/>;
-      case 'caduz': return <CadastroUz/>;
-      case 'cadvar': return <CadastroVariacao/>;
+      case 'consulped': return <CadTeste />;
+      case 'cadpedi': return <CadastroPedido />;
+      case 'caduz': return <CadastroUz />;
+      case 'cadvar': return <CadastroVariacao />;
+      case 'cadcli': return <CadastroCliente />;
       default: return <p>Selecione uma opção no menu.</p>;
     }
   };
 
- 
   return (
-    
-    <div style={{
-      minHeight: '100%',
-      backgroundColor: isEscuro ? 'black' : '#f0f0f0',
-      display: 'flex',
-      color: isEscuro ? '#f0f0f0' : '#1a1a1a',
-    }}>
+    <>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Painel Principal</title>
+      </Head>
 
-      {/* Sidebar */}
       <div style={{
-        width: '90px',
-        backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
-        //borderRadius: '1rem',
-        boxShadow: isEscuro ? '0 0 10px rgb(255, 255, 255)' : '0 0 10px rgba(0, 0, 0, 0.1)',
-        padding: '1rem 0.5rem',
+        //minHeight: '100vh',
+        height: '100vh',
         display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'space-between'
+        backgroundColor: isEscuro ? 'black' : '#f0f0f0',
+        overflowY: 'auto',
+        color: isEscuro ? '#f0f0f0' : '#1a1a1a',
       }}>
-        {/* Topo: logo + ícones */}
-
+        {/* Sidebar */}
+        <div style={{
+          width: '90px',
+          backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
+          //boxShadow: isEscuro ? '0 0 10px rgb(255, 255, 255)' : '0 0 10px rgba(0, 0, 0, 0.1)',
+          padding: '1rem 0.5rem',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between'
+        }}>
+          {/* Topo: logo + botões */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-          <img src="/logo.jpeg" alt="Logo" style={{ width: '90px', borderRadius: '0.5rem' }} />
-
+            <img src="/logo.jpeg" alt="Logo" style={{ width: '70px', borderRadius: '0.5rem' }} />
         <div class="offcanvas offcanvas-start" tabindex="-1" id="offcanvasExample" aria-labelledby="offcanvasExampleLabel">
         </div>
 
         {/* Offcanvas lateral */}
 
-        <BotaoOffcanvas
-          id="offcanvasRelatorio"
-          imagem="/lupa.png"
-          titulo="Relatorio"
-          menuOpcoes={[
-            { label: 'Relatório Estoque', onClick: () => handleClick('relatorio') },         ]}
-        />
+          <BotaoOffcanvas
+            id="offcanvasRelatorio"
+            imagem="/lupa.png" 
+            titulo="Relatorio"
+            menuOpcoes={[
+              { label: 'Relatório Estoque', onClick: () => handleClick('relatorio') },     
+              { label: 'Consulta Pedido', onClick: () => handleClick('consulped') },
+          ]}/>
               
-        <BotaoOffcanvas
+           <BotaoOffcanvas
               id="offcanvasConsultaProduto"
               imagem="/lupa.png"
               titulo="Consulta"
               menuOpcoes={[
                { label: 'Cadastro Usuários', onClick: () => handleClick('/') },
-                
-
             ]}/>
 
             <BotaoOffcanvas
@@ -223,7 +213,16 @@ export default function PainelPrincipal() {
 
             ]}/>
           
-          
+            <BotaoOffcanvas
+              id="offcanvascadcli"
+              imagem="/.png"
+              titulo="Clientes"
+              menuOpcoes={[
+                { label: 'Cadastro Cliente', onClick: () => handleClick('cadcli') },
+
+            ]}/>
+
+
             <BotaoOffcanvas
               id="offcanvascadfor"
               imagem="/cad_for.png"
@@ -295,93 +294,65 @@ export default function PainelPrincipal() {
             ]}/>
 
 
-        </div>
 
-        {/* Base: botão de logout */}
-        <button
-          onClick={() => handleClick('Sair')}
-          title="Sair"
-          style={{
-            backgroundColor: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '0.5rem',
-          }}
-        >
-          <img
-            src="/logout.svg"
-            alt="Sair"
+          </div>
+
+          {/* Botão sair */}
+          <button
+            onClick={() => handleClick('Sair')}
+            title="Sair"
             style={{
-              backgroundColor: paginaAtual === '' ? '#22c55e' : '#f0f0f0',
-              width: '75px',
-              height: '40px',
-              objectFit: 'contain',
-              color: isEscuro ? '#22c55e' : '#000',
-              filter: 'drop-shadow(0 0 2px #ffffff)'
-              
+              backgroundColor: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '0.5rem',
             }}
-          />
-        </button>
-      </div>
-
-      {/* Área principal com cabeçalho e conteúdo */}
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        marginLeft: '0rem'//marginLeft: '1.5rem'
-      }}>
-        {/* Cabeçalho */}
-        <div style={{
-          height: '71px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 1.5rem',
-          backgroundColor: isEscuro ? '#000000' : '#ffffff',
-          borderBottom: isEscuro ? '2px solid #2e2e2e' :  '2px solid #2e2e2e',
-          //borderTopLeftRadius: '1rem',
-          //borderTopRightRadius: '1rem',
-          boxShadow: isEscuro ? '0 2px 4px rgba(255, 255, 255, 0.1)' : '0 2px 4px rgba(0, 0, 0, 0.1)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            {/*<img src="/banner.jpg" alt="Logo" style={{ height: '150px' }} />*/}
-            
-            <span style={{ fontWeight: 'bold', fontSize: '1rem' }}>
-             BR Motorsport Teste
-            </span>
-            
-          </div>
-
-         <UserDropdown/>
-
-        </div>
-
-        {/* Área de conteúdo */}
-        <div style={{ flex: 1, display: 'flex' }}>
-          {guiaAberta && (
-          <> 
-            {/* Sobreposição escura nem funciona*/}
-            <div onClick={() => setGuiaAberta(false)} style={{
-              position: 'fixed',
-              top: 0,
-              right: 0,
-              width: '100vw',
-              height: '100vh',
-              backgroundColor: 'rgba(255, 217, 0, 0.5)',
-              zIndex: 999
-            }}
-            
+          >
+            <img
+              src="/logout.svg"
+              alt="Sair"
+              style={{
+                backgroundColor: paginaAtual === '' ? '#22c55e' : '#f0f0f0',
+                width: '75px',
+                height: '40px',
+                objectFit: 'contain',
+                color: isEscuro ? '#22c55e' : '#000',
+                filter: 'drop-shadow(0 0 2px #ffffff)'
+              }}
             />
-            
-          </>
-        )}
-          <div style={{ flex: 1, padding: '2rem', backgroundColor: isEscuro ? '#000000' : '#ffffff', }}>
-            {renderConteudo()}
+          </button>
+        </div>
+
+        {/* Área principal */}
+        <div className="flex w-screen h-screen overflow-hidden" 
+          style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh' }}>
+          {/* Cabeçalho */}
+          <div style={{
+            height: '71px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 1.5rem',
+            backgroundColor: isEscuro ? '#000000' : '#ffffff',
+            borderBottom: '2px solid #2e2e2e',
+            //boxShadow: isEscuro ? '0 2px 4px rgba(255, 255, 255, 0.1)' : '0 2px 4px rgba(0, 0, 0, 0.1)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <span style={{ fontWeight: 'bold', fontSize: '1rem' }}>
+                BR Motorsport Teste
+              </span>
+            </div>
+            <UserDropdown />
           </div>
-        
+
+          {/* Conteúdo*;*/}
+                
+          <div style={{ flex: 1, padding: '2rem', backgroundColor: isEscuro ? '#000000' : '#ffffff' }}>
+              {renderConteudo()}
+          </div>
+
         </div>
       </div>
-    </div>
+    </>
   );
 }

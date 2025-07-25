@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 
-export default function InputForm({ label, name, value, onChange, isEscuro, type = 'text', flex }) {
+export default function InputForm({ label, name, value, onChange, isEscuro, type = 'text', flex, maxLength }) {
   return (
     <div style={{ flex: flex || 'unset' }}>
       <label htmlFor={name} style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem' }}>
@@ -13,6 +13,7 @@ export default function InputForm({ label, name, value, onChange, isEscuro, type
         name={name}
         value={value}
         onChange={onChange}
+        maxLength={maxLength} // ✅ agora reconhece a prop corretamente
         style={{
           width: '100%',
           padding: '0.5rem',

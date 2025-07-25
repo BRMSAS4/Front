@@ -5,6 +5,9 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 import * as XLSX from 'xlsx';
 
+import InputForm from '@/components/InputForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
 export default function Relatorio() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -13,7 +16,7 @@ export default function Relatorio() {
   const [empresa, setEmpresa] = useState('');
   const [filial, setFilial] = useState('');
   const [uz, setUz] = useState('');
-  const [dados, setDados] = useState([]); // estado para armazenar os dados da API
+  const [dados, setDados] = useState([]);
 
   useEffect(() => {
     const validarToken = async () => {
@@ -27,12 +30,7 @@ export default function Relatorio() {
   }, [router]);
 
   const handleConsulta = async () => {
-    const filtros = {
-      empresa,
-      filial,
-      uz,
-    };
-
+    const filtros = { empresa, filial, uz };
     alert(`🔍 Consultando com os filtros:\n${JSON.stringify(filtros, null, 2)}`);
 
     try {
@@ -53,7 +51,7 @@ export default function Relatorio() {
       }
 
       const data = await response.json();
-      setDados(data); // salva os dados para exportar depois
+      setDados(data);
       console.log('🔎 Resultado da API:', data);
       alert(`Consulta feita com sucesso! Veja o console.`);
     } catch (error) {
@@ -74,100 +72,64 @@ export default function Relatorio() {
     XLSX.writeFile(workbook, `relatorio_${empresa}_${filial}_${uz}.xlsx`);
   };
 
-  const inputStyle = {
-    flex: 1,
-    padding: '0.5rem 1rem',
-    borderRadius: '0.5rem',
-    border: '1px solid #3f3f46',
-    backgroundColor: isEscuro ? '#27272a' : '#fff',
-    color: isEscuro ? 'white' : 'black',
-    outline: 'none',
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleConsulta();
   };
 
   return (
-    <div
+    <form
+      onSubmit={handleSubmit}
       style={{
-        width: '100%',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
         padding: '2rem',
-        backgroundColor: isEscuro ? '#1a1a1a' : '#f4f4f5',
-        borderRadius: '1rem',
+        gap: '1rem',
+        overflow: 'auto',
+        //backgroundColor: isEscuro ? '#1a1a1a' : '#f4f4f5',
         color: isEscuro ? 'white' : '#1a1a1a',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>📊 Relatório</h1>
-      </div>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>
+        📊 Relatório
+      </h1>
 
-      <p style={{ marginBottom: '1rem' }}>
+      <p style={{ textAlign: 'center' }}>
         Em breve: área de visualização de dados, gráficos e exportação de relatórios.
       </p>
 
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-
-        {/* Campo de empresa */}
-        <input
-          type="text"
-          placeholder="Empresa"
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <InputForm
+          label="Empresa"
+          name="empresa"
           value={empresa}
           onChange={(e) => setEmpresa(e.target.value)}
-          style={inputStyle}
+          isEscuro={isEscuro}
         />
-
-        {/* Campo de filial */}
-        <input
-          type="text"
-          placeholder="Filial"
+        <InputForm
+          label="Filial"
+          name="filial"
           value={filial}
           onChange={(e) => setFilial(e.target.value)}
-          style={inputStyle}
+          isEscuro={isEscuro}
         />
-
-        {/* Campo de empresa */}
-        <input
-          type="text"
-          placeholder="Uz"
+        <InputForm
+          label="Uz"
+          name="uz"
           value={uz}
           onChange={(e) => setUz(e.target.value)}
-          style={inputStyle}
+          isEscuro={isEscuro}
         />
-
-
-        {/* Botão de consulta */}
-        <button
-          onClick={handleConsulta}
-          style={{
-            backgroundColor: '#22c55e',
-            color: 'white',
-            padding: '0.6rem 1.2rem',
-            border: 'none',
-            borderRadius: '0.5rem',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-          }}
-        >
-          Consultar
-        </button>
-
-        {/* Botão de exportar */}
-        <button
-          onClick={exportarParaExcel}
-          style={{
-            backgroundColor: '#3b82f6',
-            color: 'white',
-            padding: '0.6rem 1.2rem',
-            border: 'none',
-            borderRadius: '0.5rem',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-          }}
-        >
-          Exportar Excel
-        </button>
       </div>
-          {/*<h2 style={{ marginBottom: '1rem' }}>📄 Resultado</h2>*/}
-      
-        {dados.length > 0 && (
-        <div style={{ marginTop: '2rem' }}>
+
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+        <BotaoPadrao type="submit" label="Consultar" />
+        <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
+      </div>
+
+      {dados.length > 0 && (
+        <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
           <table
             style={{
               width: '100%',
@@ -213,7 +175,6 @@ export default function Relatorio() {
           </table>
         </div>
       )}
-
-    </div>
+    </form>
   );
 }

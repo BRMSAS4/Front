@@ -44,7 +44,7 @@ export default function CadastroPerfil() {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 max-w-xl mx-auto" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>👤 Cadastro de Perfil</h2>
 
       <InputForm label="Nome de Usuário" name="nameuser" value={form.nameuser} onChange={handleChange} isEscuro={isEscuro} />

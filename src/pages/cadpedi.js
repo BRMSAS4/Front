@@ -4,6 +4,10 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 import { useRouter } from 'next/router';
 
+import InputForm from '@/components/InputForm';
+import CheckboxForm from '@/components/CheckboxForm';
+import BotaoPadrao from '@/components/BotaoPadrao';
+
 export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }) {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
@@ -80,7 +84,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: '600px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <h2>{pedidoSelecionado ? 'Editar Pedido' : 'Novo Pedido'}</h2>
 
       {['empresa', 'filial', 'nota', 'codigo'].map((campo) => (
@@ -114,16 +118,48 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }) {
           <button type="button" onClick={() => removerItem(index)} style={{ color: 'red', fontWeight: 'bold' }}>X</button>
         </div>
       ))}
-      <button type="button" style={{ background: '#1e40af',border: '1px solid #ccc',flex: 1, padding: '0.5rem' }} onClick={adicionarItem}>Adicionar Item</button>
 
-      <button type="submit" style={{ background: '#1eaf5aff', color: '#fff', padding: '0.75rem', border: 'none', borderRadius: '0.5rem' }}>
-        Salvar Pedido
+      <BotaoPadrao label="Adicionar Item" onClick={adicionarItem} tipo="secundario" />
+      <BotaoPadrao label="Salvar Pedido" type="submit" />
+
+      <button
+        type="button"
+        style={{ background: 'red', fontWeight: 'bold', color: 'white', padding: '10px', borderRadius: '8px' }}
+        onClick={async () => {
+          try {
+            const token = localStorage.getItem('accessToken');
+            const codigoPedido = pedido.codigo; // ou outro identificador correto
+
+            const response = await fetch(`http://159.65.242.223:8003/api/v1/recebimento/${codigoPedido}/`, {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ status: "Finalizado" }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              alert('✅ Pedido finalizado com sucesso!');
+              console.log('Finalização:', data);
+            } else {
+              alert(`❌ Erro ao finalizar Pedido: ${data.message || 'Verifique o código.'}`);
+              console.error('Erro:', data);
+            }
+          } catch (error) {
+            console.error('Erro geral:', error);
+            alert('❌ Erro inesperado ao finalizar.');
+          }
+        }}
+      >
+        Finalizar Pedido
       </button>
 
+
       {onVoltar && (
-        <button type="button" onClick={onVoltar} style={{ background: '#ccc', padding: '0.75rem', marginTop: '1rem' }}>
-          Voltar
-        </button>
+      <BotaoPadrao label="button" onClick={onVoltar} tipo="secundario" />
       )}
     </form>
   );

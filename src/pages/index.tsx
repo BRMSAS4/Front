@@ -44,8 +44,9 @@ export default function LoginPage() {
   };
 
   return (
+    
     <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
-      
+        
       {/* Fundo com brilho reduzido */}
       <div
         style={{

@@ -15,11 +15,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR">
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
       <body>
         <ThemeProvider>
           {children}
         </ThemeProvider>
       </body>
+    </Head>
     </html>
   );
 }
