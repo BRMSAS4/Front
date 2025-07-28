@@ -10,7 +10,7 @@ export default function LoginPage() {
   const { tema, alternarTema } = useTheme();
   const router = useRouter();
 
-  const isEscuro = tema === "escuro";
+  {/*const isEscuro = tema === "escuro";*/}
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,7 +74,7 @@ export default function LoginPage() {
           alignItems: "center",
           justifyContent: "center",
           padding: "1rem",
-          color: isEscuro ? "white" : "black",
+          color: "black",
         }}
       >
         {/* Card Central */}
@@ -84,11 +84,9 @@ export default function LoginPage() {
             width: "700px",
             height: "420px",
             justifyContent: "center",
-            backgroundColor: isEscuro ? "#1f1f1f" : "#ffffff",
+            backgroundColor: "#ffffff",
             borderRadius: "1rem",
-            boxShadow: isEscuro
-              ? "0 0 12px rgb(255, 255, 255)"
-              : "0 0 12px rgba(0, 0, 0, 0.1)",
+            boxShadow:  "0 0 12px rgb(255, 255, 255)",
             overflow: "hidden",
           }}
         >
@@ -116,8 +114,8 @@ export default function LoginPage() {
                   padding: "0.5rem",
                   borderRadius: "0.5rem",
                   border: "1px solid #ccc",
-                  backgroundColor: isEscuro ? "#2c2c2c" : "#fff",
-                  color: isEscuro ? "white" : "black",
+                  backgroundColor: "#0a0a0a",
+                  color: "white",
                 }}
                 required
               />
@@ -130,8 +128,8 @@ export default function LoginPage() {
                   padding: "0.5rem",
                   borderRadius: "0.5rem",
                   border: "1px solid #ccc",
-                  backgroundColor: isEscuro ? "#2c2c2c" : "#fff",
-                  color: isEscuro ? "white" : "black",
+                  backgroundColor:  "#0a0a0a",
+                  color: "white" ,
                 }}
                 required
               />
@@ -209,17 +207,17 @@ export default function LoginPage() {
             position: "fixed",
             bottom: "20px",
             right: "20px",
-            backgroundColor: isEscuro ? "#f5f5f5" : "#222",
-            color: isEscuro ? "#222" : "#f5f5f5",
+            backgroundColor: "#f5f5f5",
+            color: "#000000",
             padding: "0.6rem 1.2rem",
             borderRadius: "9999px",
             border: "none",
             fontWeight: "bold",
             cursor: "pointer",
-            boxShadow: "0 0 8px rgba(0,0,0,0.2)",
+            boxShadow: "#f5f5f5",
           }}
         >
-          {isEscuro ? "🌞 Claro" : "🌙 Escuro"}
+          {/*isEscuro ? "🌞 Claro" : "🌙 Escuro"*/}
         </button>
       </div>
     </div>

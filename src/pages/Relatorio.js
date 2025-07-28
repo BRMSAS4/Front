@@ -10,7 +10,7 @@ import BotaoPadrao from '@/components/BotaoPadrao';
 
 export default function Relatorio() {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  {/*const isEscuro = tema === 'escuro';*/}
   const router = useRouter();
 
   const [empresa, setEmpresa] = useState('');
@@ -86,9 +86,9 @@ export default function Relatorio() {
         flexDirection: 'column',
         padding: '2rem',
         gap: '1rem',
-        overflow: 'auto',
+        //overflow: 'auto',
         //backgroundColor: isEscuro ? '#1a1a1a' : '#f4f4f5',
-        color: isEscuro ? 'white' : '#1a1a1a',
+        color:'#1a1a1a',
       }}
     >
       <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>
@@ -105,21 +105,21 @@ export default function Relatorio() {
           name="empresa"
           value={empresa}
           onChange={(e) => setEmpresa(e.target.value)}
-          isEscuro={isEscuro}
+          //isEscuro={isEscuro}
         />
         <InputForm
           label="Filial"
           name="filial"
           value={filial}
           onChange={(e) => setFilial(e.target.value)}
-          isEscuro={isEscuro}
+          //isEscuro={isEscuro}
         />
         <InputForm
           label="Uz"
           name="uz"
           value={uz}
           onChange={(e) => setUz(e.target.value)}
-          isEscuro={isEscuro}
+          //isEscuro={isEscuro}
         />
       </div>
 
@@ -129,13 +129,13 @@ export default function Relatorio() {
       </div>
 
       {dados.length > 0 && (
-        <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
+        <div style={{ marginTop: '2rem' }}>
           <table
             style={{
               width: '100%',
               borderCollapse: 'collapse',
-              backgroundColor: isEscuro ? '#27272a' : '#fff',
-              color: isEscuro ? 'white' : '#1a1a1a',
+              backgroundColor: '#fff',
+              color: '#1a1a1a',
             }}
           >
             <thead>
@@ -146,7 +146,7 @@ export default function Relatorio() {
                     style={{
                       border: '1px solid #ccc',
                       padding: '0.5rem',
-                      backgroundColor: isEscuro ? '#333' : '#e5e7eb',
+                      backgroundColor: '#e5e7eb',
                     }}
                   >
                     {coluna}

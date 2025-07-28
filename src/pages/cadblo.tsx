@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 
@@ -8,11 +8,19 @@ import InputForm from '@/components/InputForm';
 import CheckboxForm from '@/components/CheckboxForm';
 import BotaoPadrao from '@/components/BotaoPadrao';
 
+interface BloqueioForm {
+  empresa: string;
+  filial: string;
+  codigo: string;
+  descricao: string;
+  ativo: boolean;
+}
+
 export default function CadastroBloqueioProduto() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
-  const router = useRouter(); 
-  
+  const router = useRouter();
+
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
@@ -24,7 +32,7 @@ export default function CadastroBloqueioProduto() {
     validarToken();
   }, [router]);
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<BloqueioForm>({
     empresa: '',
     filial: '',
     codigo: '',
@@ -32,15 +40,15 @@ export default function CadastroBloqueioProduto() {
     ativo: true
   });
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       [name]: type === 'checkbox' ? checked : value
-    });
+    }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     console.log('Dados do bloqueio:', form);
     try {
@@ -73,15 +81,15 @@ export default function CadastroBloqueioProduto() {
         🛑 Bloqueio de Endereço
       </h1>
 
-      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} type="number" />
-      <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} />
-      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} />
-      <InputForm label="Descrição" name="descricao" value={form.descricao} onChange={handleChange} isEscuro={isEscuro} />
+      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} type="number" flex={undefined} maxLength={undefined} />
+      <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+      <InputForm label="Descrição" name="descricao" value={form.descricao} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
 
       <CheckboxForm label="Ativo" name="ativo" checked={form.ativo} onChange={handleChange} />
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
-        <BotaoPadrao label="Efetivar Bloqueio" type="submit" />
+        <BotaoPadrao label="Efetivar Bloqueio" type="submit" onClick={undefined} />
       </div>
     </form>
   );
