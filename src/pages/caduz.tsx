@@ -1,51 +1,51 @@
 'use client';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/utils/auth';
+import { useRouter } from 'next/router';
 
-export default function CadastroTipo() {
+interface FormData {
+  empresa: string;
+  filial: string;
+}
+
+export default function CadastroUz() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
-    const router = useRouter(); 
-  
-  // ✅ Verifica o token na primeira renderização
+  const router = useRouter();
+
+  const [form, setForm] = useState<FormData>({
+    empresa: '',
+    filial: '',
+  });
+
   useEffect(() => {
-      const validarToken = async () => {
+    const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
-        router.push('/'); // redireciona para o login
+        alert('Sessão expirada. Faça login novamente.');
+        router.push('/');
       }
     };
 
     validarToken();
-  }, [router]);//teste token 
+  }, [router]);
 
-
-  const [form, setForm] = useState({
-    empresa: '',
-    filial: '',
-    codigo: '',
-    descricao: '',
-    ativo: true
-  });
-
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setForm({
-      ...form,
-      [name]: type === 'checkbox' ? checked : value
-    });
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setForm((prevForm) => ({
+      ...prevForm,
+      [name]: value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    console.log('Dados do Tipo de Endereço:', form);
-  try {
+    console.log('Dados do usuário:', form);
+    try {
       const token = localStorage.getItem('accessToken');
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/tipo/', {
+      const response = await fetch('http://159.65.242.223:8003/api/v1/unitizador/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -57,16 +57,15 @@ export default function CadastroTipo() {
       const data = await response.json();
 
       if (response.ok) {
-        alert('✅ Cadastro do tipo de endereço efetudado com sucesso!');
+        alert('✅ Usuário cadastrado com sucesso!');
         console.log('Resposta da API:', data);
       } else {
-        alert(`❌ Erro ao cadastrar o tipo de endereço: ${data.message || 'Verifique os dados.'}`);
+        alert(`❌ Erro ao cadastrar Usuário: ${data.message || 'Verifique os dados.'}`);
         console.log('Resposta da API:', data);
       }
     } catch (error) {
       console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar tipo. Tente novamente.' );
-     
+      alert('❌ Erro ao cadastrar Usuário. Tente novamente.');
     }
   };
 
@@ -77,19 +76,17 @@ export default function CadastroTipo() {
         display: 'flex',
         flexDirection: 'column',
         gap: '1rem',
-        width: '100%'
+        width: '100',
       }}
     >
       <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-            Cadastro do Tipo Endereço
+        Cadastro de Uz
       </h1>
 
       {[
-        { label: 'Empresa', name: 'empresa', type: 'number' },
+        { label: 'Empresa', name: 'empresa', type: 'text' },
         { label: 'Filial', name: 'filial', type: 'text' },
-        { label: 'Código', name: 'codigo' },
-        { label: 'Descrição', name: 'descricao' }
-      ].map(({ label, name, type = 'text' }) => (
+      ].map(({ label, name, type }) => (
         <div key={name}>
           <label
             htmlFor={name}
@@ -101,7 +98,7 @@ export default function CadastroTipo() {
             type={type}
             id={name}
             name={name}
-            value={form[name]}
+            value={form[name as keyof FormData]}
             onChange={handleChange}
             style={{
               width: '100%',
@@ -117,23 +114,6 @@ export default function CadastroTipo() {
         </div>
       ))}
 
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.875rem'
-        }}
-      >
-        <input
-          type="checkbox"
-          name="is_active"
-          checked={!!form.is_active}
-          onChange={handleChange}
-        />
-        Ativo
-      </label>
-
       <button
         type="submit"
         style={{
@@ -144,10 +124,10 @@ export default function CadastroTipo() {
           borderRadius: '0.5rem',
           cursor: 'pointer',
           fontWeight: 'bold',
-          marginTop: '1rem'
+          marginTop: '1rem',
         }}
       >
-        Efetivar Bloqueio
+        Cadastrar Uz
       </button>
     </form>
   );

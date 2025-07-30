@@ -1,5 +1,5 @@
 
-/* Botão - muda fundo e cor conforme tema */
+/* Botão - muda fundo e cor conforme tema/Cor do botão usuário */
 .button {
   display: flex;
   align-items: center;
@@ -169,7 +169,7 @@
 }
 
 /* Responsividade para celulares */
-@media (max-width: 500px) {
+@media (max-width: 600px) {
   .hideOnMobile {
     display: none !important;
     flex-direction: row; 

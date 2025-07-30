@@ -180,9 +180,9 @@ export default function LoginPage() {
             }}
           >
             <img
-              src="/.png"
+              src="/fundo.jpg"
               alt="Imagem"
-              style={{ maxWidth: "90%", maxHeight: "90%", objectFit: "contain" }}
+              style={{ maxWidth: "50%", maxHeight: "90%", objectFit: "contain" }}
             />
           </div>
         </div>

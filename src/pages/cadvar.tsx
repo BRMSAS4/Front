@@ -1,20 +1,36 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
-import { useRouter } from 'next/router';
+import { useRouter } from 'next/navigation';
+import { refreshTokenIfNeeded } from '@/utils/auth';
 
-export default function CadastroUz() {
+interface FormData {
+  codigo_barra: string;
+  multiplicador: string;
+  empresa: string;
+  filial: string;
+  produto: string;
+}
+
+export default function CadastroVariacao() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
+
   const router = useRouter();
 
-  // Verifica o token na primeira renderização
+  const [form, setForm] = useState<FormData>({
+    codigo_barra: '',
+    multiplicador: '',
+    empresa: '',
+    filial: '',
+    produto: '',
+  });
+
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
+        alert('Sessão expirada. Faça login novamente.');
         router.push('/');
       }
     };
@@ -22,26 +38,22 @@ export default function CadastroUz() {
     validarToken();
   }, [router]);
 
-  const [form, setForm] = useState({
-    empresa: '',
-    filial: ''
-  });
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm({
-      ...form,
-      [name]: value
-    });
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prevForm) => ({
+      ...prevForm,
+      [name]: type === 'checkbox' ? String(checked) : value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log('Dados do usuário:', form);
+    console.log('Dados do produto:', form);
+
     try {
       const token = localStorage.getItem('accessToken');
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/unitizador/', {
+      const response = await fetch('http://159.65.242.223:8003/api/v1/variacao/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -53,15 +65,15 @@ export default function CadastroUz() {
       const data = await response.json();
 
       if (response.ok) {
-        alert('✅ Usuário cadastrado com sucesso!');
+        alert('✅ Variação do Produto cadastrada com sucesso!');
         console.log('Resposta da API:', data);
       } else {
-        alert(`❌ Erro ao cadastrar Usuário: ${data.message || 'Verifique os dados.'}`);
+        alert(`❌ Erro ao cadastrar Variação: ${data.message || 'Verifique os dados.'}`);
         console.log('Resposta da API:', data);
       }
     } catch (error) {
       console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Usuário. Tente novamente.');
+      alert('❌ Erro ao cadastrar Variação. Tente novamente.');
     }
   };
 
@@ -72,16 +84,19 @@ export default function CadastroUz() {
         display: 'flex',
         flexDirection: 'column',
         gap: '1rem',
-        width: '100%'
+        width: '100%',
       }}
     >
       <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Uz
+        Cadastro de Variação
       </h1>
 
       {[
-        { label: 'Empresa', name: 'empresa', type: 'text' },
-        { label: 'Filial', name: 'filial', type: 'TEXT' }
+        { label: 'Código', name: 'codigo_barra', type: 'text' },
+        { label: 'Multiplicador', name: 'multiplicador', type: 'number' },
+        { label: 'Empresa', name: 'empresa', type: 'number' },
+        { label: 'Filial', name: 'filial', type: 'number' },
+        { label: 'Produto', name: 'produto', type: 'number' },
       ].map(({ label, name, type }) => (
         <div key={name}>
           <label
@@ -94,7 +109,7 @@ export default function CadastroUz() {
             type={type}
             id={name}
             name={name}
-            value={form[name]}
+            value={form[name as keyof FormData]}
             onChange={handleChange}
             style={{
               width: '100%',
@@ -120,10 +135,10 @@ export default function CadastroUz() {
           borderRadius: '0.5rem',
           cursor: 'pointer',
           fontWeight: 'bold',
-          marginTop: '1rem'
+          marginTop: '1rem',
         }}
       >
-        Cadastrar Uz
+        Cadastrar Produto
       </button>
     </form>
   );

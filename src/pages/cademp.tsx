@@ -96,14 +96,11 @@ export default function CadastroEmpresa() {
         🏢 Cadastro de Empresa
       </h1>
 
-      <div style={{ display: 'flex', gap: '1rem' }}>
         <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Razão Social" name="razao_social" value={form.razao_social} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
-      </div>
 
-      <div style={{ display: 'flex', gap: '1rem' }}>
         <InputForm label="CEP" name="cep" value={form.cep} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Estado" name="estado" value={form.estado} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Cidade" name="cidade" value={form.cidade} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
@@ -111,7 +108,6 @@ export default function CadastroEmpresa() {
         <InputForm label="Endereço" name="endereco" value={form.endereco} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Número" name="numero" value={form.numero} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
         <InputForm label="Complemento" name="complemento" value={form.complemento} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
-      </div>
 
       <CheckboxForm label="Ativo" name="is_active" checked={form.is_active} onChange={handleChange} />
 

@@ -26,6 +26,7 @@ import CadastroUz from './caduz';
 import CadastroPedido from './cadpedi';
 import CadastroVariacao from './cadvar';
 import CadastroCliente from './cadcli';
+import CadPerfil from './cadgpperf';
 
 import BotaoOffcanvas from '../components/BotaoOffcanvas';
 import UserDropdown from '../components/UserDropdown';
@@ -89,6 +90,7 @@ export default function PainelPrincipal() {
       case 'caduz': return <CadastroUz />;
       case 'cadvar': return <CadastroVariacao />;
       case 'cadcli': return <CadastroCliente />;
+      case 'cadperf': return <CadPerfil />
       default: return <p>Selecione uma opção no menu.</p>;
     }
   };
@@ -116,7 +118,7 @@ export default function PainelPrincipal() {
           flexShrink: 0,
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-            <img src="/logo.jpeg" alt="Logo" style={{ width: '70px', borderRadius: '0.5rem' }} />
+            <img src="/logo2.jpg" alt="Logo" style={{ width: '70px', borderRadius: '0.5rem' }} />
 
             <BotaoOffcanvas id="offcanvasRelatorio" imagem="/lupa.png" titulo="Relatorio" menuOpcoes={[
               { label: 'Relatório Estoque', onClick: () => handleClick('relatorio') },
@@ -131,6 +133,7 @@ export default function PainelPrincipal() {
               { label: 'Cadastro Usuários', onClick: () => handleClick('cadastroUsuario') },
               { label: 'Cadastro Perfil', onClick: () => handleClick('cadperfil') },
               { label: 'Cadastro de Perfis', onClick: () => handleClick('cadperfis') },
+              {label: 'Cadastro de Perfis2', onClick: () => handleClick('cadperf') },
             ]} />
 
             <BotaoOffcanvas id="offcanvascademp" imagem="/cad_emp.png" titulo="Empresa" menuOpcoes={[
@@ -138,7 +141,7 @@ export default function PainelPrincipal() {
               { label: 'Cadastro Filial', onClick: () => handleClick('cadfil') },
             ]} />
 
-            <BotaoOffcanvas id="offcanvascadarm" imagem="/cad_arm.png" titulo="Cad Arm" menuOpcoes={[
+            <BotaoOffcanvas id="offcanvascadarm" imagem="/cad_arm.png" titulo="Armazém" menuOpcoes={[
               { label: 'Cadastro Armazem', onClick: () => handleClick('cadarm') },
               { label: 'Cadastro Uz', onClick: () => handleClick('caduz') },
             ]} />

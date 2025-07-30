@@ -1,28 +1,33 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/utils/auth';
 import * as XLSX from 'xlsx';
 
 import InputForm from '@/components/InputForm';
 import BotaoPadrao from '@/components/BotaoPadrao';
+import { JSX } from 'react/jsx-runtime';
 
-export default function Relatorio() {
+interface Dado {
+  [key: string]: string | number | boolean | null;
+}
+
+export default function Relatorio(): JSX.Element {
   const { tema } = useTheme();
-  {/*const isEscuro = tema === 'escuro';*/}
+  // const isEscuro = tema === 'escuro';
   const router = useRouter();
 
-  const [empresa, setEmpresa] = useState('');
-  const [filial, setFilial] = useState('');
-  const [uz, setUz] = useState('');
-  const [dados, setDados] = useState([]);
+  const [empresa, setEmpresa] = useState<string>('');
+  const [filial, setFilial] = useState<string>('');
+  const [uz, setUz] = useState<string>('');
+  const [dados, setDados] = useState<Dado[]>([]);
 
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
+        alert('Sessão expirada. Faça login novamente.');
         router.push('/');
       }
     };
@@ -34,8 +39,8 @@ export default function Relatorio() {
     alert(`🔍 Consultando com os filtros:\n${JSON.stringify(filtros, null, 2)}`);
 
     try {
-      const token = localStorage.getItem("accessToken");
-      const url = `http://159.65.242.223:8003/api/v1/uz/saldo/?empresa=${empresa}&filial=${filial}&uz=2`;
+      const token = localStorage.getItem('accessToken');
+      const url = `http://159.65.242.223:8003/api/v1/uz/saldo/?empresa=${empresa}&filial=${filial}&uz=${uz}`;
 
       const response = await fetch(url, {
         method: 'GET',
@@ -50,10 +55,10 @@ export default function Relatorio() {
         return;
       }
 
-      const data = await response.json();
+      const data: Dado[] = await response.json();
       setDados(data);
       console.log('🔎 Resultado da API:', data);
-      alert(`Consulta feita com sucesso! Veja o console.`);
+      alert('Consulta feita com sucesso! Veja o console.');
     } catch (error) {
       console.error('Erro ao consultar API:', error);
       alert('Erro ao consultar API. Veja o console para detalhes.');
@@ -72,7 +77,7 @@ export default function Relatorio() {
     XLSX.writeFile(workbook, `relatorio_${empresa}_${filial}_${uz}.xlsx`);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     handleConsulta();
   };
@@ -86,9 +91,7 @@ export default function Relatorio() {
         flexDirection: 'column',
         padding: '2rem',
         gap: '1rem',
-        //overflow: 'auto',
-        //backgroundColor: isEscuro ? '#1a1a1a' : '#f4f4f5',
-        color:'#1a1a1a',
+        color: '#1a1a1a',
       }}
     >
       <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>
@@ -104,32 +107,26 @@ export default function Relatorio() {
           label="Empresa"
           name="empresa"
           value={empresa}
-          onChange={(e) => setEmpresa(e.target.value)}
-          //isEscuro={isEscuro}
-        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmpresa(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
         <InputForm
           label="Filial"
           name="filial"
           value={filial}
-          onChange={(e) => setFilial(e.target.value)}
-          //isEscuro={isEscuro}
-        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilial(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
         <InputForm
           label="Uz"
           name="uz"
           value={uz}
-          onChange={(e) => setUz(e.target.value)}
-          //isEscuro={isEscuro}
-        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUz(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
       </div>
 
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-        <BotaoPadrao type="submit" label="Consultar" />
+        <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
         <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
       </div>
 
       {dados.length > 0 && (
-        <div style={{ marginTop: '2rem' }}>
+        <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
           <table
             style={{
               width: '100%',
@@ -166,7 +163,7 @@ export default function Relatorio() {
                         textAlign: 'left',
                       }}
                     >
-                      {valor}
+                      {String(valor)}
                     </td>
                   ))}
                 </tr>

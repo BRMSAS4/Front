@@ -6,6 +6,7 @@ import { refreshTokenIfNeeded } from '@/utils/auth';
 
 import InputForm from '@/components/InputForm';
 import BotaoPadrao from '@/components/BotaoPadrao';
+import CheckboxForm from '@/components/CheckboxForm';
 
 interface UsuarioForm {
   nameuser: string;
@@ -18,7 +19,7 @@ interface UsuarioForm {
 
 export default function CadastroUsuario() {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  {/*const isEscuro = tema === 'escuro';*/}
   const router = useRouter();
 
   const [form, setForm] = useState<UsuarioForm>({
@@ -28,6 +29,7 @@ export default function CadastroUsuario() {
     first_name: '',
     last_name: '',
     password: '',
+    adm: '',
   });
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function CadastroUsuario() {
         name="nameuser"
         value={form.nameuser}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
 
       {/* Primeiro Nome e Sobrenome lado a lado */}
       <div style={{ display: 'flex', gap: '1rem' }}>
@@ -102,13 +104,13 @@ export default function CadastroUsuario() {
           name="first_name"
           value={form.first_name}
           onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+          flex={undefined} maxLength={undefined} isEscuro={undefined}      />
         <InputForm
           label="Sobrenome"
           name="last_name"
           value={form.last_name}
           onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+          flex={undefined} maxLength={undefined} isEscuro={undefined}      />
       </div>
 
       <InputForm
@@ -117,25 +119,48 @@ export default function CadastroUsuario() {
         type="email"
         value={form.email}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
       <InputForm
         label="CNPJ"
         name="cnpj"
         value={form.cnpj}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
       <InputForm
         label="Senha"
         name="password"
         type="password"
         value={form.password}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+
+      <CheckboxForm 
+        label="ADM" 
+        name="adm" 
+        checked={undefined}
+        onChange={undefined}>  {/* Checkbox para ADM */}
+      </CheckboxForm>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
         <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
         <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
       </div>
+
+        <button onClick={() => router.push('/cadgpperf')}
+        type="submit"
+        style={{
+          backgroundColor: '#ea3c3c',
+          color: '#fff',
+          padding: '0.75rem',
+          borderRadius: '0.5rem',
+          border: 'none',
+          fontWeight: 'bold',
+          cursor: 'pointer',
+        }}
+      >
+        Perfilamento
+      </button>
+
     </form>
   );
 }

@@ -1,17 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from "@/utils/auth";
 import { useRouter } from 'next/router';
 import * as XLSX from 'xlsx';
+
+interface DadoGenerico {
+  [key: string]: any;
+}
 
 export default function CadTeste() {
   const { tema } = useTheme();
   const isEscuro = tema === 'escuro';
   const router = useRouter();
 
-  const [pedido, setPedido] = useState('');
-  const [dados, setDados] = useState([]);
+  const [pedido, setPedido] = useState<string>('');
+  const [dados, setDados] = useState<DadoGenerico[]>([]);
 
   useEffect(() => {
     const validarToken = async () => {
@@ -24,7 +28,7 @@ export default function CadTeste() {
     validarToken();
   }, [router]);
 
-  const handleConsulta = async (e) => {
+  const handleConsulta = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     alert(`🔍 Consultando Pedido: ${pedido}`);
@@ -49,13 +53,12 @@ export default function CadTeste() {
       const data = await response.json();
       console.log("🔎 Dados recebidos:", data);
 
-      // Garante que sempre será array
       if (Array.isArray(data)) {
         setDados(data);
       } else if (data.results && Array.isArray(data.results)) {
         setDados(data.results);
       } else {
-        setDados([data]); // único objeto
+        setDados([data]);
       }
 
       alert('Consulta realizada com sucesso!');
@@ -65,29 +68,25 @@ export default function CadTeste() {
     }
   };
 
-const exportarParaExcel = () => {
-  if (!dados || dados.length === 0) {
-    alert('Nenhum dado disponível para exportar.');
-    return; 
-  }
-
-  const dadosExportar = dados.map(item => {
-    codigo
-    nota_fiscal
-
-    const obj = {};
-    for (let chave in item) {
-      obj[chave] = typeof item[chave] === 'object' ? JSON.stringify(item[chave]) : item[chave];
+  const exportarParaExcel = () => {
+    if (!dados || dados.length === 0) {
+      alert('Nenhum dado disponível para exportar.');
+      return;
     }
-    return obj;
-  });
 
-  const planilha = XLSX.utils.json_to_sheet(dadosExportar);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, planilha, 'Relatório');
-  XLSX.writeFile(workbook, `relatorio_pedido_${pedido}.xlsx`);
-};
+    const dadosExportar = dados.map((item) => {
+      const obj: DadoGenerico = {};
+      for (const chave in item) {
+        obj[chave] = typeof item[chave] === 'object' ? JSON.stringify(item[chave]) : item[chave];
+      }
+      return obj;
+    });
 
+    const planilha = XLSX.utils.json_to_sheet(dadosExportar);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, planilha, 'Relatório');
+    XLSX.writeFile(workbook, `relatorio_pedido_${pedido}.xlsx`);
+  };
 
   return (
     <form
@@ -111,7 +110,7 @@ const exportarParaExcel = () => {
           type="text"
           id="pedido"
           value={pedido}
-          onChange={(e) => setPedido(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setPedido(e.target.value)}
           style={{
             width: '100%',
             padding: '0.5rem',
