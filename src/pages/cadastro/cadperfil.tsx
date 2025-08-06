@@ -2,9 +2,9 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from "@/utils/auth";
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { JSX } from 'react/jsx-runtime';
 
 interface FormState {
@@ -14,8 +14,10 @@ interface FormState {
 
 export default function CadastroPerfil(): JSX.Element {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter(); 
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
 
   const [form, setForm] = useState<FormState>({
     nameuser: '',
@@ -34,8 +36,15 @@ export default function CadastroPerfil(): JSX.Element {
   }, [router]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const { name, value, maxLength } = e.target;
+    setForm((prev) => ({ 
+      ...prev, [name]: value }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
+    }));
+
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -58,14 +67,25 @@ export default function CadastroPerfil(): JSX.Element {
         name="nameuser"
         value={form.nameuser}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+         flex={undefined} maxLength={20}      />
+       {limites['nameuser'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 20 caracteres atingido!
+          </p>
+        )}
 
       <InputForm
         label="CNPJ"
         name="cnpj"
         value={form.cnpj}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+         flex={undefined} maxLength={14}      />
+      {limites['cnpj'] && (
+          <p style={{ color: 'red', fontSize: 14 }}>
+            Limite de 14 caracteres atingido!
+          </p>
+        )}
+
 
       <div className="flex justify-end gap-4">
         <BotaoPadrao label="Cancelar" onClick={handleCancelar} tipo="secundario" />

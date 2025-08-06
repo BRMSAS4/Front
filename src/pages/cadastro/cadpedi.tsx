@@ -1,12 +1,11 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/utils/auth';
 import { useRouter } from 'next/router';
 
-import InputForm from '@/components/InputForm';
-import CheckboxForm from '@/components/CheckboxForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 type ItemPedido = {
   produto: string;
@@ -28,7 +27,7 @@ type Props = {
 
 export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: Props) {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
 
   const [pedido, setPedido] = useState<Pedido>({
@@ -52,7 +51,16 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setPedido((prev) => ({ ...prev, [name]: value }));
+    setPedido((prev) => ({ 
+      ...prev,
+       [name]: value 
+      }));
+
+   /* setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
+    }));*/
+
   };
 
   function handleItemChange<K extends keyof ItemPedido>(

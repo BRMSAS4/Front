@@ -2,26 +2,35 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/utils/auth';
 import * as XLSX from 'xlsx';
 
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';  
+import CheckboxForm from '@/components/Form/CheckboxForm';    
 import { JSX } from 'react/jsx-runtime';
 
-interface Dado {
+interface Dado {  
   [key: string]: string | number | boolean | null;
 }
 
 export default function Relatorio(): JSX.Element {
   const { tema } = useTheme();
-  // const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
   const [empresa, setEmpresa] = useState<string>('');
   const [filial, setFilial] = useState<string>('');
   const [uz, setUz] = useState<string>('');
   const [dados, setDados] = useState<Dado[]>([]);
+
+  const nomesColunas: { [key: string]: string } = {
+    produto_codigo: 'Código do Produto',
+    produto_descricao: 'Descrição do Produto',
+    quantidade: 'Quantidade',
+    // Adicione mais colunas conforme necessário
+  };
 
   useEffect(() => {
     const validarToken = async () => {
@@ -55,15 +64,24 @@ export default function Relatorio(): JSX.Element {
         return;
       }
 
-      const data: Dado[] = await response.json();
-      setDados(data);
-      console.log('🔎 Resultado da API:', data);
-      alert('Consulta feita com sucesso! Veja o console.');
+      const json = await response.json();
+
+      // Verificando se o campo `saldo` existe e é um array
+      if (!Array.isArray(json.saldo)) {
+        alert('A resposta da API não contém um array "saldo".');
+        console.error('Resposta inesperada da API:', json);
+        return;
+      }
+
+      setDados(json.saldo); // Agora sim! Aqui é o array com os produtos
+      console.log('🔎 Resultado da API:', json.saldo);
+      alert('Consulta feita com sucesso!');
     } catch (error) {
       console.error('Erro ao consultar API:', error);
       alert('Erro ao consultar API. Veja o console para detalhes.');
     }
   };
+
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
@@ -71,7 +89,16 @@ export default function Relatorio(): JSX.Element {
       return;
     }
 
-    const planilha = XLSX.utils.json_to_sheet(dados);
+    const dadosRenomeados = dados.map((item) => {
+      const novoItem: { [key: string]: string | number | boolean | null } = {};
+      for (const chave in item) {
+        const novoNome = nomesColunas[chave] || chave;
+        novoItem[novoNome] = item[chave];
+      }
+      return novoItem;
+    });
+
+    const planilha = XLSX.utils.json_to_sheet(dadosRenomeados);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, planilha, 'Relatório');
     XLSX.writeFile(workbook, `relatorio_${empresa}_${filial}_${uz}.xlsx`);
@@ -81,6 +108,8 @@ export default function Relatorio(): JSX.Element {
     e.preventDefault();
     handleConsulta();
   };
+
+  const colunas = dados.length > 0 ? Object.keys(dados[0]) : [];
 
   return (
     <form
@@ -107,17 +136,41 @@ export default function Relatorio(): JSX.Element {
           label="Empresa"
           name="empresa"
           value={empresa}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmpresa(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmpresa(e.target.value)}
+          flex={undefined}
+          maxLength={2}
+        />
+        {limites['empresa'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 2 caracteres atingido!
+          </p>
+        )}
+
         <InputForm
           label="Filial"
           name="filial"
           value={filial}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilial(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFilial(e.target.value)}
+          flex={undefined}
+          maxLength={4}
+        />
+        {limites['filial'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 4 caracteres atingido!
+          </p>
+        )}
+
         <InputForm
           label="Uz"
           name="uz"
           value={uz}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUz(e.target.value)} isEscuro={undefined} flex={undefined} maxLength={undefined}        />
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUz(e.target.value)}
+          flex={undefined} maxLength={undefined}        />
+        {limites['uz'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 32 caracteres atingido!
+          </p>
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
@@ -137,7 +190,7 @@ export default function Relatorio(): JSX.Element {
           >
             <thead>
               <tr>
-                {Object.keys(dados[0]).map((coluna, index) => (
+                {colunas.map((coluna, index) => (
                   <th
                     key={index}
                     style={{
@@ -146,7 +199,7 @@ export default function Relatorio(): JSX.Element {
                       backgroundColor: '#e5e7eb',
                     }}
                   >
-                    {coluna}
+                    {nomesColunas[coluna] || coluna}
                   </th>
                 ))}
               </tr>
@@ -154,7 +207,7 @@ export default function Relatorio(): JSX.Element {
             <tbody>
               {dados.map((item, index) => (
                 <tr key={index}>
-                  {Object.values(item).map((valor, idx) => (
+                  {colunas.map((coluna, idx) => (
                     <td
                       key={idx}
                       style={{
@@ -163,7 +216,7 @@ export default function Relatorio(): JSX.Element {
                         textAlign: 'left',
                       }}
                     >
-                      {String(valor)}
+                      {String(item[coluna] ?? '')}
                     </td>
                   ))}
                 </tr>

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
 
 interface TipoEnderecoForm {
@@ -15,8 +15,9 @@ interface TipoEnderecoForm {
 
 export default function CadastroTipo(): JSX.Element {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
   const [form, setForm] = useState<TipoEnderecoForm>({
     empresa: '',
@@ -42,6 +43,11 @@ export default function CadastroTipo(): JSX.Element {
     setForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
+    }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: length !== -1 && value.length >= length,
     }));
   };
 
@@ -100,11 +106,7 @@ export default function CadastroTipo(): JSX.Element {
             value={form[name as keyof TipoEnderecoForm] as string}
             onChange={handleChange}
             required
-            className={`w-full p-2 rounded-md border outline-none ${
-              isEscuro
-                ? 'bg-zinc-900 text-white border-zinc-700'
-                : 'bg-white text-black border-zinc-400'
-            }`}
+            className={`w-full p-2 rounded-md border outline-none $`}
           />
         </div>
       ))}

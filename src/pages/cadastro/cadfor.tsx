@@ -2,11 +2,11 @@
 
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/utils/auth';
 import { useRouter } from 'next/router';
 
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 interface FornecedorForm {
   cnpj: string;
@@ -22,6 +22,7 @@ export default function CadastroFornecedor() {
   const { tema } = useTheme();
   {/*const isEscuro = tema === 'escuro';*/}
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
   const [form, setForm] = useState<FornecedorForm>({
     cnpj: '',
@@ -45,13 +46,21 @@ export default function CadastroFornecedor() {
     validarToken();
   }, [router]);
 
+
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setForm((prevForm) => ({
-      ...prevForm,
-      [name]: type === 'checkbox' ? checked : value,
+    const { name, value, maxLength } = e.target;
+
+    setForm(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
     }));
   };
+
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,9 +98,26 @@ export default function CadastroFornecedor() {
       <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>👤 Cadastro de Fornecedor</h2>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} flex={undefined} maxLength={undefined} isEscuro={undefined} />
-        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} flex={undefined} maxLength={undefined} isEscuro={undefined} />
-        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} flex={undefined} maxLength={undefined} isEscuro={undefined} />
+      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} flex={undefined} maxLength={2}  />
+        {limites['empresa'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 2 caracteres atingido!
+          </p>
+        )}
+
+      <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} flex={undefined} maxLength={4}  />
+        {limites['filial'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 4 caracteres atingido!
+          </p>
+        )}
+
+      <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} flex={undefined} maxLength={14}  />
+        {limites['cnpj'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 14 caracteres atingido!
+          </p>
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
@@ -100,13 +126,27 @@ export default function CadastroFornecedor() {
           name="razao_social"
           value={form.razao_social}
           onChange={handleChange}
-          flex={undefined} maxLength={undefined} isEscuro={undefined}        />
+          flex={undefined} maxLength={2} 
+        />
+        {limites['razao_social'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 20 caracteres atingido!
+          </p>
+        )}
+
         <InputForm
           label="Nome Fantasia"
           name="nome_fantasia"
           value={form.nome_fantasia}
           onChange={handleChange}
-          flex={undefined} maxLength={undefined} isEscuro={undefined}        />
+          flex={undefined} maxLength={10}         
+        />
+        {limites['nome_fantasia'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 12 caracteres atingido!
+          </p>
+        )}
+
       </div>
 
       <InputForm
@@ -114,7 +154,13 @@ export default function CadastroFornecedor() {
         name="codigo"
         value={form.codigo}
         onChange={handleChange}
-        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        flex={undefined} maxLength={10}       
+      />
+      {limites['codigo'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 10 caracteres atingido!
+          </p>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
         <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />

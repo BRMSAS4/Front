@@ -2,11 +2,10 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
 
-import InputForm from '@/components/InputForm';
-import CheckboxForm from '@/components/CheckboxForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 interface PerfilForm {
   nome: string;
@@ -26,8 +25,9 @@ const grupos = {
 
 export default function CadPerfil() {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
   useEffect(() => {
     const validarToken = async () => {
@@ -46,8 +46,18 @@ export default function CadPerfil() {
   });
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    const { name, value, maxLength } = e.target;
+
+    setForm(prev => ({ 
+      ...prev,
+       [name]: value,
+       }));
+    
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
+    }));
+
   };
 
   const togglePermissao = (codigo: string) => {
@@ -92,20 +102,22 @@ export default function CadPerfil() {
         🔐 Cadastro de Perfil
       </h1>
 
-      <InputForm label="Nome do Perfil" name="nome" value={form.nome} onChange={handleInputChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+      <InputForm label="Nome do Perfil" name="nome" value={form.nome} onChange={handleInputChange}  flex={undefined} maxLength={undefined} />
 
       {/* Grupos de Permissões */}
       {Object.entries(grupos).map(([grupoNome, permissoes]) => (
         <div key={grupoNome} style={{ border: '1px solid #ccc', borderRadius: '8px', padding: '1rem' }}>
           <h4 style={{ marginBottom: '0.5rem' }}>{grupoNome}</h4>
           {permissoes.map(p => (
-            <CheckboxForm
-              key={p.codigo}
-              label={p.descricao}
-              name={p.codigo}
-              checked={form.permissoes.includes(p.codigo)}
-              onChange={() => togglePermissao(p.codigo)}
-            />
+            <label key={p.codigo} style={{ display: 'block', marginBottom: '0.5rem' }}>
+              <input
+                type="checkbox"
+                checked={form.permissoes.includes(p.codigo)}
+                onChange={() => togglePermissao(p.codigo)}
+                style={{ marginRight: '0.5rem' }}
+              />
+              {p.descricao}
+            </label>
           ))}
         </div>
       ))}

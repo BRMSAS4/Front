@@ -2,7 +2,7 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
 
 export default function ConsultaProduto(): JSX.Element {

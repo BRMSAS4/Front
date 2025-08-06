@@ -2,10 +2,9 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from "@/utils/auth";
-
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { JSX } from 'react/jsx-runtime';
 
 interface FormState {
@@ -18,9 +17,9 @@ interface FormState {
 
 export default function CadastroPerfis(): JSX.Element {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
-
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
   const [form, setForm] = useState<FormState>({
     ativo: true,
     empresa: '',
@@ -45,6 +44,11 @@ export default function CadastroPerfis(): JSX.Element {
     setForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
+    }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: length !== -1 && value.length >= length,
     }));
   };
 
@@ -89,13 +93,24 @@ export default function CadastroPerfis(): JSX.Element {
           name="empresa"
           value={form.empresa}
           onChange={handleChange}
-          isEscuro={isEscuro} flex={undefined} maxLength={undefined}        />
+           flex={undefined} maxLength={2}        />
+        {limites['empresa'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 2 caracteres atingido!
+          </p>
+        )}
+
         <InputForm
           label="Filial"
           name="filial"
           value={form.filial}
           onChange={handleChange}
-          isEscuro={isEscuro} flex={undefined} maxLength={undefined}        />
+           flex={undefined} maxLength={4}        />
+        {limites['filial'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 4 caracteres atingido!
+          </p>
+        )}
       </div>
 
       <InputForm
@@ -103,15 +118,24 @@ export default function CadastroPerfis(): JSX.Element {
         name="nameuser"
         value={form.nameuser}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+          flex={undefined} maxLength={20}      />
+        {limites['nameuser'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 20 caracteres atingido!
+          </p>
+        )}
 
       <InputForm
         label="Perfil Acesso"
         name="perfil_acesso"
         value={form.perfil_acesso}
         onChange={handleChange}
-        isEscuro={isEscuro}
-        type="text" flex={undefined} maxLength={undefined}      />
+        type="text" flex={undefined} maxLength={2}      />
+        {limites['perfil_acesso'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 2 caracteres atingido!
+          </p>
+        )}
 
       <div className="flex justify-end gap-4 mt-8">
         <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />

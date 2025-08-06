@@ -34,7 +34,7 @@ export default function LoginPage() {
         localStorage.setItem("loginTimestamp", Date.now().toString());
 
         alert("✅ Login bem-sucedido! " + (data.message || ""));
-        router.push("/menupage");
+        router.push('/cadastro/menupage');
       } else {
         alert("❌ Erro no login: " + (data.message || "Verifique os dados."));
       }

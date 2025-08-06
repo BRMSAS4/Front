@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { refreshTokenIfNeeded } from '@/utils/auth';
+import { refreshTokenIfNeeded } from '@/services/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 

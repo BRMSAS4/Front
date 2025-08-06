@@ -2,10 +2,9 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/utils/auth';
-
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import { refreshTokenIfNeeded } from '@/services/auth';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { JSX } from 'react/jsx-runtime';
 
 interface FormTransportadora {
@@ -20,8 +19,9 @@ interface FormTransportadora {
 
 export default function CadastroTransportadora(): JSX.Element {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
   const [form, setForm] = useState<FormTransportadora>({
     cnpj: '',
@@ -46,10 +46,15 @@ export default function CadastroTransportadora(): JSX.Element {
   }, [router]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value, type, checked, maxLength } = e.target;
     setForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
+    }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
     }));
   };
 
@@ -91,17 +96,50 @@ export default function CadastroTransportadora(): JSX.Element {
       </h2>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
-        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
-        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} maxLength={2} flex={undefined}  />
+        {limites['empresa'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 2 caracteres atingido!
+          </p>
+        )}       
+
+        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} maxLength={4}  flex={undefined}  />
+        {limites['filial'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 4 caracteres atingido!
+          </p>
+        )}   
+
+        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange}  maxLength={14} flex={undefined} />
+        {limites['cnpj'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 14 caracteres atingido!
+          </p>
+        )}      
       </div>
 
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm label="Razão Social" name="razao_social" type="text" value={form.razao_social} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
-        <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+        <InputForm label="Razão Social" name="razao_social" type="text" value={form.razao_social} onChange={handleChange}  flex={undefined} maxLength={5} />
+        {limites['razao_social'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 5 caracteres atingido!
+          </p>
+        )}
+
+        <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange}  flex={undefined} maxLength={30} />
+        {limites['nome_fantasia'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 30 caracteres atingido!
+          </p>
+        )}
       </div>
 
-      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange} isEscuro={isEscuro} flex={undefined} maxLength={undefined} />
+      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange}  flex={undefined} maxLength={5} />
+        {limites['codigo'] && (
+          <p style={{ color: 'red', fontSize: 12 }}>
+            Limite de 5 caracteres atingido!
+          </p>
+        )}
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
         <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />

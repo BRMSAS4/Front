@@ -2,13 +2,16 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from '@/utils/auth';
+import { refreshTokenIfNeeded } from '@/services/auth';
 
-import InputForm from '@/components/InputForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
-import CheckboxForm from '@/components/CheckboxForm';
+import InputForm from '@/components/Form/InputForm';  
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import CheckboxForm from '@/components/Form/CheckboxForm';
 
 interface UsuarioForm {
+  empresa: string;
+  filial: string;
+  // Campos adicionais para cadastro de usuário
   nameuser: string;
   email: string;
   cnpj: string;
@@ -21,15 +24,19 @@ export default function CadastroUsuario() {
   const { tema } = useTheme();
   {/*const isEscuro = tema === 'escuro';*/}
   const router = useRouter();
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
 
   const [form, setForm] = useState<UsuarioForm>({
+    empresa: '',
+    filial: '',
+    // Inicializando os campos adicionais
     nameuser: '',
     email: '',
     cnpj: '',
     first_name: '',
     last_name: '',
     password: '',
-    adm: '',
   });
 
   useEffect(() => {
@@ -44,12 +51,19 @@ export default function CadastroUsuario() {
   }, [router]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({
+    const { name, value, maxLength } = e.target;
+
+    setForm(prev => ({
       ...prev,
       [name]: value,
     }));
+
+    setLimiteAtingido(prev => ({
+      ...prev,
+      [name]: maxLength !== -1 && value.length >= maxLength,
+    }));
   };
+
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,7 +95,7 @@ export default function CadastroUsuario() {
     }
   };
 
-  return (
+   return (
     <form
       onSubmit={handleSubmit}
       style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
@@ -95,22 +109,48 @@ export default function CadastroUsuario() {
         name="nameuser"
         value={form.nameuser}
         onChange={handleChange}
-        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        maxLength={128}
+        flex={undefined}
+      />
+      {limites['nameuser'] && (
+        <p style={{ color: 'red', fontSize: 12 }}>
+          Limite de 128 caracteres atingido!
+        </p>
+      )}
 
       {/* Primeiro Nome e Sobrenome lado a lado */}
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm
-          label="Primeiro Nome"
-          name="first_name"
-          value={form.first_name}
-          onChange={handleChange}
-          flex={undefined} maxLength={undefined} isEscuro={undefined}      />
-        <InputForm
-          label="Sobrenome"
-          name="last_name"
-          value={form.last_name}
-          onChange={handleChange}
-          flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        <div style={{ flex: 1 }}>
+          <InputForm
+            label="Primeiro Nome"
+            name="first_name"
+            value={form.first_name}
+            onChange={handleChange}
+            maxLength={32}
+            flex={undefined}
+          />
+          {limites['first_name'] && (
+            <p style={{ color: 'red', fontSize: 12 }}>
+              Limite de 32 caracteres atingido!
+            </p>
+          )}
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <InputForm
+            label="Sobrenome"
+            name="last_name"
+            value={form.last_name}
+            onChange={handleChange}
+            maxLength={32}
+            flex={undefined}
+          />
+          {limites['last_name'] && (
+            <p style={{ color: 'red', fontSize: 12 }}>
+              Limite de 32 caracteres atingido!
+            </p>
+          )}
+        </div>
       </div>
 
       <InputForm
@@ -119,34 +159,58 @@ export default function CadastroUsuario() {
         type="email"
         value={form.email}
         onChange={handleChange}
-        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        maxLength={128}
+        flex={undefined}
+      />
+      {limites['email'] && (
+        <p style={{ color: 'red', fontSize: 12 }}>
+          Limite de 128 caracteres atingido!
+        </p>
+      )}
+
       <InputForm
         label="CNPJ"
         name="cnpj"
         value={form.cnpj}
         onChange={handleChange}
-        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        maxLength={14}
+        flex={undefined}
+      />
+      {limites['cnpj'] && (
+        <p style={{ color: 'red', fontSize: 12 }}>
+          Limite de 14 caracteres atingido!
+        </p>
+      )}
+
       <InputForm
         label="Senha"
         name="password"
         type="password"
         value={form.password}
         onChange={handleChange}
-        flex={undefined} maxLength={undefined} isEscuro={undefined}      />
+        flex={undefined}
+        maxLength="128"
+        // Não tem maxLength definido, então sem aviso
+      />
 
-      <CheckboxForm 
-        label="ADM" 
-        name="adm" 
-        checked={undefined}
-        onChange={undefined}>  {/* Checkbox para ADM */}
-      </CheckboxForm>
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          gap: '1rem',
+          marginTop: '2rem',
+        }}
+      >
+        <BotaoPadrao
+          label="Cancelar"
+          onClick={() => router.back()}
+          tipo="secundario"
+        />
+        <BotaoPadrao label="Salvar" type="submit" onClick={() => {}} />
       </div>
 
-        <button onClick={() => router.push('/cadgpperf')}
+      <button
+        onClick={() => router.push('/cadgpperf')}
         type="submit"
         style={{
           backgroundColor: '#ea3c3c',
@@ -160,7 +224,6 @@ export default function CadastroUsuario() {
       >
         Perfilamento
       </button>
-
     </form>
   );
 }

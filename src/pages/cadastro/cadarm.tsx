@@ -2,11 +2,11 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/utils/auth';
+import { refreshTokenIfNeeded } from '@/services/auth';
 
-import InputForm from '@/components/InputForm';
-import CheckboxForm from '@/components/CheckboxForm';
-import BotaoPadrao from '@/components/BotaoPadrao';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import CheckboxForm from '@/components/Form/CheckboxForm';
 
 interface FormularioArmazem {
   empresa: string;
@@ -17,8 +17,8 @@ interface FormularioArmazem {
 }
 
 export default function CadastroArmazem() {
-  const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const { tema } = useTheme();
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
 
   const [form, setForm] = useState<FormularioArmazem>({
@@ -104,27 +104,26 @@ export default function CadastroArmazem() {
         name="empresa"
         value={form.empresa}
         onChange={handleChange}
-        isEscuro={isEscuro}
-        type="number"
-        maxLength={2} flex={undefined}      />
+        maxLength={2} flex={undefined}  
+       />
       <InputForm
         label="Filial"
         name="filial"
         value={form.filial}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined}      />
       <InputForm
         label="Código"
         name="codigo"
         value={form.codigo}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined}      />
       <InputForm
         label="Descrição"
         name="descricao"
         value={form.descricao}
         onChange={handleChange}
-        isEscuro={isEscuro} flex={undefined} maxLength={undefined}      />
+        flex={undefined} maxLength={undefined}      />
       <CheckboxForm
         label="Ativo"
         name="ativo"

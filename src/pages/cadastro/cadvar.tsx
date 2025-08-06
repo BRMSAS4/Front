@@ -2,7 +2,7 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from '@/utils/auth';
+import { refreshTokenIfNeeded } from '@/services/auth';
 
 interface FormData {
   codigo_barra: string;
@@ -14,7 +14,7 @@ interface FormData {
 
 export default function CadastroVariacao() {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
 
   const router = useRouter();
 
@@ -115,10 +115,10 @@ export default function CadastroVariacao() {
               width: '100%',
               padding: '0.5rem 1rem',
               borderRadius: '0.5rem',
-              backgroundColor: isEscuro ? '#1a1a1a' : '#ffffff',
+              backgroundColor: '#ffffff',
               border: '1px solid #3f3f46',
               outline: 'none',
-              color: isEscuro ? 'white' : 'black',
+              color: 'white',
             }}
             required
           />

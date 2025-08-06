@@ -2,10 +2,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/services/auth';
 import Head from 'next/head';
-import { useLoginPage } from '/';
 import styles from '@/styles/UserDropdown.module.css';
+import UserDropdown from '@/components/UserDropdown/UserDropdown';
 
 import CadastroUsuario from './CadastroUsuario';
 import CadastroArmazem from './cadarm';
@@ -27,12 +27,10 @@ import CadastroPedido from './cadpedi';
 import CadastroVariacao from './cadvar';
 import CadastroCliente from './cadcli';
 import CadPerfil from './cadgpperf';
-
-import BotaoOffcanvas from '../components/BotaoOffcanvas';
-import UserDropdown from '../components/UserDropdown';
+import BotaoOffcanvas from '@/components/Button/BotaoOffcanvas';
 
 export default function PainelPrincipal() {
-  const [paginaAtual, setPaginaAtual] = useState('relatorio');
+  const [paginaAtual, setPaginaAtual] = useState('');
   const { tema } = useTheme();
   {/*const isEscuro = tema === 'escuro';*/}
   const router = useRouter();
@@ -192,7 +190,7 @@ export default function PainelPrincipal() {
               src="/logout.svg"
               alt="Sair"
               style={{
-                backgroundColor: paginaAtual === '' ? '#22c55e' : '#f0f0f0',
+                backgroundColor: '#f0f0f0',
                 width: '75px',
                 height: '40px',
                 objectFit: 'contain',

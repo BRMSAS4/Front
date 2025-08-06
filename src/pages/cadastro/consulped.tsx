@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from '@/services/auth';
 import { useRouter } from 'next/router';
 import * as XLSX from 'xlsx';
 
@@ -11,7 +11,7 @@ interface DadoGenerico {
 
 export default function CadTeste() {
   const { tema } = useTheme();
-  const isEscuro = tema === 'escuro';
+  //const isEscuro = tema === 'escuro';
   const router = useRouter();
 
   const [pedido, setPedido] = useState<string>('');
@@ -35,7 +35,7 @@ export default function CadTeste() {
 
     try {
       const token = localStorage.getItem("accessToken");
-      const url = `http://159.65.242.223:8003/api/v1/recebimento/?pedido=${pedido}`;
+      const url = `http://159.65.242.223:8003/api/v1/recebimento/?pedido_recebimento=${pedido}`;
 
       const response = await fetch(url, {
         method: 'GET',
@@ -115,8 +115,8 @@ export default function CadTeste() {
             width: '100%',
             padding: '0.5rem',
             borderRadius: '0.5rem',
-            backgroundColor: isEscuro ? '#1a1a1a' : '#fff',
-            color: isEscuro ? '#fff' : '#000',
+            backgroundColor: '#fff',
+            color: '#fff',
             border: '1px solid #ccc',
           }}
         />

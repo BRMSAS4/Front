@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from "@/utils/auth";
+import { refreshTokenIfNeeded } from "@/services/auth";
 import { JSX } from 'react/jsx-runtime';
 
 export default function ResetPasswordPage(): JSX.Element {
