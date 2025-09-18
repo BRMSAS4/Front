@@ -1,12 +1,22 @@
+.menuBotao {
+  border: none;
+  border-radius: 8px;
+  transition: border 0.2s;
+  text-align: center;
+}
+.menuBotao:hover {
+  border: 2px solid #141414;
+  border-radius: 8px;
+}
 
 /* Botão - muda fundo e cor conforme tema/Cor do botão usuário */
 .button {
   display: flex;
   align-items: center;
   gap: 8px;
-  background-color: #2c2f35; /* fundo escuro padrão */
-  color: white;              /* texto claro */
-  border: none;
+  background-color:  rgb(255, 255, 255); /* fundo escuro padrão  border:none;*/
+  color: black;              /* texto claro */
+  border: 1px solid black; 
   border-radius: 6px;
   padding: 6px 10px;
   cursor: pointer;
@@ -18,7 +28,6 @@
   align-items: center;
   gap: 8px;
   background-color: white;
-  color: black;
 }
 
 /* Avatar */
@@ -111,7 +120,6 @@
 }
 
 
-
 .infoBox {
   display: flex;
   align-items: center;
@@ -146,7 +154,24 @@
   position: relative;
 }
 
-/* ...suas outras classes existentes... */
+
+.botaoLink {
+  background-color: transparent;
+  font-weight: bold;
+  border: black;
+  border-radius: black;
+  padding: 0.2rem 7.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.botaoLink:hover {
+  background-color: #000000;
+  color: rgb(255, 255, 255);
+}
+
+
 
 /* Responsividade para tablets */
 @media (max-width: 900px) {

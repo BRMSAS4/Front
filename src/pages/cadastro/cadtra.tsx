@@ -3,9 +3,28 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { JSX } from 'react/jsx-runtime';
+import { apiClient } from '@/services/api/apiClient';
+import { useUserContext } from '@/contexts/UserContext';
+
+import { apiGet } from '@/services/api/apiGet';
+import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import { JSX } from 'react/jsx-runtime';
+import FormCad from '@/components/Form/FormCad';
+
+
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
 
 interface FormTransportadora {
   cnpj: string;
@@ -18,10 +37,18 @@ interface FormTransportadora {
 }
 
 export default function CadastroTransportadora(): JSX.Element {
+
   const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
 
   const [form, setForm] = useState<FormTransportadora>({
     cnpj: '',
@@ -45,8 +72,32 @@ export default function CadastroTransportadora(): JSX.Element {
     validarToken();
   }, [router]);
 
+  function formatarCNPJ(cnpj: string): string {
+    const somenteNumeros = cnpj.replace(/\D/g, '').slice(0, 14);
+    return somenteNumeros
+      .replace(/^(\d{2})(\d)/, '$1.$2')
+      .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1/$2')
+      .replace(/(\d{4})(\d)/, '$1-$2');
+  }
+  
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, maxLength } = e.target;
+
+    let novoValor = value;
+
+    if (name === 'cnpj') {
+      novoValor = formatarCNPJ(value);
+    }   
+        
     setForm((prev) => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
@@ -58,93 +109,129 @@ export default function CadastroTransportadora(): JSX.Element {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('Dados da transportadora:', form);
 
-    try {
-      const token = localStorage.getItem('accessToken');
+    const dadosParaEnvio = {
+      ...form,
+      cnpj: form.cnpj.replace(/\D/g, ''), // remove máscara do CNPJ
+    };
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/transportadora/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+    const resultado = await apiClient.post('/transportadora/', dadosParaEnvio);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Transportadora cadastrada com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Transportadora: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Filial. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Fornecedor cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Fornecedor: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+
+  const fields = [
+    {
+      name: 'empresa',
+      label: 'Empresa',
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'filial',
+      label: 'Filial',
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'cnpj',
+      label: 'CNPJ',
+      value: form.cnpj,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'razao_social',
+      label: 'Razão Social',
+      value: form.razao_social,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'nome_fantasia',
+      label: 'Nome Fantasia',
+      value: form.nome_fantasia,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'codigo',
+      label: 'Código',
+      value: form.codigo,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'ativo',
+      label: 'Ativo',
+      value: form.ativo,
+      onChange: handleChange,
+      type: 'checkbox',
+    },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>
-        Cadastro de Transportadora
-      </h2>
-
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} maxLength={2} flex={undefined}  />
-        {limites['empresa'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}       
-
-        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} maxLength={4}  flex={undefined}  />
-        {limites['filial'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 4 caracteres atingido!
-          </p>
-        )}   
-
-        <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange}  maxLength={14} flex={undefined} />
-        {limites['cnpj'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 14 caracteres atingido!
-          </p>
-        )}      
+    <FormCad
+      fields={fields}
+      onSubmit={handleSubmit}
+      caminho="cadastro > transportadora"
+    >
+      {/* Modais de seleção */}
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setForm({ ...form, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setForm({ ...form, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
+        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} tipo="verde" />
+        <BotaoPadrao label="Cancelar" type="button" onClick={() => {
+          setForm({
+            empresa: empresaSelecionada,
+            filial: filialSelecionada,
+            cnpj: '',
+            razao_social: '',
+            nome_fantasia: '',
+            codigo: '',
+            ativo: true,
+          });
+        }} tipo="vermelho" />
       </div>
-
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <InputForm label="Razão Social" name="razao_social" type="text" value={form.razao_social} onChange={handleChange}  flex={undefined} maxLength={5} />
-        {limites['razao_social'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 5 caracteres atingido!
-          </p>
-        )}
-
-        <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange}  flex={undefined} maxLength={30} />
-        {limites['nome_fantasia'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 30 caracteres atingido!
-          </p>
-        )}
-      </div>
-
-      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange}  flex={undefined} maxLength={5} />
-        {limites['codigo'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 5 caracteres atingido!
-          </p>
-        )}
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
-      </div>
-    </form>
+    </FormCad>
   );
 }

@@ -12,7 +12,7 @@ export default function InputLimitado({
   const [limiteAtingido, setLimiteAtingido] = useState(false);
 
   const handleLocalChange = (e) => {
-    const val = e.target.value.replace(/\D/g, ""); // somente números
+    const val = e.target.value.replace(/\D/g, ""); 
 
     if (val.length > maxDigits) {
       setLimiteAtingido(true);
@@ -20,7 +20,7 @@ export default function InputLimitado({
     }
 
     setLimiteAtingido(false);
-    onChange({ target: { name, value: val } }); // mantém padrão do evento
+    onChange({ target: { name, value: val } }); 
   };
 
   return (

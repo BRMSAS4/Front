@@ -3,6 +3,7 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { useRouter } from 'next/navigation';
+import { apiClient } from '@/services/api/apiClient';
 import Link from 'next/link';
 
 export default function RegisterForm() {
@@ -10,13 +11,13 @@ export default function RegisterForm() {
   const [password, setPassword] = useState<string>('');
   const router = useRouter();
 
-  // ✅ Verifica o token na primeira renderização
+
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
         alert('Sessão expirada. Faça login novamente.');
-        router.push('/'); // redireciona para o login
+        router.push('/');
       }
     };
 
@@ -25,28 +26,16 @@ export default function RegisterForm() {
 
   const handleRegister = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const dadosParaEnvio = { email, password };
 
-    try {
-      const response = await fetch('http://159.65.242.223:8003/api/v1/accounts/login/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
+    const resultado = await apiClient.post('/accounts/login/', dadosParaEnvio);
 
-      const data = await response.json();
-      console.log(data);
-
-      if (response.ok) {
-        alert('✅ Cadastro realizado com sucesso! ' + (data.message || ''));
-        // Redirecionamento pode ser ativado se necessário
-        // router.push('/login');
-      } else {
-        alert('❌ Erro no cadastro: ' + (data.message || 'Verifique os dados.'));
-      }
-    } catch (err: any) {
-      alert('❌ Erro na requisição: ' + err.message);
+    if (resultado.success) {
+      alert('✅ Fornecedor cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Fornecedor: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 

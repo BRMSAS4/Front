@@ -1,12 +1,28 @@
 'use client';
-import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { apiClient } from '@/services/api/apiClient';
+import { apiGet } from '@/services/api/apiGet';
+import { useUserContext } from '@/contexts/UserContext';
+import FormCad from '@/components/Form/FormCad';
 
+import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import CheckboxForm from '@/components/Form/CheckboxForm';
+
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
 
 interface FormularioArmazem {
   empresa: string;
@@ -17,8 +33,6 @@ interface FormularioArmazem {
 }
 
 export default function CadastroArmazem() {
-  //const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
 
   const [form, setForm] = useState<FormularioArmazem>({
@@ -29,118 +43,155 @@ export default function CadastroArmazem() {
     ativo: true,
   });
 
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
+
+
   useEffect(() => {
-    const validarToken = async () => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
+
+  useEffect(() => {
+    const init = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
         alert("Sessão expirada. Faça login novamente.");
         router.push('/');
+        return;
       }
+
+      const data = await apiGet<{ results: Empresa[] }>('http://159.65.242.223:8003/api/v1/empresa/');
+      if (data?.results) setEmpresas(data.results);
     };
-    validarToken();
+    init();
   }, [router]);
+
+
+  useEffect(() => {
+    if (form.empresa) {
+      apiGet<{ results: Filial[] }>(`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`)
+        .then(data => {
+          if (data?.results) setFiliais(data.results);
+        });
+    } else {
+      setFiliais([]);
+    }
+  }, [form.empresa]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
-    setForm((prevForm) => ({
-      ...prevForm,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
+    setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('Dados do armazém:', form);
 
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://159.65.242.223:8003/api/v1/armazem/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+    const resultado = await apiClient.post('/armazem/', form);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Armazém cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Armazém. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Armazém cadastrado com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Armazém: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+  const fields = [
+    {
+      name: 'empresa',
+      label: 'Empresa',
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'filial',
+      label: 'Filial',
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'codigo',
+      label: 'Código',
+      value: form.codigo,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'ativo',
+      label: 'Ativo',
+      value: form.ativo,
+      onChange: handleChange,
+      type: 'checkbox',
+    },
+    {
+      name: 'descricao',
+      label: 'Descrição',
+      value: form.descricao,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+  ];
+
   return (
-    <form
+    <FormCad
+      fields={fields}
       onSubmit={handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-        width: '100%',
-      }}
+      caminho="cadastro > armazém"
     >
-      <h1
-        style={{
-          fontSize: '1.5rem',
-          fontWeight: 'bold',
-          marginBottom: '1rem',
-          textAlign: 'center',
-        }}
-      >
-        📦 Cadastro de Armazém
-      </h1>
-
-      <InputForm
-        label="Empresa"
-        name="empresa"
-        value={form.empresa}
-        onChange={handleChange}
-        maxLength={2} flex={undefined}  
-       />
-      <InputForm
-        label="Filial"
-        name="filial"
-        value={form.filial}
-        onChange={handleChange}
-        flex={undefined} maxLength={undefined}      />
-      <InputForm
-        label="Código"
-        name="codigo"
-        value={form.codigo}
-        onChange={handleChange}
-        flex={undefined} maxLength={undefined}      />
-      <InputForm
-        label="Descrição"
-        name="descricao"
-        value={form.descricao}
-        onChange={handleChange}
-        flex={undefined} maxLength={undefined}      />
-      <CheckboxForm
-        label="Ativo"
-        name="ativo"
-        checked={form.ativo}
-        onChange={handleChange}
-      />
-
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '1rem',
-          marginTop: '1rem',
-        }}
-      >
-        <BotaoPadrao label="Cadastrar Armazém" type="submit" onClick={undefined} />
+      {/* Modais de seleção */}
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setForm({ ...form, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setForm({ ...form, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+      <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
+        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} tipo="verde" />
+        <BotaoPadrao label="Cancelar" type="button" onClick={() => {
+          setForm({
+            empresa: empresaSelecionada,
+            filial: filialSelecionada,
+            codigo: '',
+            descricao: '',
+            ativo: true,
+          });
+        }} tipo="vermelho" />
       </div>
-    </form>
+    </FormCad>
   );
 }

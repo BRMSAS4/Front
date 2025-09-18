@@ -3,25 +3,26 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
-import InputForm from '@/components/Form/InputForm';
-import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import FormCad from '@/components/Form/FormCad';
 import { JSX } from 'react/jsx-runtime';
-
-interface FormState {
-  nameuser: string;
-  cnpj: string;
-}
 
 export default function CadastroPerfil(): JSX.Element {
   const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
-  const router = useRouter(); 
-  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+  const router = useRouter();
 
+  const [form, setForm] = useState({
+    empresa: '',
+    filial: '',
+    usuario: '',
+    codigo: [''], // ✅ corrigido
+    descricao: '', // ✅ corrigido
+  });
 
-  const [form, setForm] = useState<FormState>({
-    nameuser: '',
-    cnpj: '',
+  const [limites, setLimites] = useState({
+    empresa: false,
+    filial: false,
+    descricao: false,
+    codigo: [false], // ✅ corrigido
   });
 
   useEffect(() => {
@@ -37,60 +38,163 @@ export default function CadastroPerfil(): JSX.Element {
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, maxLength } = e.target;
-    setForm((prev) => ({ 
-      ...prev, [name]: value }));
 
-    setLimiteAtingido(prev => ({
+    setForm((prev) => ({
       ...prev,
-      [name]: maxLength !== -1 && value.length >= maxLength,
+      [name]: value,
     }));
 
+    if (name !== 'codigo') {
+      setLimites((prev) => ({
+        ...prev,
+        [name]: maxLength !== -1 && value.length >= maxLength,
+      }));
+    }
+  };
+
+  const handleCodigoChange = (index: number, value: string, maxLength: number) => {
+    const novosCodigos = [...form.codigo];
+    novosCodigos[index] = value;
+
+    setForm((prev) => ({
+      ...prev,
+      codigo: novosCodigos,
+    }));
+
+    const novosLimites = [...limites.codigo];
+    novosLimites[index] = maxLength !== -1 && value.length >= maxLength;
+
+    setLimites((prev) => ({
+      ...prev,
+      codigo: novosLimites,
+    }));
+  };
+
+  const adicionarCampoCodigo = () => {
+    setForm((prev) => ({
+      ...prev,
+      codigo: [...prev.codigo, ''],
+    }));
+    setLimites((prev) => ({
+      ...prev,
+      codigo: [...prev.codigo, false],
+    }));
+  };
+
+  const removerCampoCodigo = (index: number) => {
+    const novosCodigos = [...form.codigo];
+    const novosLimites = [...limites.codigo];
+
+    novosCodigos.splice(index, 1);
+    novosLimites.splice(index, 1);
+
+    setForm((prev) => ({
+      ...prev,
+      codigo: novosCodigos,
+    }));
+
+    setLimites((prev) => ({
+      ...prev,
+      codigo: novosLimites,
+    }));
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log('📥 Dados do perfil:', form);
-    // mesma lógica de envio
+    console.log('📥 Dados do formulário:', form);
+    await handleApiSubmit();
+  };
+
+  const handleApiSubmit = async () => {
+    try {
+      const token = localStorage.getItem('accessToken');
+
+      for (const codigo of form.codigo) {
+        const payload = {
+          empresa: form.empresa,
+          filial: form.filial,
+          codigo: codigo,
+          descricao: form.descricao,
+        };
+
+        const response = await fetch('http://159.65.242.223:8003/api/v1/perfil/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          alert(`❌ Erro ao cadastrar perfil: ${data.error || 'Verifique os dados.'}`);
+          console.error('Resposta da API:', data);
+          return;
+        }
+      }
+
+      alert('✅ Todos os perfis foram cadastrados com sucesso!');
+    } catch (error) {
+      console.error('Erro na requisição:', error);
+      alert('❌ Erro ao cadastrar Perfis. Tente novamente.');
+    }
   };
 
   const handleCancelar = () => {
-    setForm({ nameuser: '', cnpj: '' });
+    setForm({ empresa: '', filial: '', usuario: '', codigo: [''], descricao: '' });
+    setLimites({ empresa: false, filial: false, descricao: false, codigo: [false] });
     alert('❌ Cadastro cancelado.');
   };
 
+  const fields = [
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text' },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text' },
+    { name: 'descricao', label: 'Descrição', value: form.descricao, onChange: handleChange, type: 'text' },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 max-w-xl mx-auto">
-      <h2 className="text-xl font-bold text-center">👤 Cadastro de Perfil</h2>
-
-      <InputForm
-        label="Nome de Usuário"
-        name="nameuser"
-        value={form.nameuser}
-        onChange={handleChange}
-         flex={undefined} maxLength={20}      />
-       {limites['nameuser'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 20 caracteres atingido!
-          </p>
+    <FormCad
+      fields={fields}
+      onSubmit={handleSubmit}
+      caminho="cadastro > perfil"
+    >
+      {/* Bloco customizado para códigos dinâmicos */}
+      <div style={{ width: '100%', marginBottom: '1rem' }}>
+        <label style={{ fontWeight: 500, marginBottom: 4 }}>Código(s)</label>
+        {form.codigo.map((codigo, index) => (
+          <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <input
+              name={`codigo-${index}`}
+              value={codigo}
+              onChange={e => handleCodigoChange(index, e.target.value, 20)}
+              maxLength={20}
+              style={{ padding: 8, border: '1px solid #ccc', borderRadius: 6, fontSize: '1rem', flex: 1 }}
+            />
+            {form.codigo.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removerCampoCodigo(index)}
+                style={{ color: '#e43e33', fontSize: 14, background: 'none', border: 'none', cursor: 'pointer' }}
+              >Remover</button>
+            )}
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={adicionarCampoCodigo}
+          style={{ fontSize: 12, color: '#222', background: 'transparent', border: 'none', cursor: 'pointer', marginTop: 4, padding: '2px 8px' }}
+        >➕ Adicionar código</button>
+        {limites.codigo.some((limite) => limite) && (
+          <p style={{ color: '#e43e33', fontSize: 12 }}>Um dos códigos atingiu o limite de 20 caracteres!</p>
         )}
-
-      <InputForm
-        label="CNPJ"
-        name="cnpj"
-        value={form.cnpj}
-        onChange={handleChange}
-         flex={undefined} maxLength={14}      />
-      {limites['cnpj'] && (
-          <p style={{ color: 'red', fontSize: 14 }}>
-            Limite de 14 caracteres atingido!
-          </p>
-        )}
-
-
-      <div className="flex justify-end gap-4">
-        <BotaoPadrao label="Cancelar" onClick={handleCancelar} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
       </div>
-    </form>
+      {limites.empresa && (<p style={{ color: '#e43e33', fontSize: 12 }}>Limite de 20 caracteres atingido!</p>)}
+      {limites.filial && (<p style={{ color: '#e43e33', fontSize: 12 }}>Limite de 20 caracteres atingido!</p>)}
+      {limites.descricao && (<p style={{ color: '#e43e33', fontSize: 12 }}>Limite de 50 caracteres atingido!</p>)}
+  <button type="button" onClick={handleCancelar} style={{ fontSize: 12, padding: '4px 12px' }}>Cancelar</button>
+  <button type="submit" style={{ fontSize: 12, padding: '4px 12px' }}>Salvar</button>
+    </FormCad>
   );
 }

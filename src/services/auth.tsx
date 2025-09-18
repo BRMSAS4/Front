@@ -7,7 +7,7 @@ export function isTokenExpired(token: string): boolean {
     const exp = payload.exp * 1000; // exp em milissegundos
     return Date.now() > exp;
   } catch {
-    return true; // Se der erro, considera expirado
+    return true; // Se der erro, expirado
   }
 }
 

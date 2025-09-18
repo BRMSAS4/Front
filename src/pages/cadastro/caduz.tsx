@@ -1,8 +1,28 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { refreshTokenIfNeeded } from '@/services/auth';;
+import { refreshTokenIfNeeded } from '@/services/auth';
 import { useRouter } from 'next/router';
+import { apiClient } from '@/services/api/apiClient';
+import { useUserContext } from '@/contexts/UserContext';
+import FormCad from '@/components/Form/FormCad';
+
+import { apiGet } from '@/services/api/apiGet';
+import SelectModal from '@/components/GetApi/ModalGet';
+import InputForm from '@/components/Form/InputForm';
+import LimiteAviso from '@/components/LimiteAlert/LimiteAlert';
+
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
 
 interface FormData {
   empresa: string;
@@ -14,6 +34,15 @@ export default function CadastroUz() {
   //const isEscuro = tema === 'escuro';
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
+
 
   const [form, setForm] = useState<FormData>({
     empresa: '',
@@ -46,96 +75,80 @@ export default function CadastroUz() {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('Dados do usuário:', form);
-    try {
-      const token = localStorage.getItem('accessToken');
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/unitizador/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+    console.log('Dados a serem enviados:',form);
+    const resultado = await apiClient.post('/unitizador/', form);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Usuário cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Usuário: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Usuário. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Uz cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Uz: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+  const fields = [
+    {
+      name: 'empresa',
+      label: 'Empresa',
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+    {
+      name: 'filial',
+      label: 'Filial',
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+    },
+  ];
+
   return (
-    <form
+    <FormCad
+      fields={fields}
       onSubmit={handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-        width: '100',
-      }}
+      caminho="cadastro > uz"
     >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-        Cadastro de Uz
-      </h1>
-
-      {[
-        { label: 'Empresa', name: 'empresa', type: 'text' },
-        { label: 'Filial', name: 'filial', type: 'text' },
-      ].map(({ label, name, type }) => (
-        <div key={name}>
-          <label
-            htmlFor={name}
-            style={{ display: 'block', fontSize: '0.875rem', marginBottom: '0.25rem' }}
-          >
-            {label}
-          </label>
-          <input
-            type={type}
-            id={name}
-            name={name}
-            value={form[name as keyof FormData]}
-            onChange={handleChange}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.5rem',
-              backgroundColor: '#ffffff',
-              border: '1px solid #3f3f46',
-              outline: 'none',
-              color: 'white',
-            }}
-            required
-          />
-        </div>
-      ))}
-
-      <button
-        type="submit"
-        style={{
-          backgroundColor: '#1e40af',
-          color: 'white',
-          padding: '0.75rem',
-          border: 'none',
-          borderRadius: '0.5rem',
-          cursor: 'pointer',
-          fontWeight: 'bold',
-          marginTop: '1rem',
-        }}
-      >
-        Cadastrar Uz
-      </button>
-    </form>
+      {/* Modais de seleção */}
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setForm({ ...form, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setForm({ ...form, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+      <button type="submit">Cadastrar Uz</button>
+    </FormCad>
   );
 }

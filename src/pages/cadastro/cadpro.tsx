@@ -2,9 +2,27 @@
 import { useState, useEffect, ChangeEvent, FormEvent, JSX } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
+import { apiClient } from '@/services/api/apiClient';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { apiGet } from '@/services/api/apiGet'; 
+import { useUserContext } from '@/contexts/UserContext';
+
+import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import FormCad from '@/components/Form/FormCad';
+
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
 
 interface ProdutoForm {
   codigo: string;
@@ -24,6 +42,14 @@ export default function CadastroProduto(): JSX.Element {
   const { tema } = useTheme();
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
 
   const [form, setForm] = useState<ProdutoForm>({
     codigo: '',
@@ -62,127 +88,98 @@ export default function CadastroProduto(): JSX.Element {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('Dados do produto:', form);
 
-    try {
-      const token = localStorage.getItem('accessToken');
+    const dadosParaEnvio = {form};
+    const resultado = await apiClient.post('/produto/', dadosParaEnvio);
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/produto/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Produto cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Produto: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Produto. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Produto cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Produto: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+  const fields = [
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2 },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4 },
+    { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'descricao', label: 'Descrição', value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'unidade_medida', label: 'Unidade de Medida', value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_bruto', label: 'Peso Bruto (kg)', value: form.peso_bruto, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_liquido', label: 'Peso Líquido (kg)', value: form.peso_liquido, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'altura', label: 'Altura (cm)', value: form.altura, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'largura', label: 'Largura (cm)', value: form.largura, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'comprimento', label: 'Comprimento (cm)', value: form.comprimento, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'ativo', label: 'Ativo', value: form.ativo, onChange: handleChange, type: 'checkbox' },
+  ];
+
   return (
-    <form
+    <FormCad
+      fields={fields}
       onSubmit={handleSubmit}
-      className="flex flex-col gap-4 p-4 max-w-6xl mx-auto"
+      caminho="cadastro > produto"
     >
-      <h2 className="text-xl font-bold text-center">Cadastro de Produto</h2>
-
-      <div className="flex gap-4 flex-wrap">
-        <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange}  flex={undefined} maxLength={5} />
-        {limites['codigo'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 5 caracteres atingido!
-          </p>
-        )} 
-
-        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange}  flex={undefined} maxLength={2} />
-        {limites['empresa'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}   
-
-        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange}  flex={undefined} maxLength={4} />
-        {limites['filial'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 4 caracteres atingido!
-          </p>
-        )}    
-
-        <InputForm label="Descrição" name="descricao" value={form.descricao} onChange={handleChange}  flex={undefined} maxLength={20} />
-        {limites['descricao'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 20 caracteres atingido!
-          </p>
-        )}
-
+      {/* Modais de seleção */}
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setForm({ ...form, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setForm({ ...form, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+      {/* Botões padrão */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+        <BotaoPadrao
+          label="Cancelar"
+          tipo="secundario"
+          type="button"
+          onClick={() => setForm({
+            codigo: '',
+            empresa: '',
+            filial: '',
+            descricao: '',
+            unidade_medida: '',
+            peso_bruto: '',
+            peso_liquido: '',
+            altura: '',
+            largura: '',
+            comprimento: '',
+            ativo: true,
+          })}
+        />
+        <BotaoPadrao
+          label="Salvar"
+          type="submit" onClick={undefined}        />
       </div>
-
-      <div className="flex gap-4 flex-wrap">
-        <InputForm label="Unidade de Medida" name="unidade_medida" value={form.unidade_medida} onChange={handleChange}  flex={undefined} maxLength={2} />
-        {limites['unidade_medida'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}
-
-        <InputForm label="Peso Bruto (kg)" name="peso_bruto" value={form.peso_bruto} onChange={handleChange}  flex={undefined} maxLength={2} />
-        {limites['peso_bruto'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}       
-        
-        <InputForm label="Peso Líquido (kg)" name="peso_liquido" value={form.peso_liquido} onChange={handleChange}  flex={undefined} maxLength={2} />
-        {limites['peso_Liquido'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}    
-        
-      </div>
-
-      <div className="flex gap-4 flex-wrap">
-        <InputForm label="Altura (cm)" name="altura" value={form.altura} onChange={handleChange}  flex={undefined} maxLength={2} />
-        {limites['altura'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}        
-
-        <InputForm label="Largura (cm)" name="largura" value={form.largura} onChange={handleChange}  flex={undefined} maxLength={10} />
-        {limites['largura'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 10 caracteres atingido!
-          </p>
-        )}       
-        
-        <InputForm label="Comprimento (cm)" name="comprimento" value={form.comprimento} onChange={handleChange}  flex={undefined} maxLength={10} />
-        {limites['comprimento'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 10 caracteres atingido!
-          </p>
-        )}      
-        
-      </div>
-
-      <div className="flex justify-end gap-4 mt-8">
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
-      </div>
-    </form>
+    </FormCad>
   );
 }

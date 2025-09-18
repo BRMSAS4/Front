@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/contexts/ThemeContext";
-
+import { Html, Head, Main, NextScript } from 'next/document';
 export default function LoginPage() {
   const [email, setEmail] = useState<string>("");
   const [senha, setSenha] = useState<string>("");
@@ -27,6 +27,7 @@ export default function LoginPage() {
       const data = await response.json();
       const accessToken = data.data.token?.access;
       const refreshToken = data.data.token?.refresh;
+     
 
       if (response.ok) {
         localStorage.setItem("accessToken", accessToken);
@@ -42,6 +43,7 @@ export default function LoginPage() {
       alert("❌ Erro na requisição: " + err.message);
     }
   };
+
 
   return (
     
@@ -113,9 +115,9 @@ export default function LoginPage() {
                 style={{
                   padding: "0.5rem",
                   borderRadius: "0.5rem",
-                  border: "1px solid #ccc",
-                  backgroundColor: "#0a0a0a",
-                  color: "white",
+                  border: "1px solid black", 
+                  backgroundColor: "#1px solid #ccc",
+                  color: "black",
                 }}
                 required
               />
@@ -127,9 +129,9 @@ export default function LoginPage() {
                 style={{
                   padding: "0.5rem",
                   borderRadius: "0.5rem",
-                  border: "1px solid #ccc",
-                  backgroundColor:  "#0a0a0a",
-                  color: "white" ,
+                  border: "1px solid black",
+                  backgroundColor: "#1px solid #ccc",
+                  color: "black",
                 }}
                 required
               />
@@ -180,7 +182,7 @@ export default function LoginPage() {
             }}
           >
             <img
-              src="/fundo.jpg"
+              //src="/fundo.jpg"
               alt="Imagem"
               style={{ maxWidth: "50%", maxHeight: "90%", objectFit: "contain" }}
             />

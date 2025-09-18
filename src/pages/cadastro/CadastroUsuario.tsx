@@ -1,17 +1,17 @@
 'use client';
-import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
+import { useState, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
+import { apiClient } from '@/services/api/apiClient';
+import { Button, Modal } from 'react-bootstrap';
 import { refreshTokenIfNeeded } from '@/services/auth';
-
-import InputForm from '@/components/Form/InputForm';  
-import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import CheckboxForm from '@/components/Form/CheckboxForm';
+import FormCad from '@/components/Form/FormCad';
+import InputLimitado from '@/components/InputLimitado/InputLimitado';
+import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
 
 interface UsuarioForm {
   empresa: string;
   filial: string;
-  // Campos adicionais para cadastro de usuário
   nameuser: string;
   email: string;
   cnpj: string;
@@ -20,17 +20,16 @@ interface UsuarioForm {
   password: string;
 }
 
+interface Grupo {
+  id: number;
+  codigo: string;
+  descricao: string;
+}
+
 export default function CadastroUsuario() {
-  const { tema } = useTheme();
-  {/*const isEscuro = tema === 'escuro';*/}
-  const router = useRouter();
-  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
-
-
   const [form, setForm] = useState<UsuarioForm>({
     empresa: '',
     filial: '',
-    // Inicializando os campos adicionais
     nameuser: '',
     email: '',
     cnpj: '',
@@ -38,192 +37,195 @@ export default function CadastroUsuario() {
     last_name: '',
     password: '',
   });
+  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+  const [showGrupos, setShowGrupos] = useState(false);
+  const [grupos, setGrupos] = useState<Grupo[]>([]);
+  const [selecionados, setSelecionados] = useState<number[]>([]);
+  const [usuarioSalvo, setUsuarioSalvo] = useState(false);
+  const [mensagem, setMensagem] = useState<string>('');
+  const [tipoMsg, setTipoMsg] = useState<'sucesso' | 'erro'>();
 
-  useEffect(() => {
-    const validarToken = async () => {
+  const router = useRouter();
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, maxLength } = e.target;
+    const novoValor = name === 'cnpj' ? formatarCNPJ(value) : value;
+    setForm(prev => ({ ...prev, [name]: novoValor }));
+    setLimiteAtingido(prev => ({ ...prev, [name]: maxLength !== -1 && value.length >= maxLength }));
+    // Limpa mensagem ao digitar senha
+    if (name === 'password') {
+      setMensagem('');
+      setTipoMsg(undefined);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const dadosParaEnvio = { ...form, cnpj: limparCNPJ(form.cnpj) };
+    const resultado = await apiClient.post('/accounts/', dadosParaEnvio);
+    console.log(dadosParaEnvio);
+    if (resultado.success) {
+      setMensagem('✅ Usuário cadastrado com sucesso!');
+      setTipoMsg('sucesso');
+      setUsuarioSalvo(true);
+    } else {
+      // Verifica se erro é de senha
+      if (resultado.error && resultado.error.toLowerCase().includes('senha')) {
+        setMensagem('A senha deve ter pelo menos 8 caracteres e conter pelo menos uma letra, um número e um caractere especial.');
+        setTipoMsg('erro');
+      } else {
+        setMensagem(`❌ Erro ao cadastrar usuário: ${resultado.error}`);
+        setTipoMsg('erro');
+      }
+      console.error('Detalhe do erro:', resultado.detail);
+    }
+  };
+
+  const toggleSelecionado = (id: number) => {
+    setSelecionados(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const buscarGrupos = async () => {
+    try {
       const token = await refreshTokenIfNeeded();
       if (!token) {
         alert("Sessão expirada. Faça login novamente.");
         router.push('/');
+        return;
       }
-    };
-    validarToken();
-  }, [router]);
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, maxLength } = e.target;
-
-    setForm(prev => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setLimiteAtingido(prev => ({
-      ...prev,
-      [name]: maxLength !== -1 && value.length >= maxLength,
-    }));
-  };
-
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    console.log('📥 Dados do usuário:', form);
-
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://159.65.242.223:8003/api/v1/accounts/', {
-        method: 'POST',
+      const url = `http://159.65.242.223:8003/api/v1/perfil-group/?empresa=${form.empresa}&filial=${form.filial}`;
+      const response = await fetch(url, {
+        method: "GET",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(form),
       });
-
+      if (!response.ok) throw new Error(`Erro ao buscar grupos: ${response.status}`);
       const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Usuário cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Usuário. Tente novamente.');
+      setGrupos(Array.isArray(data.results) ? data.results : []);
+      setShowGrupos(true);
+    } catch (err: any) {
+      console.error("Erro ao buscar grupos:", err);
+      setGrupos([]);
+      alert("Não foi possível carregar os grupos.");
     }
   };
 
-   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-    >
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>
-        👤 Cadastro de Usuário
-      </h2>
-
-      <InputForm
-        label="Nome de Usuário"
-        name="nameuser"
-        value={form.nameuser}
-        onChange={handleChange}
-        maxLength={128}
-        flex={undefined}
-      />
-      {limites['nameuser'] && (
-        <p style={{ color: 'red', fontSize: 12 }}>
-          Limite de 128 caracteres atingido!
-        </p>
-      )}
-
-      {/* Primeiro Nome e Sobrenome lado a lado */}
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <div style={{ flex: 1 }}>
-          <InputForm
-            label="Primeiro Nome"
-            name="first_name"
-            value={form.first_name}
-            onChange={handleChange}
-            maxLength={32}
-            flex={undefined}
-          />
-          {limites['first_name'] && (
-            <p style={{ color: 'red', fontSize: 12 }}>
-              Limite de 32 caracteres atingido!
-            </p>
-          )}
-        </div>
-
-        <div style={{ flex: 1 }}>
-          <InputForm
-            label="Sobrenome"
-            name="last_name"
-            value={form.last_name}
-            onChange={handleChange}
-            maxLength={32}
-            flex={undefined}
-          />
-          {limites['last_name'] && (
-            <p style={{ color: 'red', fontSize: 12 }}>
-              Limite de 32 caracteres atingido!
-            </p>
-          )}
-        </div>
-      </div>
-
-      <InputForm
-        label="E-mail"
-        name="email"
-        type="email"
-        value={form.email}
-        onChange={handleChange}
-        maxLength={128}
-        flex={undefined}
-      />
-      {limites['email'] && (
-        <p style={{ color: 'red', fontSize: 12 }}>
-          Limite de 128 caracteres atingido!
-        </p>
-      )}
-
-      <InputForm
+  const fields = [
+    { name: 'nameuser', label: 'Nome de Usuário', value: form.nameuser, onChange: handleChange, type: 'text', autoComplete: 'new-username' },
+    { name: 'first_name', label: 'Primeiro Nome', value: form.first_name, onChange: handleChange, type: 'text' },
+    { name: 'last_name', label: 'Sobrenome', value: form.last_name, onChange: handleChange, type: 'text' },
+    { name: 'email', label: 'E-mail', value: form.email, onChange: handleChange, type: 'email' },
+    // Campo CNPJ usando InputLimitado
+    { name: 'cnpj', label: 'CNPJ', value: form.cnpj, onChange: handleChange, type: 'custom', render: () => (
+      <InputLimitado
         label="CNPJ"
         name="cnpj"
         value={form.cnpj}
         onChange={handleChange}
-        maxLength={14}
-        flex={undefined}
+        maxDigits={14}
+        placeholder="Digite o CNPJ"
       />
-      {limites['cnpj'] && (
-        <p style={{ color: 'red', fontSize: 12 }}>
-          Limite de 14 caracteres atingido!
-        </p>
+    ) },
+    { name: 'password', label: 'Senha', value: form.password, onChange: handleChange, type: 'password', autoComplete: 'new-password' },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text' },
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text' },
+  ];
+
+  return (
+    <>
+  <FormCad
+    fields={fields}
+    onSubmit={handleSubmit}
+    autoComplete="off"
+    caminho="cadastro > cadastro usuario"
+    mensagem={mensagem}
+    tipoMsg={tipoMsg}
+  >
+        <button
+          type="button"
+          onClick={() => {
+            setForm({
+              empresa: '',
+              filial: '',
+              nameuser: '',
+              email: '',
+              cnpj: '',
+              first_name: '',
+              last_name: '',
+              password: '',
+            });
+            setLimiteAtingido({});
+          }}
+        >Cancelar</button>
+        <button type="submit">Salvar</button>
+      </FormCad>
+      {usuarioSalvo && (
+        <button
+          type="button"
+          onClick={() => setShowGrupos(true)}
+          style={{
+            backgroundColor: '#3cd3ea',
+            color: '#000000',
+            padding: '0.75rem',
+            borderRadius: '0.5rem',
+            border: 'none',
+            fontWeight: 'bold',
+            cursor: 'pointer',
+          }}
+        >
+          Acessos
+        </button>
       )}
-
-      <InputForm
-        label="Senha"
-        name="password"
-        type="password"
-        value={form.password}
-        onChange={handleChange}
-        flex={undefined}
-        maxLength="128"
-        // Não tem maxLength definido, então sem aviso
-      />
-
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '1rem',
-          marginTop: '2rem',
-        }}
-      >
-        <BotaoPadrao
-          label="Cancelar"
-          onClick={() => router.back()}
-          tipo="secundario"
-        />
-        <BotaoPadrao label="Salvar" type="submit" onClick={() => {}} />
-      </div>
-
-      <button
-        onClick={() => router.push('/cadgpperf')}
-        type="submit"
-        style={{
-          backgroundColor: '#ea3c3c',
-          color: '#fff',
-          padding: '0.75rem',
-          borderRadius: '0.5rem',
-          border: 'none',
-          fontWeight: 'bold',
-          cursor: 'pointer',
-        }}
-      >
-        Perfilamento
-      </button>
-    </form>
+      <Modal show={showGrupos} onHide={() => setShowGrupos(false)} size="lg" centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Selecionar Grupos</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+            <input
+              className="form-control"
+              placeholder="Empresa"
+              name="empresa"
+              value={form.empresa}
+              onChange={handleChange}
+              maxLength={4}
+            />
+            <input
+              className="form-control"
+              placeholder="Filial"
+              name="filial"
+              value={form.filial}
+              onChange={handleChange}
+              maxLength={4}
+            />
+            <Button onClick={buscarGrupos} >Buscar Grupos</Button>
+          </div>
+          {grupos.length === 0 ? (
+            <p>Nenhum grupo encontrado.</p>
+          ) : (
+            grupos.map(grupo => (
+              <div key={grupo.id} className="form-check mb-2">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  id={`grupo-${grupo.id}`}
+                  checked={selecionados.includes(grupo.id)}
+                  onChange={() => toggleSelecionado(grupo.id)}
+                />
+                <label htmlFor={`grupo-${grupo.id}`} className="form-check-label">
+                  <strong>{grupo.codigo}</strong> – {grupo.descricao}
+                </label>
+              </div>
+            ))
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowGrupos(false)}>Cancelar</Button>
+          <Button variant="success" onClick={() => { console.log("Selecionados:", selecionados); setShowGrupos(false); }}>Confirmar</Button>
+        </Modal.Footer>
+      </Modal>
+    </>
   );
 }

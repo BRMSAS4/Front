@@ -1,0 +1,95 @@
+.container {
+  max-width: 1400px;        /* Largura máxima do container, impede que fique muito largo em telas grandes */
+  margin: 16px 0 40px 32px; /* Espaçamento externo: topo, direita, baixo, esquerda. Deixa o container afastado do topo e encostado à esquerda */
+  background: #f5f6fa;  /* Cor de fundo suave para destacar o formulário (comentado, pode ativar se quiser) */
+  padding: 32px 24px;       /* Espaçamento interno: topo/baixo 32px, laterais 24px */
+  border-radius: 16px;      /* Bordas arredondadas para visual moderno */
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08); /* Sombra leve para destacar o container do fundo */
+}
+.titulo {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+  color: #030303;
+}
+.caminho {
+  font-size: 1rem;
+  color: #888;
+  margin-bottom: 8px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+  padding: 24px 18px;
+  margin-left: 0;
+  margin-right: auto;
+}
+.sucesso {
+  background: #67fc59;
+  color: #1a1a1a;
+  padding: 8px 0;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.erro {
+  background: #e43e33;
+  color: #fff;
+  padding: 8px 0;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.form {
+  width: 100%;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 24px;
+  margin-bottom: 24px;
+}
+.grid > div {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Alinha label e checkbox lado a lado para campos do tipo checkbox */
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 10px;
+  padding-bottom: 2px;
+  min-height: 40px;
+}
+.label {
+  font-weight: 500;
+  margin-bottom: 4px;
+  color: #333;
+}
+.input {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #f5f6fa;
+  font-size: 1rem;
+}
+.input:focus {
+  outline: 2px solid #1976d2;
+}
+@media (max-width: 700px) {
+  .container {
+    padding: 16px 4px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .botoes {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

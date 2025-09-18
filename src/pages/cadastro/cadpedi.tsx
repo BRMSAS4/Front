@@ -2,10 +2,13 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/router';
-
+import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
-import InputForm from '@/components/Form/InputForm';
+import { apiClient } from '@/services/api/apiClient';
+
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import InputForm from '@/components/Form/InputForm';
+import SelectModal from '@/components/GetApi/ModalGet';
 
 type ItemPedido = {
   produto: string;
@@ -25,10 +28,25 @@ type Props = {
   onVoltar?: () => void;
 };
 
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
 export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: Props) {
   const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
 
   const [pedido, setPedido] = useState<Pedido>({
     empresa: pedidoSelecionado?.empresa || '',
@@ -49,18 +67,17 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
     validarToken();
   }, [router]);
 
+  useEffect(() => {
+    setPedido((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setPedido((prev) => ({ 
-      ...prev,
-       [name]: value 
-      }));
-
-   /* setLimiteAtingido(prev => ({
-      ...prev,
-      [name]: maxLength !== -1 && value.length >= maxLength,
-    }));*/
-
+    setPedido((prev) => ({ ...prev, [name]: value }));
   };
 
   function handleItemChange<K extends keyof ItemPedido>(
@@ -72,8 +89,8 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
     novosItens[index][field] = value;
     setPedido({ ...pedido, items: novosItens });
   }
-  ;
-    const adicionarItem = () => {
+
+  const adicionarItem = () => {
     setPedido((prev) => ({ ...prev, items: [...prev.items, { produto: '', quantidade: 0 }] }));
   };
 
@@ -84,28 +101,15 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://159.65.242.223:8003/api/v1/recebimento/pedido_recebimento/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(pedido),
-      });
 
-      const data = await response.json();
+    const resultado = await apiClient.post('/pedido_recebimento/', pedido);
 
-      if (response.ok) {
-        alert('✅ Pedido cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Pedido: ${data.message || 'Verifique os dados.'}`);
-      }
-    } catch (error) {
-      console.error('Erro na requisição Pedido:', error);
-      alert('❌ Erro ao cadastrar Pedido. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Pedido cadastrado com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Pedido: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
@@ -115,7 +119,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
       const codigoPedido = pedido.codigo;
 
       const response = await fetch(`http://159.65.242.223:8003/api/v1/recebimento/${codigoPedido}/`, {
-        method: 'PATCH',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -139,9 +143,55 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <h2>{pedidoSelecionado ? 'Editar Pedido' : 'Novo Pedido'}</h2>
+      <h2>{pedidoSelecionado ? 'Editar Pedido' : 'Recebimento'}</h2>
 
-      {(['empresa', 'filial', 'nota', 'codigo'] as const).map((campo) => (
+      {/* Empresa */}
+      <InputForm
+        label="Empresa"
+        name="empresa"
+        value={pedido.empresa}
+        onChange={handleChange}
+        maxLength={2}
+        onSearch={() => setShowModalEmpresa(true)} flex={undefined}      />
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setPedido({ ...pedido, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+
+      {/* Filial */}
+      <InputForm
+        label="Filial"
+        name="filial"
+        value={pedido.filial}
+        onChange={handleChange}
+        maxLength={4}
+        onSearch={() => {
+          if (!pedido.empresa) return alert('Selecione primeiro uma empresa!');
+          setShowModalFilial(true);
+        } } flex={undefined}      />
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${pedido.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setPedido({ ...pedido, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+
+      {/* Nota e Código */}
+      {(['nota', 'codigo'] as const).map((campo) => (
         <div key={campo}>
           <label>{campo.toUpperCase()}</label>
           <input

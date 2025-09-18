@@ -3,30 +3,60 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
-import InputForm from '@/components/Form/InputForm';
-import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { JSX } from 'react/jsx-runtime';
+import { apiClient } from '@/services/api/apiClient';
+import { useUserContext } from '@/contexts/UserContext';
 
-interface FormState {
-  ativo: boolean;
+import Link from 'next/link';
+import FormCad from '@/components/Form/FormCad';
+import SelectModal from '@/components/GetApi/ModalGet';
+
+type FormState = {
   empresa: string;
   filial: string;
-  perfil_acesso: string;
-  nameuser: string;
+  codigo?: string;
+  descricao?: string;
+};
+
+interface Empresa {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
+}
+
+interface Filial {
+  id: number;
+  codigo: string;
+  nome_fantasia: string;
 }
 
 export default function CadastroPerfis(): JSX.Element {
-  const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
+
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
+
   const [form, setForm] = useState<FormState>({
-    ativo: true,
     empresa: '',
     filial: '',
-    perfil_acesso: '',
-    nameuser: ''
+    codigo: '',
+    descricao: '',
   });
+  
+    useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
 
   useEffect(() => {
     const validarToken = async () => {
@@ -52,95 +82,41 @@ export default function CadastroPerfis(): JSX.Element {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('📥 Dados do usuário:', form);
 
-    try {
-      const token = localStorage.getItem('accessToken');
+    console.log(form)
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/accounts/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+    //const dadosParaEnvio = {form};
+    const resultado = await apiClient.post('/perfil-group/', form);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Perfis cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Perfis: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Filial. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Grupo cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Grupo: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+  const fields = [
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text' },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text' },
+    { name: 'codigo', label: 'Código', value: form.codigo || '', onChange: handleChange, type: 'text' },
+    { name: 'descricao', label: 'Descrição', value: form.descricao || '', onChange: handleChange, type: 'text' },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 max-w-3xl mx-auto">
-      <h2 className="text-xl font-bold text-center">Cadastro de Perfis</h2>
-
-      <div className="flex gap-4">
-        <InputForm
-          label="Empresa"
-          name="empresa"
-          value={form.empresa}
-          onChange={handleChange}
-           flex={undefined} maxLength={2}        />
-        {limites['empresa'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}
-
-        <InputForm
-          label="Filial"
-          name="filial"
-          value={form.filial}
-          onChange={handleChange}
-           flex={undefined} maxLength={4}        />
-        {limites['filial'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 4 caracteres atingido!
-          </p>
-        )}
-      </div>
-
-      <InputForm
-        label="Usuário"
-        name="nameuser"
-        value={form.nameuser}
-        onChange={handleChange}
-          flex={undefined} maxLength={20}      />
-        {limites['nameuser'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 20 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm
-        label="Perfil Acesso"
-        name="perfil_acesso"
-        value={form.perfil_acesso}
-        onChange={handleChange}
-        type="text" flex={undefined} maxLength={2}      />
-        {limites['perfil_acesso'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}
-
-      <div className="flex justify-end gap-4 mt-8">
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
-      </div>
-    </form>
+    <FormCad
+      fields={fields}
+      onSubmit={handleSubmit}
+      caminho="cadastro > grupo"
+    >
+      <button type="button" onClick={() => router.back()}>Cancelar</button>
+      <button type="submit">Salvar</button>
+      <Link href="/menupage/cadperfil">
+        <button type="button">Cadastrar Perfis</button>
+      </Link>
+    </FormCad>
   );
 }

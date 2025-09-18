@@ -1,14 +1,13 @@
 'use client';
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-
+import { apiClient } from '@/services/api/apiClient';
 import { useRouter } from 'next/navigation';
-
 import { refreshTokenIfNeeded } from '@/services/auth';
-import InputForm from '@/components/Form/InputForm';
-import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
-// Removido interface FormFilial pois não é permitido em arquivos JS
+import FormCad from '@/components/Form/FormCad';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
 
 export default function CadastroFilial() {
   const { tema } = useTheme();
@@ -26,6 +25,8 @@ export default function CadastroFilial() {
     };
     validarToken();
   }, [router]);
+
+  // Funções globais agora são usadas
 
   const [form, setForm] = useState({
     empresa: '',
@@ -47,12 +48,17 @@ export default function CadastroFilial() {
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked, maxLength } = e.target;
 
+    let novoValor = value;
+
+    if (name === 'cnpj') {
+      novoValor = formatarCNPJ(value);
+    }
+
     setForm(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === 'checkbox' ? checked : novoValor,
     }));
 
-    // Verifica o limite de caracteres (somente se for texto)
     if (type !== 'checkbox') {
       setLimiteAtingido(prev => ({
         ...prev,
@@ -61,125 +67,68 @@ export default function CadastroFilial() {
     }
   };
 
-  const handleSubmit = async (e: { preventDefault: () => void; }) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    try {
-      const response = await fetch('/api/filial', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(form),
-      });
-      const data = await response.json();
 
-      if (response.ok) {
-        alert('✅ Filial cadastrada com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Filial: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Filial. Tente novamente.');
+    const dadosParaEnvio = {
+      ...form,
+      cnpj: limparCNPJ(form.cnpj), // Envia sem máscara
+    };
+
+    const resultado = await apiClient.post('/filial/', dadosParaEnvio);
+
+    if (resultado.success) {
+      alert('✅ Filial cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Filial: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
+  const fields = [
+    { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text' },
+    { name: 'cnpj', label: 'CNPJ', value: form.cnpj, onChange: handleChange, type: 'text' },
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text' },
+    { name: 'razao_social', label: 'Razão Social', value: form.razao_social, onChange: handleChange, type: 'text' },
+    { name: 'nome_fantasia', label: 'Nome Fantasia', value: form.nome_fantasia, onChange: handleChange, type: 'text' },
+    { name: 'cep', label: 'CEP', value: form.cep, onChange: handleChange, type: 'text' },
+    { name: 'estado', label: 'Estado', value: form.estado, onChange: handleChange, type: 'text' },
+    { name: 'cidade', label: 'Cidade', value: form.cidade, onChange: handleChange, type: 'text' },
+    { name: 'bairro', label: 'Bairro', value: form.bairro, onChange: handleChange, type: 'text' },
+    { name: 'endereco', label: 'Endereço', value: form.endereco, onChange: handleChange, type: 'text' },
+    { name: 'numero', label: 'Número', value: form.numero, onChange: handleChange, type: 'text' },
+    { name: 'complemento', label: 'Complemento', value: form.complemento, onChange: handleChange, type: 'text' },
+  ];
+
+  // Adicione as variáveis mensagem e tipoMsg
+  const [mensagem, setMensagem] = useState<string>('');
+  const [tipoMsg, setTipoMsg] = useState<string>('');
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', textAlign: 'center' }}>Cadastro de Filial</h2>
-
-
-      <InputForm label="Código" name="codigo" value={form.codigo} onChange={handleChange}  flex={undefined} maxLength={4}  />
-        {limites['codigo'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 4 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="CNPJ" name="cnpj" value={form.cnpj} onChange={handleChange}  flex={undefined} maxLength={14}  />
-        {limites['cnpj'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 14 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange}  flex={undefined} maxLength={2}  />
-        {limites['empresa'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Razão Social" name="razao_social" value={form.razao_social} onChange={handleChange}  flex={undefined} maxLength={150}  />
-        {limites['razao_social'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 150 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Nome Fantasia" name="nome_fantasia" value={form.nome_fantasia} onChange={handleChange}  flex={undefined} maxLength={100}  />
-        {limites['nome_fantasia'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 100 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="CEP" name="cep" value={form.cep} onChange={handleChange}  flex={undefined} maxLength={8}  />
-        {limites['cep'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 8 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Estado" name="estado" value={form.estado} onChange={handleChange}  flex={undefined} maxLength={2}  />
-        {limites['estado'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 2 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Cidade" name="cidade" value={form.cidade} onChange={handleChange}  flex={undefined} maxLength={40}  />
-        {limites['cidade'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 40 caracteres atingido!
-          </p>
-        )}
- 
-      <InputForm label="Bairro" name="bairro" value={form.bairro} onChange={handleChange}  flex={undefined} maxLength={40}  />
-        {limites['bairro'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 40 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Endereço" name="endereco" value={form.endereco} onChange={handleChange}  flex={undefined} maxLength={100}  />
-        {limites['endereco'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 100 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Número" name="numero" value={form.numero} onChange={handleChange}  flex={undefined} maxLength={6}  />
-        {limites['numero'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 6 caracteres atingido!
-          </p>
-        )}
-
-      <InputForm label="Complemento" name="complemento" value={form.complemento} onChange={handleChange}  flex={undefined} maxLength={125}  />
-        {limites['complemento'] && (
-          <p style={{ color: 'red', fontSize: 12 }}>
-            Limite de 125 caracteres atingido!
-          </p>
-        )}
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
-      </div>
-    </form>
-
+      <FormCad fields={fields} onSubmit={handleSubmit} caminho="cadastro > cadastro filial">
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
+          <BotaoPadrao label="Salvar" type="submit" onClick={undefined} tipo="verde" />
+          <BotaoPadrao label="Cancelar" type="button" onClick={() => {
+            setForm({
+              empresa: '',
+              codigo: '',
+              razao_social: '',
+              nome_fantasia: '',
+              cnpj: '',
+              cep: '',
+              estado: '',
+              cidade: '',
+              bairro: '',
+              endereco: '',
+              numero: '',
+              complemento: '',
+              ativo: true,
+              is_active: true,
+            });
+            setLimiteAtingido({});
+          }} tipo="vermelho" />
+        </div>
+      </FormCad>
   );
 }

@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
+import { apiClient } from '@/services/api/apiClient';
+
 
 export default function ConsultaProduto(): JSX.Element {
   const { tema } = useTheme();
@@ -49,6 +51,26 @@ export default function ConsultaProduto(): JSX.Element {
     (e: ChangeEvent<HTMLInputElement>) => {
       setter(e.target.value);
     };
+    
+  const inputStyle = (isEscuro: boolean): React.CSSProperties => ({
+    padding: '0.75rem 1rem',
+    borderRadius: '0.5rem',
+    border: '1px solid #3f3f46',
+    backgroundColor: isEscuro ? '#27272a' : '#fff',
+    color: isEscuro ? 'white' : 'black',
+    outline: 'none',
+  });
+
+  const buttonStyle = (bgColor: string, isEscuro: boolean): React.CSSProperties => ({
+    backgroundColor: bgColor,
+    color: 'white',
+    padding: '0.75rem 1.5rem',
+    border: 'none',
+    borderRadius: '0.5rem',
+    cursor: 'pointer',
+    fontWeight: 'bold',
+    boxShadow: isEscuro ? '0 0 6px rgba(255,255,255,0.3)' : '0 0 6px rgba(0,0,0,0.1)',
+  });
 
   return (
     <div
@@ -121,22 +143,4 @@ export default function ConsultaProduto(): JSX.Element {
   );
 }
 
-const inputStyle = (isEscuro: boolean): React.CSSProperties => ({
-  padding: '0.75rem 1rem',
-  borderRadius: '0.5rem',
-  border: '1px solid #3f3f46',
-  backgroundColor: isEscuro ? '#27272a' : '#fff',
-  color: isEscuro ? 'white' : 'black',
-  outline: 'none',
-});
 
-const buttonStyle = (bgColor: string, isEscuro: boolean): React.CSSProperties => ({
-  backgroundColor: bgColor,
-  color: 'white',
-  padding: '0.75rem 1.5rem',
-  border: 'none',
-  borderRadius: '0.5rem',
-  cursor: 'pointer',
-  fontWeight: 'bold',
-  boxShadow: isEscuro ? '0 0 6px rgba(255,255,255,0.3)' : '0 0 6px rgba(0,0,0,0.1)',
-});

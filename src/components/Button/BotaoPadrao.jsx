@@ -3,10 +3,11 @@ import React from 'react';
 
 export default function BotaoPadrao({ label, onClick, tipo = 'primario', type = 'button' }) {
   const estilo = {
-    flex: 1,
-    padding: '0.75rem',
-    borderRadius: '0.5rem',
+    flex: 'none',
+    padding: '0.8rem 0.6rem',
+    borderRadius: '0.2rem',
     fontWeight: 'bold',
+    fontSize: '0.70rem',
     cursor: 'pointer',
     ...(tipo === 'primario' ? {
       backgroundColor: '#1e40af',

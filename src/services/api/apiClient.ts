@@ -1,0 +1,48 @@
+// src/services/apiClient.ts
+
+const BASE_URL = 'http://159.65.242.223:8003/api/v1';
+
+function getToken() {
+  return localStorage.getItem('accessToken');
+}
+
+async function request(endpoint: string, method = 'GET', data?: any) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${getToken()}`,
+  };
+
+  const options: RequestInit = {
+    method,
+    headers,
+  };
+
+  if (data) {
+    options.body = JSON.stringify(data);
+  }
+
+  try {
+    const response = await fetch(`${BASE_URL}${endpoint}`, options);
+    const responseData = await response.json();
+
+    if (!response.ok) {
+      throw responseData;
+    }
+
+    return { success: true, data: responseData };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error?.error || 'Erro na requisição',
+      detail: error,
+    };
+  }
+}
+
+// Exportando métodos padrão
+export const apiClient = {
+  get: (endpoint: string) => request(endpoint, 'GET'),
+  post: (endpoint: string, data?: any) => request(endpoint, 'POST', data),
+  put: (endpoint: string, data?: any) => request(endpoint, 'PUT', data),
+  delete: (endpoint: string) => request(endpoint, 'DELETE'),
+};

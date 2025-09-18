@@ -3,6 +3,7 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { apiClient } from '@/services/api/apiClient';
 
 interface FormData {
   codigo_barra: string;
@@ -46,34 +47,18 @@ export default function CadastroVariacao() {
     }));
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
-    console.log('Dados do produto:', form);
 
-    try {
-      const token = localStorage.getItem('accessToken');
+    const dadosParaEnvio = {form}
+    const resultado = await apiClient.post('/varicao/', dadosParaEnvio);
 
-      const response = await fetch('http://159.65.242.223:8003/api/v1/variacao/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        alert('✅ Variação do Produto cadastrada com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar Variação: ${data.message || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
-      }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      alert('❌ Erro ao cadastrar Variação. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Fornecedor cadastrada com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Fornecedor: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 

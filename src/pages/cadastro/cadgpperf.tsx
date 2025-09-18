@@ -1,129 +1,177 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
-
+import { apiClient } from '@/services/api/apiClient';
+import { apiGet } from '@/services/api/apiGet';
 import { refreshTokenIfNeeded } from '@/services/auth';
-import InputForm from '@/components/Form/InputForm';
+import { useUserContext } from '@/contexts/UserContext';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
+import InputForm from '@/components/Form/InputForm';
 
-interface PerfilForm {
-  nome: string;
-  permissoes: string[];
-}
-
-const grupos = {
-  Recebimento: [
-    { codigo: 'RECEBIMENTO_CADASTRAR', descricao: 'Cadastrar Nota' },
-    { codigo: 'RECEBIMENTO_CONSULTAR', descricao: 'Consultar Recebimentos' },
-  ],
-  Contagem: [
-    { codigo: 'CONTAGEM_INICIAR', descricao: 'Iniciar Contagem' },
-    { codigo: 'CONTAGEM_FINALIZAR', descricao: 'Finalizar Contagem' },
-  ],
-};
+interface Empresa { id: number; codigo: string; nome_fantasia: string; }
+interface Filial { id: number; codigo: string; nome_fantasia: string; }
+interface Grupo { filial: string; codigo: string; descricao: string; status: string; }
 
 export default function CadPerfil() {
-  const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
-  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [filiais, setFiliais] = useState<Filial[]>([]);
+  const [form, setForm] = useState({ empresa: '', filial: '', usuario: '', grupo: [] as string[] });
+  const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
+
+  const [gruposDisponiveis, setGruposDisponiveis] = useState<Grupo[]>([]);
+  const [gruposSelecionados, setGruposSelecionados] = useState<Grupo[]>([]);
+
+  useEffect(() => {
+    setForm(prev => ({ ...prev, empresa: empresaSelecionada, filial: filialSelecionada }));
+  }, [empresaSelecionada, filialSelecionada]);
 
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
+        alert('Sessão expirada. Faça login novamente.');
         router.push('/');
+        return;
       }
+      const data = await apiGet<{ results: Empresa[] }>('http://159.65.242.223:8003/api/v1/empresa/');
+      if (data?.results) setEmpresas(data.results);
     };
     validarToken();
   }, [router]);
 
-  const [form, setForm] = useState<PerfilForm>({
-    nome: '',
-    permissoes: [],
-  });
+  useEffect(() => {
+    if (form.empresa) {
+      apiGet<{ results: Filial[] }>(`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`)
+        .then(data => { if (data?.results) setFiliais(data.results); });
+    } else {
+      setFiliais([]);
+    }
+  }, [form.empresa]);
 
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, maxLength } = e.target;
-
-    setForm(prev => ({ 
-      ...prev,
-       [name]: value,
-       }));
-    
-    setLimiteAtingido(prev => ({
+    setForm(prev => ({ ...prev, [name]: value }));
+    setLimites(prev => ({
       ...prev,
       [name]: maxLength !== -1 && value.length >= maxLength,
     }));
-
   };
 
-  const togglePermissao = (codigo: string) => {
+  const buscarGrupos = async () => {
+    if (!form.empresa || !form.filial) {
+      alert('Preencha empresa e filial primeiro.');
+      return;
+    }
+    const resultado = await apiClient.get(`/perfil-group/?empresa=${form.empresa}&filial=${form.filial}`);
+    if (!resultado.success) {
+      alert(`❌ Erro: ${resultado.error}`);
+      return;
+    }
+    setGruposDisponiveis(resultado.data?.results || []);
+  };
+
+  const adicionarGrupo = (grupo: Grupo) => {
+    setGruposSelecionados(prev => [...prev, grupo]);
+    setGruposDisponiveis(prev => prev.filter(g => g.codigo !== grupo.codigo));
     setForm(prev => ({
       ...prev,
-      permissoes: prev.permissoes.includes(codigo)
-        ? prev.permissoes.filter(p => p !== codigo)
-        : [...prev.permissoes, codigo],
+      grupo: [...prev.grupo, grupo.codigo],
+    }));
+  };
+
+  const removerGrupo = (grupo: Grupo) => {
+    setGruposSelecionados(prev => prev.filter(g => g.codigo !== grupo.codigo));
+    setGruposDisponiveis(prev => [...prev, grupo]);
+    setForm(prev => ({
+      ...prev,
+      grupo: prev.grupo.filter(cod => cod !== grupo.codigo),
     }));
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('http://159.65.242.223:8003/api/v1/perfil/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(form),
-      });
+    const resultado = await apiClient.post('/perfil-group-user/', form );
 
-      const data = await response.json();
+    //console.log(form)
 
-      if (response.ok) {
-        alert('✅ Perfil cadastrado com sucesso!');
-        console.log('Resposta da API:', data);
-      } else {
-        alert(`❌ Erro ao cadastrar perfil: ${data.message || 'Verifique os dados.'}`);
-      }
-    } catch (error) {
-      console.error('Erro:', error);
-      alert('❌ Erro ao cadastrar perfil. Tente novamente.');
+    if (resultado.success) {
+      alert('✅ Perfil cadastrado com sucesso!');
+      console.log('Resposta da API:', resultado.data);
+    } else {
+      alert(`❌ Erro ao cadastrar Perfil: ${resultado.error}`);
+      console.error('Detalhe do erro:', resultado.detail);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', textAlign: 'center' }}>
-        🔐 Cadastro de Perfil
-      </h1>
+    <form onSubmit={handleSubmit} className="container mt-4">
+      <h3>Amarração Grupo x Usuário</h3>
 
-      <InputForm label="Nome do Perfil" name="nome" value={form.nome} onChange={handleInputChange}  flex={undefined} maxLength={undefined} />
-
-      {/* Grupos de Permissões */}
-      {Object.entries(grupos).map(([grupoNome, permissoes]) => (
-        <div key={grupoNome} style={{ border: '1px solid #ccc', borderRadius: '8px', padding: '1rem' }}>
-          <h4 style={{ marginBottom: '0.5rem' }}>{grupoNome}</h4>
-          {permissoes.map(p => (
-            <label key={p.codigo} style={{ display: 'block', marginBottom: '0.5rem' }}>
-              <input
-                type="checkbox"
-                checked={form.permissoes.includes(p.codigo)}
-                onChange={() => togglePermissao(p.codigo)}
-                style={{ marginRight: '0.5rem' }}
-              />
-              {p.descricao}
-            </label>
-          ))}
+      <div className="d-flex gap-2 mb-3">
+        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} maxLength={2} onSearch={undefined} flex={undefined} />
+        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} maxLength={4} onSearch={undefined} flex={undefined} />
+        <InputForm label="Nome do Perfil" name="usuario" value={form.usuario} onChange={handleChange} flex={undefined} maxLength={undefined} onSearch={undefined} />
+        
+        <div style={{ marginTop: '-rem', display: 'flex', justifyContent: 'center',}}>
+          <BotaoPadrao label="Buscar Grupos" type="button" onClick={buscarGrupos} />
         </div>
-      ))}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
-        <BotaoPadrao label="Cadastrar Perfil" type="submit" onClick={undefined} />
+      </div>
+
+        <div className="d-flex gap-3 mb-4" style={{ width: '100%' }}>
+          <div style={{ flex: 1 }}>
+            <strong>Disponíveis</strong>
+            <ul
+              className="list-group mt-2"
+              style={{
+                maxHeight: '400px',
+                overflowY: 'auto',
+                height: '100%',
+                minHeight: '300px',
+                fontSize: '1rem'
+              }}
+            >
+              {gruposDisponiveis.map((g, idx) => (
+                <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
+                  {g.codigo} - {g.descricao}
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => adicionarGrupo(g)}>»</button>
+                </li>
+              ))}
+              {gruposDisponiveis.length === 0 && (
+                <li className="list-group-item text-muted">Nenhum grupo disponível</li>
+              )}
+            </ul>
+          </div>
+
+          <div style={{ flex: 1 }}>
+            <strong>Selecionados</strong>
+            <ul
+              className="list-group mt-2"
+              style={{
+                maxHeight: '400px',
+                overflowY: 'auto',
+                height: '100%',
+                minHeight: '300px',
+                fontSize: '1rem'
+              }}
+            >
+              {gruposSelecionados.map((g, idx) => (
+                <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
+                  {g.codigo} - {g.descricao}
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => removerGrupo(g)}>«</button>
+                </li>
+              ))}
+              {gruposSelecionados.length === 0 && (
+                <li className="list-group-item text-muted">Nenhum grupo selecionado</li>
+              )}
+            </ul>
+          </div>
+        </div>
+
+      <div className="d-flex justify-content-end">
+        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
       </div>
     </form>
   );
