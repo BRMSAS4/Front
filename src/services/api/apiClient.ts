@@ -43,6 +43,6 @@ async function request(endpoint: string, method = 'GET', data?: any) {
 export const apiClient = {
   get: (endpoint: string) => request(endpoint, 'GET'),
   post: (endpoint: string, data?: any) => request(endpoint, 'POST', data),
-  put: (endpoint: string, data?: any) => request(endpoint, 'PUT', data),
-  delete: (endpoint: string) => request(endpoint, 'DELETE'),
+  patch: (endpoint: string, data?: any) => request(endpoint, 'PATCH', data),
+  delete: (endpoint: string, data?: any) => request(endpoint, 'DELETE', data),
 };

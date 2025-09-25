@@ -41,6 +41,8 @@ interface FormData {
   empresa: string;
   filial: string;
   pedido: string;
+  armazem: string;
+  cliente: string;
 }
 
 
@@ -59,6 +61,8 @@ export default function LibPed() {
     empresa: '',
     filial: '',
     pedido: '',
+    cliente: '',
+    armazem: '',
   });
 
     const [dados, setDados] = useState<Dado[]>([]);
@@ -117,7 +121,7 @@ export default function LibPed() {
   
   const handleConsulta = async () => {
     try {
-      const { empresa, filial, pedido } = form;
+      const { empresa, filial, pedido , armazem} = form;
 
       if (!empresa || !filial) {
         alert('Selecione empresa e filial antes de consultar.');
@@ -145,7 +149,7 @@ export default function LibPed() {
 
       const dadosFormatados: Dado[] = json.map((item: any) => ({
         cliente: item.cliente,
-        armazem: item.armazem,
+        armazem: form.armazem,
         tipo: item.tipo,
         codigo: item.codigo,
         observacao: item.observacao,
@@ -175,7 +179,7 @@ export default function LibPed() {
     //console.log(selecionados,  'selecionados')
 
     const dadosfinais = {
-      armazem: selecionados.map(d => d.armazem),
+      //armazem: selecionados.map(d => d.armazem),
       ...form,
       pedido: selecionados.map(d => d.codigo),
     };
@@ -190,7 +194,7 @@ export default function LibPed() {
 
     try {
       const respostaLog = await apiClient.post('/pedido/liberacao/', dadosfinais);
-
+      console.log(dadosfinais, 'dados enviados')
       if (respostaLog?.data?.pedidos_bloqueados) {
         setLogPedidosBloqueados(respostaLog.data.pedidos_bloqueados);
       } else {
@@ -199,7 +203,8 @@ export default function LibPed() {
 
       console.log('Resposta da API:', respostaLog);
 
-      alert('Consulta feita com sucesso!');
+      alert('Liberação feita com sucesso!');
+      await handleConsulta();
     } catch (error) {
       console.error('Erro ao consultar API:', error);
       alert('Erro ao consultar API. Veja o console para detalhes.');
@@ -268,7 +273,7 @@ return (
             {showModalEmpresa && (
               <SelectModal
                 title="Selecionar Empresa"
-                url="http://159.65.242.223:8003/api/v1/empresa/"
+                url="https://app-wms.brms.com.br/api/v1/empresa/"
                 displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(empresa: Empresa) => {
                   setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -294,7 +299,7 @@ return (
             {showModalFilial && (
               <SelectModal
                 title="Selecionar Filial"
-                url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+                url={`https://app-wms.brms.com.br/api/v1/filial/?empresa=${form.empresa}`}
                 displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(filial: Filial) => {
                   setForm({ ...form, filial: filial.codigo });
@@ -309,6 +314,26 @@ return (
               label="Tipo Pedido:"
               name="pedido"
               value={form.pedido}
+              onChange={handleChange}
+              flex={undefined}
+              maxLength={undefined}
+              onSearch={undefined}
+            />
+
+            <InputForm
+              label="Armazem:"
+              name="armazem"
+              value={form.armazem}
+              onChange={handleChange}
+              flex={undefined}
+              maxLength={undefined}
+              onSearch={undefined}
+            />
+
+            <InputForm
+              label="Cliente:"
+              name="cliente"
+              value={form.cliente}
               onChange={handleChange}
               flex={undefined}
               maxLength={undefined}
@@ -342,6 +367,34 @@ return (
               <Button type="button" className="btn btn-primary" onClick={exportarParaExcel}>
                 Exportar Excel
               </Button>
+              <Button
+                type="button"
+                className="btn btn-danger"
+                onClick={async () => {
+                  const selecionados = dados.filter(d => d.selecionado && d.status === 'BLOQUEADO');
+                  if (selecionados.length === 0) {
+                    alert('Selecione pelo menos um pedido com status BLOQUEADO para desbloquear.');
+                    return;
+                  }
+                  try {
+                    for (const pedido of selecionados) {
+                      const endpoint = `/pedido/${pedido.codigo}/?empresa=${form.empresa}&filial=${form.filial}`;
+                      const payload = {
+                        status: 'PENDENTE',
+                      };
+                      const resposta = await apiClient.patch(endpoint, payload);
+                      console.log('Desbloqueio:', endpoint, payload, resposta);
+                    }
+                    alert('Pedidos desbloqueados com sucesso!');
+                    await handleConsulta();
+                  } catch (error) {
+                    alert('Erro ao desbloquear pedidos. Veja o console para detalhes.');
+                    console.error('Erro PATCH:', error);
+                  }
+                }}
+              >
+                Debloquear Pedido
+              </Button>
             </div>
           </div>
         </div>
@@ -365,7 +418,18 @@ return (
                         color: '#000',
                       }}
                     >
-                      {coluna === 'selecionado' ? '✓' : nomesColunas[coluna]}
+                      {coluna === 'selecionado' ? (
+                        <input
+                          type="checkbox"
+                          checked={dados.length > 0 && dados.every(d => d.selecionado)}
+                          indeterminate={dados.some(d => d.selecionado) && !dados.every(d => d.selecionado) ? "indeterminate" : undefined}
+                          onChange={e => {
+                            const todosSelecionados = dados.every(d => d.selecionado);
+                            setDados(dados.map(d => ({ ...d, selecionado: !todosSelecionados })));
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        />
+                      ) : nomesColunas[coluna]}
                     </th>
                   ))}
                 </tr>

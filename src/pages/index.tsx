@@ -10,14 +10,14 @@ export default function LoginPage() {
   const { tema, alternarTema } = useTheme();
   const router = useRouter();
 
+  
   {/*const isEscuro = tema === "escuro";*/}
-
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     try {
       const response = await fetch("http://159.65.242.223:8003/api/v1/accounts/login/", {
-        method: "POST",
+        method: "POST",//http://159.65.242.223:8003/api/v1/
         headers: {
           "Content-Type": "application/json",
         },

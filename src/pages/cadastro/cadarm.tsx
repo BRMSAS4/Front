@@ -1,16 +1,9 @@
 'use client';
-import { useState, useEffect, ChangeEvent } from 'react';
-import { useRouter } from 'next/navigation';
-import { refreshTokenIfNeeded } from '@/services/auth';
-import { apiClient } from '@/services/api/apiClient';
-import { apiGet } from '@/services/api/apiGet';
-import { useUserContext } from '@/contexts/UserContext';
+import { useState, ChangeEvent } from 'react';
 import FormCad from '@/components/Form/FormCad';
-
 import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import CheckboxForm from '@/components/Form/CheckboxForm';
 
 interface Empresa {
   id: number;
@@ -24,106 +17,63 @@ interface Filial {
   nome_fantasia: string;
 }
 
-interface FormularioArmazem {
-  empresa: string;
-  filial: string;
-  codigo: string;
-  descricao: string;
-  ativo: boolean;
-}
-
 export default function CadastroArmazem() {
-  const router = useRouter();
-
-  const [form, setForm] = useState<FormularioArmazem>({
+  const [form, setForm] = useState({
     empresa: '',
     filial: '',
     codigo: '',
     descricao: '',
-    ativo: true,
   });
-
-  const { empresaSelecionada, filialSelecionada } = useUserContext();
-
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
-  const [filiais, setFiliais] = useState<Filial[]>([]);
 
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
 
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+  };
 
-  useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      empresa: empresaSelecionada,
-      filial: filialSelecionada,
-    }));
-  }, [empresaSelecionada, filialSelecionada]);
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
+    try {
+      const token = localStorage.getItem('accessToken');
 
-  useEffect(() => {
-    const init = async () => {
-      const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
-        router.push('/');
+        alert('❌ Usuário não autenticado. Faça login novamente.');
         return;
       }
 
-      const data = await apiGet<{ results: Empresa[] }>('http://159.65.242.223:8003/api/v1/empresa/');
-      if (data?.results) setEmpresas(data.results);
-    };
-    init();
-  }, [router]);
+      console.log('Enviando dados:', form);
 
+      const response = await fetch('http://159.65.242.223:8003/api/v1/armazem/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(form), // Envia o form diretamente como payload
+      });
 
-  useEffect(() => {
-    if (form.empresa) {
-      apiGet<{ results: Filial[] }>(`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`)
-        .then(data => {
-          if (data?.results) setFiliais(data.results);
+      if (response.ok) {
+        alert('✅ Armazém cadastrado com sucesso!');
+        setForm({
+          empresa: '',
+          filial: '',
+          codigo: '',
+          descricao: '',
         });
-    } else {
-      setFiliais([]);
-    }
-  }, [form.empresa]);
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setForm(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-  };
-
-  const handleSubmit = async (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-
-    const resultado = await apiClient.post('/armazem/', form);
-
-    if (resultado.success) {
-      alert('✅ Armazém cadastrado com sucesso!');
-      console.log('Resposta da API:', resultado.data);
-    } else {
-      alert(`❌ Erro ao cadastrar Armazém: ${resultado.error}`);
-      console.error('Detalhe do erro:', resultado.detail);
+      } else {
+        const errorData = await response.json();
+        alert(`❌ Erro ao cadastrar Armazém: ${errorData.message || 'Verifique os dados.'}`);
+      }
+    } catch (error) {
+      console.error('Erro ao enviar os dados:', error);
+      alert('❌ Erro ao enviar os dados. Verifique o console para mais detalhes.');
     }
   };
 
   const fields = [
-    {
-      name: 'empresa',
-      label: 'Empresa',
-      value: form.empresa,
-      onChange: handleChange,
-      type: 'text',
-      autoComplete: 'off',
-    },
-    {
-      name: 'filial',
-      label: 'Filial',
-      value: form.filial,
-      onChange: handleChange,
-      type: 'text',
-      autoComplete: 'off',
-    },
     {
       name: 'codigo',
       label: 'Código',
@@ -131,13 +81,6 @@ export default function CadastroArmazem() {
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
-    },
-    {
-      name: 'ativo',
-      label: 'Ativo',
-      value: form.ativo,
-      onChange: handleChange,
-      type: 'checkbox',
     },
     {
       name: 'descricao',
@@ -155,7 +98,14 @@ export default function CadastroArmazem() {
       onSubmit={handleSubmit}
       caminho="cadastro > armazém"
     >
-      {/* Modais de seleção */}
+      {/* Campo Empresa com InputForm e SelectModal */}
+      <InputForm
+        label="Empresa"
+        name="empresa"
+        value={form.empresa}
+        onChange={handleChange}
+        maxLength={2}
+        onSearch={() => setShowModalEmpresa(true)} flex={undefined}      />
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
@@ -168,6 +118,21 @@ export default function CadastroArmazem() {
           onClose={() => setShowModalEmpresa(false)}
         />
       )}
+
+      {/* Campo Filial com InputForm e SelectModal */}
+      <InputForm
+        label="Filial"
+        name="filial"
+        value={form.filial}
+        onChange={handleChange}
+        maxLength={4}
+        onSearch={() => {
+          if (!form.empresa) {
+            alert('Selecione primeiro uma empresa!');
+            return;
+          }
+          setShowModalFilial(true);
+        } } flex={undefined}      />
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
@@ -180,17 +145,24 @@ export default function CadastroArmazem() {
           onClose={() => setShowModalFilial(false)}
         />
       )}
+
       <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '2rem' }}>
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} tipo="verde" />
-        <BotaoPadrao label="Cancelar" type="button" onClick={() => {
-          setForm({
-            empresa: empresaSelecionada,
-            filial: filialSelecionada,
+        <BotaoPadrao
+          label="Cancelar"
+          onClick={() => setForm({
+            empresa: '',
+            filial: '',
             codigo: '',
             descricao: '',
-            ativo: true,
-          });
-        }} tipo="vermelho" />
+          })}
+          tipo="vermelho"
+        />
+        <BotaoPadrao
+          label="Salvar"
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
       </div>
     </FormCad>
   );

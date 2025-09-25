@@ -108,8 +108,26 @@ export default function CadastroFornecedor() {
   };
 
   const fields = [
-    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2 },
-    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4 },
+    {
+      name: 'empresa',
+      label: 'Empresa',
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+      maxLength: 2,
+      onSearch: () => setShowModalEmpresa(true)
+    },
+    {
+      name: 'filial',
+      label: 'Filial',
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+      maxLength: 4,
+      onSearch: () => setShowModalFilial(true)
+    },
     { name: 'cnpj', label: 'CNPJ', value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 18 },
     { name: 'razao_social', label: 'Razão Social', value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 20 },
     { name: 'nome_fantasia', label: 'Nome Fantasia', value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 12 },
@@ -165,8 +183,6 @@ export default function CadastroFornecedor() {
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
         <BotaoPadrao
           label="Cancelar"
-          tipo="secundario"
-          type="button"
           onClick={() => setForm({
             cnpj: '',
             empresa: '',
@@ -176,10 +192,15 @@ export default function CadastroFornecedor() {
             codigo: '',
             ativo: true,
           })}
+          tipo="vermelho"
         />
         <BotaoPadrao
           label="Salvar"
-          type="submit" onClick={undefined}        />
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
+
       </div>
     </FormCad>
   );

@@ -1,74 +1,134 @@
-import React, { useState } from 'react';
+import React from "react";
 
 export default function TesteLogin() {
-  const [email, setEmail] = useState('');
-
-  const handleConfirm = () => {
-    alert(`Email enviado: ${email}`);
-    // Aqui você pode adicionar a lógica real de login/autenticação
-  };
-
   return (
-    <div style={{
-      height: '100vh',
-      background: 'radial-gradient(circle at bottom left, #1152f8, #000000)',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      color: '#fff',
-      fontFamily: 'Arial, sans-serif',
-    }}>
-      <div style={{
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        padding: '2rem',
-        borderRadius: '8px',
-        width: '320px',
-        textAlign: 'center',
-        boxShadow: '0 0 15px rgba(0,0,0,0.5)',
-      }}>
-        {/* Logo simplificado (circulos) */}
-        <div style={{ marginBottom: '1rem' }}>
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="32" cy="32" rx="20" ry="10" stroke="#ccc" strokeWidth="4"/>
-            <ellipse cx="32" cy="32" rx="20" ry="10" stroke="#ccc" strokeWidth="4" transform="rotate(45 32 32)"/>
-          </svg>
-        </div>
+    <div
+      style={{
+        minHeight: "100vh",
+        width: "100vw",
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: "sans-serif",
+        color: "#fff",
+        background: `
+          linear-gradient(to bottom,
+            #010101 0%,
+            #020202 15%,
+            #1E3859 40%,
+            #5E88BF 75%,
+            #41A0F2 100%
+          )
+        `,
+      }}
+    >
+      {/* Onda invertida no TOPO do fundo azul claro */}
+      <svg
+        style={{
+          position: "absolute",
+          bottom: "160px",
+          left: 0,
+          width: "100%",
+          height: "160px",
+          transform: "rotate(180deg)",
+          zIndex: 1,
+        }}
+        viewBox="0 0 1440 320"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          fill="#41A0F2"
+          fillOpacity="0.25"
+          d="M0,224L48,213.3C96,203,192,181,288,170.7C384,160,480,160,576,170.7C672,181,768,203,864,192C960,181,1056,139,1152,138.7C1248,139,1344,181,1392,202.7L1440,224V0H0Z"
+        />
+      </svg>
 
-        <h2 style={{ marginBottom: '1.5rem', fontWeight: 'normal' }}>Sing in</h2>
+      {/* Logo */}
+      <div
+        style={{
+          position: "absolute",
+          top: "40px",
+          width: "100%",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          zIndex: 3,
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <img
+            src="/logo-brmotorsport.svg"
+            alt="Logo"
+            style={{ width: "40px", marginBottom: "8px" }}
+          />
+          <span style={{ fontWeight: 600, fontSize: "18px" }}>BRMotorSport</span>
+        </div>
+      </div>
+
+      {/* Formulário */}
+      <div
+        style={{
+          position: "relative",
+          top: "35vh",
+          zIndex: 3,
+          textAlign: "center",
+        }}
+      >
+        <h2 style={{ fontWeight: 500, fontSize: 20, marginBottom: 20 }}>Sign in</h2>
 
         <input
           type="email"
           placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
           style={{
-            width: '100%',
-            padding: '0.5rem',
-            marginBottom: '1rem',
-            borderRadius: '4px',
-            border: 'none',
-            outline: 'none',
-            fontSize: '1rem',
+            padding: "12px",
+            borderRadius: "6px",
+            border: "1px solid #5E88BF",
+            outline: "none",
+            width: "240px",
+            fontSize: 14,
+            background: "#1E3859",
+            color: "#fff",
+            textAlign: "center",
+            marginBottom: "16px",
           }}
         />
+        <br />
 
         <button
-          onClick={handleConfirm}
-          disabled={!email}
           style={{
-            width: '100%',
-            padding: '0.75rem',
-            borderRadius: '6px',
-            border: 'none',
-            backgroundColor: '#555',
-            color: '#ccc',
-            cursor: email ? 'pointer' : 'not-allowed',
-            fontSize: '1rem',
+            padding: "10px 28px",
+            borderRadius: "6px",
+            border: "none",
+            backgroundColor: "#41A0F2",
+            color: "#fff",
+            fontWeight: 600,
+            fontSize: 15,
+            cursor: "pointer",
+            boxShadow: "0 4px 10px rgba(65, 160, 242, 0.3)",
           }}
         >
           Confirm
         </button>
       </div>
+
+      {/* Onda inferior */}
+      <svg
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          width: "100%",
+          height: "200px",
+          zIndex: 2,
+        }}
+        viewBox="0 0 1440 320"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          fill="#41A0F2"
+          fillOpacity="0.3"
+          d="M0,224L48,213.3C96,203,192,181,288,170.7C384,160,480,160,576,170.7C672,181,768,203,864,192C960,181,1056,139,1152,138.7C1248,139,1344,181,1392,202.7L1440,224V320H0Z"
+        />
+      </svg>
     </div>
   );
 }

@@ -47,6 +47,13 @@ export default function RelEnd(): JSX.Element {
     empresa: empresaSelecionada,
     filial: filialSelecionada
   });
+  const [tiposSelecionados, setTiposSelecionados] = useState<string[]>([]);
+  const tiposOpcoes = [
+    { label: 'UZ com Endereço', value: 'uz_com_endereco' },
+    { label: 'Picking', value: 'picking' },
+    { label: 'UZ sem Endereço', value: 'uz_sem_endereco' },
+    { label: 'Pallet Separação', value: 'pallet_separacao' },
+  ];
 
   const nomesColunas: { [key: string]: string } = {
     produto_codigo: 'Código do Produto',
@@ -100,13 +107,26 @@ export default function RelEnd(): JSX.Element {
     }));
   };
 
+  const handleTipoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value, checked } = e.target;
+    setTiposSelecionados(prev =>
+      checked ? [...prev, value] : prev.filter(tipo => tipo !== value)
+    );
+  };
+
   const handleConsulta = async () => {
     const { empresa, filial } = form;
     if (!empresa || !filial ) {
       alert('Preencha todos os campos antes de consultar.');
       return;
     }
-    const endpoint = `/relatorio_estoque/saldo_estoque/?empresa=${empresa}&filial=${filial}`;
+    if (tiposSelecionados.length === 0) {
+      alert('Selecione pelo menos um tipo!');
+      return;
+    }
+    const tiposParam = tiposSelecionados.join(',');
+    const endpoint = `/relatorio_estoque/saldo_estoque/?empresa=${empresa}&filial=${filial}&tipos=${tiposParam}`;
+    console.log(empresa, filial, endpoint)
     const resultado = await apiClient.get(endpoint);
 
     if (!resultado.success) {
@@ -125,7 +145,7 @@ export default function RelEnd(): JSX.Element {
       console.log(empresa)
     setDados(json);
     console.log('🔎 Resultado da API:', json);
-    alert('Consulta feita com sucesso!');
+    //alert('Consulta feita com sucesso!');
   };
 
 
@@ -225,6 +245,19 @@ export default function RelEnd(): JSX.Element {
           onClose={() => setShowModalFilial(false)}
         />
       )}
+      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          {tiposOpcoes.map(tipo => (
+            <label key={tipo.value} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <input
+                type="checkbox"
+                value={tipo.value}
+                checked={tiposSelecionados.includes(tipo.value)}
+                onChange={handleTipoChange}
+              />
+              {tipo.label}
+            </label>
+          ))}
+        </div>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', transform: 'scale(0.70)' }}>
               <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
               <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />

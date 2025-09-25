@@ -13,6 +13,14 @@ export default function BotaoPadrao({ label, onClick, tipo = 'primario', type = 
       backgroundColor: '#1e40af',
       color: '#fff',
       border: 'none',
+    } : tipo === 'vermelho' ? {
+      backgroundColor: '#fff',
+      color: '#d32f2f',
+      border: '1px solid #d32f2f',
+    } : tipo === 'verde' ? {
+      backgroundColor: '#4caf50',
+      color: '#fff',
+      border: 'none',
     } : {
       backgroundColor: '#e5e5e5',
       border: '1px solid #ccc',

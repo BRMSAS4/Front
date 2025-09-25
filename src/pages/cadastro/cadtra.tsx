@@ -137,6 +137,7 @@ export default function CadastroTransportadora(): JSX.Element {
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
+      onSearch: () => setShowModalEmpresa(true)
     },
     {
       name: 'filial',
@@ -145,6 +146,7 @@ export default function CadastroTransportadora(): JSX.Element {
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
+      onSearch: () => setShowModalFilial(true)
     },
     {
       name: 'cnpj',

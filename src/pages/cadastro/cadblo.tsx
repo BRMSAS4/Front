@@ -120,8 +120,14 @@ export default function CadastroBloqueioProduto() {
   };
 
   const fields = [
-    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', maxLength: 4 },
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', maxLength: 2, onSearch: () => setShowModalEmpresa(true) },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', maxLength: 4, onSearch: () => {
+      if (!form.empresa) {
+        alert('Selecione primeiro uma empresa!');
+        return;
+      }
+      setShowModalFilial(true);
+    } },
     { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text', maxLength: 3 },
     { name: 'rua', label: 'Rua', value: form.rua, onChange: handleChange, type: 'text', maxLength: 4 },
     { name: 'descricao', label: 'Descrição', value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
@@ -163,8 +169,6 @@ export default function CadastroBloqueioProduto() {
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
         <BotaoPadrao
           label="Cancelar"
-          tipo="secundario"
-          type="button"
           onClick={() => setForm({
             empresa: '',
             filial: '',
@@ -173,8 +177,14 @@ export default function CadastroBloqueioProduto() {
             descricao: '',
             ativo: true
           })}
+          tipo="vermelho"
         />
-        <BotaoPadrao label="Efetivar Bloqueio" type="submit" onClick={undefined} />
+        <BotaoPadrao
+          label="Salvar"
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
       </div>
     </FormCad>
   );

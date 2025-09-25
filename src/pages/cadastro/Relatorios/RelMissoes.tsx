@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, FormEvent, ChangeEvent, SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
@@ -47,7 +47,6 @@ export default function RelEnd(): JSX.Element {
   });
 
   const nomesColunas: { [key: string]: string } = {
-    id: 'ID',
     numero: 'Número da Missão',
     empresa_codigo: 'Código Empresa',
     empresa_nome_fantasia: 'Empresa',
@@ -64,7 +63,6 @@ export default function RelEnd(): JSX.Element {
   };
 
   const colunasFixas = [
-    'id',
     'numero',
     'empresa_codigo',
     'empresa_nome_fantasia',
@@ -81,15 +79,44 @@ export default function RelEnd(): JSX.Element {
   ];
 
   const colunasTabela: Coluna[] = colunasFixas.map((chave) => ({ chave, titulo: nomesColunas[chave] || chave }));
-  // Funções para PATCH e DELETE
+      
+  // Funções para PUT e DELETE
   const handleEditar = async (item: Dado) => {
     try {
-      const endpoint = `/missoes/${item.id}/`;
-      // Exemplo PATCH: atualiza campo 'ativo' para true
-      const resultado = await apiClient.patch(endpoint, { ativo: true });
+      const usuarioParaEditar = item.usuario || item.usuario_username || form.usuario;
+      const endpoint = `/missoes/${item.numero}/atribuir_usuario/`;
+
+      if (!usuarioParaEditar) {
+        // Se usuário está vazio, faz DELETE para remover o usuário da missão
+        const resultado = await apiClient.delete(endpoint, {
+          empresa: form.empresa,
+          filial: form.filial,
+        });
+
+        console.log('Resultado do DELETE:', endpoint, {
+          empresa: form.empresa,
+          filial: form.filial,
+        });
+
+        if (resultado.success) {
+          alert('Usuário removido da missão com sucesso!');
+          handleConsulta();
+        } else {
+          alert('Erro ao remover usuário da missão: ' + resultado.error);
+        }
+        return;
+      }
+
+      // Se usuário preenchido, faz POST normalmente
+      const resultado = await apiClient.post(endpoint, {
+        empresa: form.empresa,
+        filial: form.filial,
+        usuario: usuarioParaEditar
+      });
+
       if (resultado.success) {
         alert('Missão editada com sucesso!');
-        handleConsulta(); // Atualiza dados
+        handleConsulta();
       } else {
         alert('Erro ao editar missão: ' + resultado.error);
       }
@@ -146,7 +173,7 @@ export default function RelEnd(): JSX.Element {
       return;
     }
 
-    const endpoint = `/missoes/?empresa=${empresa}&filial=${filial}&usuario=null&prioridade=1,2&com_itens=true`;
+    const endpoint = `/missoes/?empresa=${empresa}&filial=${filial}&prioridade=1,2&com_itens=true`;
     const resultado = await apiClient.get(endpoint);
     console.log('🔍 Requisição para:', endpoint);
 
@@ -168,7 +195,6 @@ export default function RelEnd(): JSX.Element {
     const separacoesAchatadas = json.flatMap((missao) => {
       if (missao.separacoes && Array.isArray(missao.separacoes)) {
         return missao.separacoes.map((sep: any) => ({
-          id: sep.id,
           numero: sep.missao_numero,
           empresa_codigo: sep.empresa_codigo,
           empresa_nome_fantasia: sep.empresa_nome_fantasia,
@@ -193,7 +219,7 @@ export default function RelEnd(): JSX.Element {
 
     setDados(separacoesAchatadas);
     console.log('🔎 Separações extraídas:', separacoesAchatadas);
-    alert('Consulta feita com sucesso!');
+    //alert('Consulta feita com sucesso!');
   };
 
   const exportarParaExcel = () => {
@@ -286,13 +312,15 @@ export default function RelEnd(): JSX.Element {
           />
         )}
 
-          <InputForm
-          label="Usuario"
-          name="usuario"
-          value={form.usuario}
-          onChange={handleChange}
-          maxLength={20} flex={undefined} onSearch={undefined}            //onSearch={() => setShowModalEmpresa(true)} flex={undefined}        
-          />
+      <InputForm
+        label="Usuário"
+        name="usuario"
+        value={form.usuario}
+        onChange={handleChange}
+        maxLength={20}
+        flex={undefined}
+        onSearch={undefined}
+      />
 
           <InputForm
           label="Tipo"
@@ -329,7 +357,7 @@ export default function RelEnd(): JSX.Element {
           dados={dados}
           onEditar={handleEditar}
           onDeletar={handleDeletar}
-          camposNaoEditaveis={['id', 'data_insert', 'data_update', 'numero','empresa_codigo', 'empresa_nome_fantasia']} // campos que não podem ser editados
+          camposNaoEditaveis={['data_insert', 'data_update', 'numero','empresa_codigo', 'empresa_nome_fantasia']} // campos que não podem ser editados
         />
       </div>
     </form>

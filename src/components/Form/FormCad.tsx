@@ -1,4 +1,5 @@
 import React, { ReactNode } from 'react';
+import InputForm from './InputForm';
 import styles from './FormCad.module.css';
 
 export interface Field {
@@ -8,6 +9,8 @@ export interface Field {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   type?: string;
   autoComplete?: string;
+  onSearch?: () => void;
+  maxLength?: number;
 }
 
 export interface FormCadProps {
@@ -37,25 +40,28 @@ const FormCad: React.FC<FormCadProps> = ({ fields, onSubmit, mensagem, tipoMsg, 
               field.type === 'checkbox' ? (
                 <div key={field.name} className={styles.checkboxRow}>
                   <label className={styles.label} htmlFor={field.name}>{field.label}</label>
-                    <input
-                      className={styles.input}
-                      name={field.name}
-                      id={field.name}
-                      type="checkbox"
-                      checked={field.value === true || field.value === 'Sim'}
-                      onChange={field.onChange}
-                    />
-                </div>
-              ) : (
-                <div key={field.name}>
-                  <label className={styles.label}>{field.label}</label>
                   <input
                     className={styles.input}
                     name={field.name}
-                    type={field.type || 'text'}
-                    value={typeof field.value === 'boolean' ? (field.value ? 'Sim' : '') : field.value}
+                    id={field.name}
+                    type="checkbox"
+                    checked={field.value === true || field.value === 'Sim'}
                     onChange={field.onChange}
-                    autoComplete={field.autoComplete}
+                  />
+                </div>
+              ) : (
+                <div key={field.name}>
+                  {/* Renderiza InputForm para campos de texto */}
+                  {/* ...existing code... */}
+                  <InputForm
+                    label={field.label}
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    type={field.type || 'text'}
+                    maxLength={(field as any).maxLength}
+                    onSearch={(field as any).onSearch}
+                    flex={(field as any).flex}
                   />
                 </div>
               )

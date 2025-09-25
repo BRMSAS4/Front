@@ -20,6 +20,8 @@ import RelTra from './Relatorios/RelTra';
 import RelPro from './Relatorios/RelPro';
 import RelFor from './Relatorios/RelFor';
 import RelConf from './Relatorios/relconf';
+import RelOs from './Relatorios/relos';
+import RelOsItens from './Relatorios/RelOsItens';
 import RelMissoes from './Relatorios/RelMissoes';
 import ConsultaProduto from './consulta';
 import CadastroEmpresa from './cademp';
@@ -41,9 +43,13 @@ import CadPerfil from './cadgpperf';
 import CadZona from './cadzona';
 import CadTpZona from './cadtpzona';
 import CadPicking from './cadpicking';
+import CadImpressaoEtiquetas from './cadimp';
+import CadastroEtiqueta from './cadetiq';
 import LibPed from './LibPedido';
 import LibMissoes from './LibMissoes';
-import TesteLogin from './testelogin'
+import TesteLogin from './testelogin';
+import ImpressaoEtiquetas from './impressao';
+import UsuarioXEtiqueta from './usuarioxetiqueta';
 import BotaoOffcanvas from '@/components/Button/BotaoOffcanvas';
 import SidebarMenu from '@/components/SidebarMenu/SidebarMenu';
 
@@ -125,6 +131,7 @@ export default function PainelPrincipal() {
       case 'cadzona': return <CadZona />;
       case 'cadtpzona': return <CadTpZona />;
       case 'cadpicking': return <CadPicking />;
+      case 'cadimp': return <CadImpressaoEtiquetas />;
       case 'relusuarios': return <RelUser />
       case 'relcli': return <RelCli />
       case 'reltra': return <RelTra />
@@ -132,10 +139,16 @@ export default function PainelPrincipal() {
       case 'relfor': return <RelFor/>
       case 'relconf': return <RelConf />
       case 'relmissoes': return <RelMissoes/>
+      case 'relos': return <RelOs/>
+      case 'relositens': return <RelOsItens/>
       case 'cadped': return <LibPed/>
       case 'libmissoes': return <LibMissoes/>
       case 'testelogin': return <TesteLogin/>
+      case 'impressao': return <ImpressaoEtiquetas/>
+      case 'cadimp': return <CadImpressaoEtiquetas/>;
+      case 'cadetiq': return <CadastroEtiqueta/>;
       case 'cadgpperf': return <CadPerfil />;
+      case 'usuarioxetiqueta': return <UsuarioXEtiqueta />;
       default: return <p>Selecione uma opção no menu.</p>;
     }
   };

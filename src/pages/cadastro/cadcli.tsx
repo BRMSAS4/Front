@@ -189,8 +189,14 @@ const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
 
 
   const fields = [
-    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2, onSearch: () => setShowModalEmpresa(true) },
+    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4, onSearch: () => {
+      if (!form.empresa) {
+        alert('Selecione primeiro uma empresa!');
+        return;
+      }
+      setShowModalFilial(true);
+    } },
     { name: 'codigo', label: 'Código *', value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off' },
     { name: 'loja', label: 'Loja *', value: form.loja, onChange: handleChange, type: 'text', autoComplete: 'off' },
     { name: 'tipo', label: 'Tipo', value: form.tipo, onChange: handleChange, type: 'text', autoComplete: 'off' },

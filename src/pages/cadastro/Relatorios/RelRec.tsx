@@ -235,7 +235,7 @@ return (
     }}
   >
     <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold'  }}>{/*textAlign: 'center'*/}
-      📦 Relatório Recebimento
+       Finalização Recebimento
     </h1>
     <div
       style={{
@@ -372,6 +372,8 @@ return (
         dados={dados.length > 0 ? dados : [{ codigo: '', nota_fiscal: '', status: '', tipo: '', data_insert: '', produto: '', quantidade_a_receber: '', quantidade_recebida: '', uz: '' }]}
         onEditar={() => {}}
         onDeletar={() => {}}
+        desativarEdicao={true} // Desativa o botão de edição
+        desativarExclusao={true} // Mantém o botão de exclusão ativo
         camposNaoEditaveis={['codigo', 'nota_fiscal']}
       />
     </div>

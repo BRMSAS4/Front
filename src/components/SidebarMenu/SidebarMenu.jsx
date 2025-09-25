@@ -13,7 +13,7 @@ const setores = [
       { label: 'Cadastro Pedido', href: '/cadastro/cadpedi' },
       { label: 'Consulta Pedido', href: '/cadastro/consulped' },
       { label: 'Liberação de Pedido', href: '/cadastro/cadped' },
-  { label: 'Relatório Recebimento', href: '/cadastro/Relatorios/relrec' },
+  { label: 'Finalização Recebimento', href: '/cadastro/Relatorios/relrec' },
     ],
   },
   {
@@ -60,9 +60,10 @@ const setores = [
   {
     id: 'offcanvasConsultas',
     imagem: '/lupa.png',
-    titulo: 'Consultas',
+    titulo: 'OS',
     menuOpcoes: [
-      { label: 'Consulta Produto', href: '/cadastro/consulta' },
+     { label: 'Relatório Conferência', href: '/cadastro/Relatorios/relos' },
+     { label: 'Relatório OS', href: '/cadastro/Relatorios/relositens' },
     ],
   },
   {
@@ -88,7 +89,17 @@ const setores = [
         { label: 'Amarração Grupo x Usuário', href: '/cadastro/cadgpperf' },
         { label: 'Amarração Perfil x Grupo', href: '/cadastro/cadperfis' },
         { label: 'Relatório Usuários', href: '/cadastro/Relatorios/relusuarios' },
-        { label: 'Teste Login', href: '/cadastro/testelogin' },
+        { label: 'Amarração Etiqueta', href: '/cadastro/usuarioxetiqueta' },
+    ],
+  },
+  {
+    id: 'offcanvasConferenia',
+    imagem: '/',
+    titulo: 'Conferência',
+    menuOpcoes: [
+      { label: 'Impressão', href: '/cadastro/impressao' },
+      { label: 'Cadastro Impressão', href: '/cadastro/cadimp' },
+      { label: 'Cadastro Etiquetas', href: '/cadastro/cadetiq' },
     ],
   },
 ];

@@ -7,12 +7,15 @@ import { refreshTokenIfNeeded } from '@/services/auth';
 import { useUserContext } from '@/contexts/UserContext';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import InputForm from '@/components/Form/InputForm';
+import SelectModal from '@/components/GetApi/ModalGet';
 
 interface Empresa { id: number; codigo: string; nome_fantasia: string; }
 interface Filial { id: number; codigo: string; nome_fantasia: string; }
 interface Perfil { filial: string; codigo: string; descricao: string; status: string; }
 
 export default function CadAmarracao() {
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
   const router = useRouter();
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
@@ -107,12 +110,13 @@ export default function CadAmarracao() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="container mt-4">
+  <>
+  <form onSubmit={handleSubmit} className="container mt-4">
       <h3>Amarração de Perfis a Grupos</h3>
 
       <div className="d-flex gap-2 mb-3">
-        <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} maxLength={2} onSearch={undefined} flex={undefined} />
-        <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} maxLength={4} onSearch={undefined} flex={undefined} />
+  <InputForm label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} maxLength={2} onSearch={() => setShowModalEmpresa(true)} flex={undefined} />
+  <InputForm label="Filial" name="filial" value={form.filial} onChange={handleChange} maxLength={4} onSearch={() => setShowModalFilial(true)} flex={undefined} />
         <InputForm label="Grupo" name="grupo" value={form.grupo} onChange={handleChange} flex={undefined} maxLength={undefined} onSearch={undefined} />
         <div style={{ display: 'flex', alignItems: 'end' }}>
           <BotaoPadrao label="Buscar Grupos" type="button" onClick={buscarGrupos} />
@@ -152,8 +156,34 @@ export default function CadAmarracao() {
       </div>
 
       <div className="d-flex justify-content-end">
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
+  <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
       </div>
     </form>
+      {/* Modais de seleção */}
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://159.65.242.223:8003/api/v1/empresa/"
+          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: Empresa) => {
+            setForm({ ...form, empresa: empresa.codigo, filial: '' });
+            setShowModalEmpresa(false);
+          }}
+          onClose={() => setShowModalEmpresa(false)}
+        />
+      )}
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: Filial) => {
+            setForm({ ...form, filial: filial.codigo });
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
+    </>
   );
 }

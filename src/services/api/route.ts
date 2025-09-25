@@ -9,3 +9,5 @@ export async function GET() {
     return NextResponse.json({ results: [] });
   }
 }
+
+//http://159.65.242.223:8003/api/v1/

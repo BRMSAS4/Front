@@ -12,7 +12,8 @@ import SelectModal from '@/components/GetApi/ModalGet';
 import * as XLSX from 'xlsx';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';  
-import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
+import TabelaGenerica, { Coluna, CampoExtraEdicao } from '@/components/TabelaGenerica/TabelaGenerica';
+import ConsultaProduto from '../consulta';
 
 interface Dado {  
   [key: string]: string | number | boolean | null;
@@ -30,19 +31,20 @@ interface Filial {
   nome_fantasia: string;
 }
 
+
 export default function RelCli(): JSX.Element {
   const colunasTabela: Coluna[] = [
-    { chave: 'pro_empresa', titulo: 'Empresa' },
-    { chave: 'pro_filial', titulo: 'Filial' },
-    { chave: 'pro_codigo', titulo: 'Código Produto' },
-    { chave: 'pro_ativo', titulo: 'Ativo' },
-    { chave: 'pro_pesob', titulo: 'Peso Bruto' },
-    { chave: 'pro_pesol', titulo: 'Peso Liquído' },
-    { chave: 'pro_altura', titulo: 'Altura' },
-    { chave: 'pro_largura', titulo: 'Largura' },
-    { chave: 'pro_comprimento', titulo: 'Comprimento' },
-    { chave: 'pro_data_insert', titulo: 'Data Inclusão' },
-    { chave: 'pro_data_update', titulo: 'Data Edição' },
+    { chave: 'codigo', titulo: 'Código Produto' },
+    { chave: 'descricao', titulo: 'Descrição' },
+    { chave: 'unidade_medida', titulo: 'Unidade de Medida' },
+    { chave: 'peso_bruto', titulo: 'Peso Bruto' },
+    { chave: 'peso_liquido', titulo: 'Peso Líquido' },
+    { chave: 'altura', titulo: 'Altura' },
+    { chave: 'largura', titulo: 'Largura' },
+    { chave: 'comprimento', titulo: 'Comprimento' },
+    { chave: 'ativo', titulo: 'Ativo' },
+    { chave: 'data_insert', titulo: 'Data Inclusão' },
+    { chave: 'data_update', titulo: 'Data Edição' },
   ];
   const { tema } = useTheme();
   const router = useRouter();
@@ -57,24 +59,36 @@ export default function RelCli(): JSX.Element {
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
 
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const [loading, setLoading] = useState(false);
+
+  
+
   const [form, setForm] = useState({
     empresa: empresaSelecionada,
-    filial: filialSelecionada
+    filial: filialSelecionada,
+    codigo: '',
   });
 
+  const [itemEditando, setItemEditando] = useState<Dado | null>(null);
+  const [codigoBarras, setCodigoBarras] = useState<string>('');
+
   const nomesColunas: { [key: string]: string } = {
-    pro_empresa:'Empresa',	
-    pro_filial: 'Filial',
-    pro_codigo: 'Código Produto',
-    pro_ativo: 'Ativo',
-    pro_pesob: 'Peso Bruto',
-    pro_pesol: 'Peso Liquído',
-    pro_altura: 'Altura',
-    pro_largura: 'Largura',
-    pro_comprimento: 'Comprimento',
-    pro_data_insert: 'Data Inclusão',
-    pro_data_update: 'Data Edição',
+    empresa:'Empresa',	
+    filial: 'Filial',
+    codigo: 'Código Produto',
+    ativo: 'Ativo',
+    pesob: 'Peso Bruto',
+    pesol: 'Peso Liquído',
+    altura: 'Altura',
+    largura: 'Largura',
+    comprimento: 'Comprimento',
+    data_insert: 'Data Inclusão',
+    data_update: 'Data Edição',
   };
+
+  const registrosPorPagina = 10; // Defina o número de registros por página
 
 
   useEffect(() => {
@@ -104,36 +118,55 @@ export default function RelCli(): JSX.Element {
       }));
     };
 
-  const handleConsulta = async () => {
-    const { empresa, filial } = form;
-    alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
+  const handleConsulta = async (pagina: number = 1) => {
+    setLoading(true);
+    try {
+      const { empresa, filial, codigo } = form;
+      alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
 
-    const endpoint = `/produto/?empresa=${empresa}&filial=${filial}`;
-    const resultado = await apiClient.get(endpoint);
+      const endpoint = `/produto/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
+      //console.log(endpoint);
+      const resultado = await apiClient.get(endpoint);
 
-    if (!resultado.success) {
-      alert(`❌ Erro na consulta: ${resultado.error}`);
-      console.error('Detalhe do erro:', resultado.detail);
-      return;
+      if (!resultado.success) {
+        alert(`❌ Erro na consulta: ${resultado.error}`);
+        console.error('Detalhe do erro:', resultado.detail);
+        return;
+      }
+
+      const json: Dado[] = resultado.data.results;
+
+      if (!Array.isArray(json)) {
+        alert('A resposta da API não é um array.');
+        console.error('Resposta inesperada da API:', json);
+        return;
+      }
+
+      setDados(json);
+      setPaginaAtual(pagina);
+      setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
+      // Seleciona automaticamente o primeiro item para edição, se houver
+      if (json.length > 0) {
+        setItemEditando(json[0]);
+        await buscarCodigoBarras(form.empresa, form.filial, String(json[0].codigo));
+      } else {
+        setItemEditando(null);
+        setCodigoBarras('');
+      }
+      //console.log('🔎 Resultado da API:', json);
+      alert('Consulta feita com sucesso!');
+    } catch (error) {
+      console.error('Erro ao buscar dados:', error);
+      alert('Erro ao buscar dados. Verifique o console para mais detalhes.');
+    } finally {
+      setLoading(false);
     }
-
-    const json: Dado[] = resultado.data.results;
-
-    if (!Array.isArray(json)) {
-      alert('A resposta da API não é um array.');
-      console.error('Resposta inesperada da API:', json);
-      return;
-    }
-
-    setDados(json);
-    console.log('🔎 Resultado da API:', json);
-    alert('Consulta feita com sucesso!');
   };
 
   const formatarData = (data: string): string => {
     const parsedDate = new Date(data);
     if (isNaN(parsedDate.getTime())) return data;
-    return format(parsedDate, 'dd/MM/yyyy HH:mm');
+    return format(parsedDate, 'dd/MM/yyyy');
   };
 
   const exportarParaExcel = () => {
@@ -157,13 +190,91 @@ export default function RelCli(): JSX.Element {
     XLSX.writeFile(workbook, `relatorio_${empresa}_${filial}.xlsx`);
   };
 
+  //console.log('itemEditando:', itemEditando);
+  //console.log('codigo:', itemEditando?.codigo);
+
+ // console.log(
+    //'Dados para exportação:',
+    //form.empresa,
+    //form.filial,
+    //form.codigo,
+   // itemEditando ? String(itemEditando.codigo) : ''
+  //);
+
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     handleConsulta();
+    console.log('itemEditando no submit:', itemEditando);
+    if (itemEditando && itemEditando.codigo !== undefined && itemEditando.codigo !== null) {
+      buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
+    } else {
+      console.warn('itemEditando está nulo ou sem campo codigo:', itemEditando);
+    }
   };
 
   const colunas = dados.length > 0 ? Object.keys(dados[0]) : [];
+  //console.log(dados)
+
+  const handlePaginaAnterior = () => {
+    if (paginaAtual > 1) {
+      handleConsulta(paginaAtual - 1);
+    }
+  };
+
+  const handleProximaPagina = () => {
+    if (paginaAtual < totalPaginas) {
+      handleConsulta(paginaAtual + 1);
+    }
+  };
   
+  const buscarCodigoBarras = async (empresa: string, filial: string, codigo: string) => {
+    try {
+      const endpoint = `/variacao/?empresa=${empresa}&filial=${filial}&produto=${codigo}`;
+      const resultado = await apiClient.get(endpoint);
+      console.log('Endpoint Código de Barras:', endpoint);
+      console.log('Resultado Código de Barras:', resultado);
+
+      if (resultado.success && resultado.data.results && resultado.data.results.length > 0) {
+        // Mostra apenas o primeiro código de barras encontrado
+        const primeiroCodigo = resultado.data.results[0].codigo_barra;
+        setCodigoBarras(primeiroCodigo);
+        return primeiroCodigo;
+      } else {
+        setCodigoBarras('Não encontrado');
+        return 'Não encontrado';
+      }
+    } catch {
+      setCodigoBarras('Erro ao buscar');
+      return 'Erro ao buscar';
+    }
+  };
+
+  const camposExtrasEdicao: CampoExtraEdicao[] = [
+    {
+      chave: 'codigo_barra',
+      titulo: 'Código de Barras',
+      render: (valor, onChange) => (
+        <input
+          value={codigoBarras}
+          disabled
+          style={{
+            width: "100%",
+            padding: 6,
+            border: "1px solid #070707",
+            borderRadius: 4,
+            background: "#fffefe"
+          }}
+          onFocus={async () => {
+            if (itemEditando) {
+              await buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
+            }
+          }}
+        />
+      )
+    },
+    // Você pode adicionar outros campos extras aqui
+  ];
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -241,8 +352,86 @@ export default function RelCli(): JSX.Element {
             dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
             onEditar={() => {}}
             onDeletar={() => {}}
-            camposNaoEditaveis={['pro_empresa', 'pro_filial', 'pro_codigo']}
+            camposNaoEditaveis={['empresa', 'filial', 'codigo']}
+            camposExtrasEdicao={camposExtrasEdicao} // Passe aqui
           />
+        </div>
+        <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
+          {loading ? (
+            <p>Carregando...</p>
+          ) : dados.length > 0 ? (
+            <>
+              <TabelaGenerica
+                colunas={colunasTabela}
+                dados={dados}
+                onEditar={async (item: any) => {
+                  setItemEditando(item);
+                  await buscarCodigoBarras(form.empresa, form.filial, String(item.codigo));
+                }}
+                onDeletar={(item: any) => {
+                  console.log('Deletar item:', item);
+                  const confirmar = confirm(`Tem certeza que deseja excluir o item: ${JSON.stringify(item)}?`);
+                  if (confirmar) {
+                    alert('Item excluído com sucesso!');
+                  }
+                }}
+                camposNaoEditaveis={['empresa', 'filial', 'codigo']}
+                camposExtrasEdicao={[
+                  {
+                    chave: 'codigo_barra',
+                    titulo: 'Código de Barras',
+                    render: (valor, onChange) => (
+                      <input
+                        value={codigoBarras}
+                        disabled
+                        style={{
+                          width: "100%",
+                          padding: 6,
+                          border: "1px solid #070707",
+                          borderRadius: 4,
+                          background: "#ffffff"
+                        }}
+                        onFocus={async () => {
+                          if (itemEditando) {
+                            await buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
+                          }
+                        }}
+                      />
+                    )
+                  },              
+                ]}
+              />
+              <nav aria-label="Page navigation example" style={{ marginTop: '1rem' }}>
+                <ul className="pagination justify-content-end">
+                  <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+                    <button
+                      className="page-link"
+                      onClick={handlePaginaAnterior}
+                      disabled={paginaAtual === 1}
+                    >
+                      Previous
+                    </button>
+                  </li>
+                  <li className="page-item">
+                    <span className="page-link">
+                      Página {paginaAtual} de {totalPaginas}
+                    </span>
+                  </li>
+                  <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
+                    <button
+                      className="page-link"
+                      onClick={handleProximaPagina}
+                      disabled={paginaAtual === totalPaginas}
+                    >
+                      Next
+                    </button>
+                  </li>
+                </ul>
+              </nav>
+            </>
+          ) : (
+            <p>Nenhum dado encontrado.</p>
+          )}
         </div>
     </form>
   );

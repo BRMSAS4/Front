@@ -142,107 +142,101 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <h2>{pedidoSelecionado ? 'Editar Pedido' : 'Recebimento'}</h2>
+    <div style={{ maxWidth: '800px', margin: '32px auto', padding: '24px', border: '1px solid #ccc', borderRadius: '8px', backgroundColor: '#f9f9f9' }}>
+      <h2 style={{ textAlign: 'center', marginBottom: '24px', fontSize: '1.8rem', fontWeight: 'bold' }}>
+        {pedidoSelecionado ? 'Editar Pedido' : 'Cadastro de Pedido'}
+      </h2>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        {/* Empresa */}
+        <InputForm
+          label="Empresa"
+          name="empresa"
+          value={pedido.empresa}
+          onChange={handleChange}
+          maxLength={2}
+          onSearch={() => setShowModalEmpresa(true)} flex={undefined}        />
+        {showModalEmpresa && (
+          <SelectModal
+            title="Selecionar Empresa"
+            url="http://159.65.242.223:8003/api/v1/empresa/"
+            displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+            onSelect={(empresa: Empresa) => {
+              setPedido({ ...pedido, empresa: empresa.codigo, filial: '' });
+              setShowModalEmpresa(false);
+            }}
+            onClose={() => setShowModalEmpresa(false)}
+          />
+        )}
 
-      {/* Empresa */}
-      <InputForm
-        label="Empresa"
-        name="empresa"
-        value={pedido.empresa}
-        onChange={handleChange}
-        maxLength={2}
-        onSearch={() => setShowModalEmpresa(true)} flex={undefined}      />
-      {showModalEmpresa && (
-        <SelectModal
-          title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
-          displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
-          onSelect={(empresa: Empresa) => {
-            setPedido({ ...pedido, empresa: empresa.codigo, filial: '' });
-            setShowModalEmpresa(false);
-          }}
-          onClose={() => setShowModalEmpresa(false)}
-        />
-      )}
+        {/* Filial */}
+        <InputForm
+          label="Filial"
+          name="filial"
+          value={pedido.filial}
+          onChange={handleChange}
+          maxLength={4}
+          onSearch={() => {
+            if (!pedido.empresa) return alert('Selecione primeiro uma empresa!');
+            setShowModalFilial(true);
+          } } flex={undefined}        />
+        {showModalFilial && (
+          <SelectModal
+            title="Selecionar Filial"
+            url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${pedido.empresa}`}
+            displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+            onSelect={(filial: Filial) => {
+              setPedido({ ...pedido, filial: filial.codigo });
+              setShowModalFilial(false);
+            }}
+            onClose={() => setShowModalFilial(false)}
+          />
+        )}
 
-      {/* Filial */}
-      <InputForm
-        label="Filial"
-        name="filial"
-        value={pedido.filial}
-        onChange={handleChange}
-        maxLength={4}
-        onSearch={() => {
-          if (!pedido.empresa) return alert('Selecione primeiro uma empresa!');
-          setShowModalFilial(true);
-        } } flex={undefined}      />
-      {showModalFilial && (
-        <SelectModal
-          title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${pedido.empresa}`}
-          displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
-          onSelect={(filial: Filial) => {
-            setPedido({ ...pedido, filial: filial.codigo });
-            setShowModalFilial(false);
-          }}
-          onClose={() => setShowModalFilial(false)}
-        />
-      )}
-
-      {/* Nota e Código */}
-      {(['nota', 'codigo'] as const).map((campo) => (
-        <div key={campo}>
-          <label>{campo.toUpperCase()}</label>
-          <input
+        {/* Nota e Código */}
+        {(['nota', 'codigo'] as const).map((campo) => (
+          <InputForm
+            key={campo}
+            label={campo.toUpperCase()}
             name={campo}
             value={pedido[campo]}
-            onChange={handleChange}
-            style={{ border: '1px solid #ccc', padding: '0.5rem', width: '100%' }}
-          />
-        </div>
-      ))}
+            onChange={handleChange} flex={undefined} maxLength={undefined} onSearch={undefined}          />
+        ))}
 
-      <h3>Itens do Pedido</h3>
-      {pedido.items.map((item, index) => (
-        <div key={index} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <input
-            placeholder="Produto"
-            value={item.produto}
-            onChange={(e) => handleItemChange(index, 'produto', e.target.value)}
-            style={{ border: '1px solid #ccc', flex: 2, padding: '0.5rem' }}
-          />
-          <input
-            placeholder="Quantidade"
-            type="number"
-            value={item.quantidade}
-            onChange={(e) => handleItemChange(index, 'quantidade', Number(e.target.value))}
-            style={{ border: '1px solid #ccc', flex: 1, padding: '0.5rem' }}
-          />
-          <button
-            type="button"
-            onClick={() => removerItem(index)}
-            style={{ color: 'red', fontWeight: 'bold' }}
-          >
-            X
-          </button>
-        </div>
-      ))}
+        <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '16px' }}>Itens do Pedido:</h3>
+        {pedido.items.map((item, index) => (
+          <div key={index} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <input
+              placeholder="Produto"
+              value={item.produto}
+              onChange={(e) => handleItemChange(index, 'produto', e.target.value)}
+              style={{ border: '1px solid #ccc', flex: 2, padding: '0.5rem', borderRadius: '4px' }}
+            />
+            <input
+              placeholder="Quantidade"
+              type="number"
+              value={item.quantidade}
+              onChange={(e) => handleItemChange(index, 'quantidade', Number(e.target.value))}
+              style={{ border: '1px solid #ccc', flex: 1, padding: '0.5rem', borderRadius: '4px' }}
+            />
+            <button
+              type="button"
+              onClick={() => removerItem(index)}
+              style={{ color: 'red', fontWeight: 'bold', border: 'none', background: 'transparent', cursor: 'pointer' }}
+            >
+              X
+            </button>
+          </div>
+        ))}
 
-      <BotaoPadrao label="Adicionar Item" onClick={adicionarItem} tipo="secundario" />
-      <BotaoPadrao label="Salvar Pedido" type="submit" onClick={undefined} />
-
-      <button
-        type="button"
-        style={{ background: 'red', fontWeight: 'bold', color: 'white', padding: '10px', borderRadius: '8px' }}
-        onClick={finalizarPedido}
-      >
-        Finalizar Pedido
-      </button>
+        <BotaoPadrao label="Adicionar Item" onClick={adicionarItem} tipo="secundario" />
+        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} tipo="verde" />
+        {/*label="Cancelar" type="button" onClick={handleCancelar} tipo="vermelho" */}
+        <BotaoPadrao label="Finalizar" type="button" tipo="vermelho" onClick={finalizarPedido} />
 
       {onVoltar && (
-        <BotaoPadrao label="Voltar" onClick={onVoltar} tipo="secundario" />
+        <BotaoPadrao label="Voltar" type="button" onClick={onVoltar} tipo="vermelho" />
       )}
-    </form>
+      </form>
+    </div>
   );
 }

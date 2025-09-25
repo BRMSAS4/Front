@@ -106,9 +106,9 @@ export default function CadastroUsuario() {
         maxWidth: 600,
         margin: '20px auto',
         padding: 16,
-        background: '#e4f3f5',
+        //background: '#e4f3f5',
+        border: '2px solid black', // Define a cor da borda
         borderColor: 'black',
-        border: 'black',
         borderRadius: 8,
       }}
     >
@@ -144,8 +144,17 @@ export default function CadastroUsuario() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
-        <BotaoPadrao label="Cancelar" onClick={() => router.back()} tipo="secundario" />
-        <BotaoPadrao label="Salvar" type="submit" onClick={undefined} />
+        <BotaoPadrao
+          label="Cancelar"
+          onClick={() => setForm({ nameuser: '' })}
+          tipo="vermelho"
+        />
+        <BotaoPadrao
+          label="Salvar"
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
       </div>
     </form>
   );

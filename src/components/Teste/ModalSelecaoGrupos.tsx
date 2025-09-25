@@ -68,7 +68,7 @@ export default function ModalSelecaoGrupos({ grupos, selecionados: selecionadosP
   return (
     <>
       {/* Janela modal */}
-      <div style={{ ...styles.modal, position: 'relative', width: '100%', maxWidth: 600, marginTop: 8 }}>
+      <div style={{ ...styles.modal, position: 'relative', width: '100%', maxWidth: 600, marginTop: 8,border: '2px solid #a1bbd8' }}>
         {/* Conteúdo como antes */}
         <div style={{ display: 'flex', gap: '1rem' }}>
           <div style={{ flex: 1 }}>
@@ -84,7 +84,7 @@ export default function ModalSelecaoGrupos({ grupos, selecionados: selecionadosP
               id="lista-disponiveis"
               multiple
               size={10}
-              style={styles.select}
+              style={{ ...styles.select, border: '2px solid black' }}
               onDoubleClick={e => {
                 const target = e.target as HTMLOptionElement;
                 if (target && target.value) {
@@ -105,35 +105,50 @@ export default function ModalSelecaoGrupos({ grupos, selecionados: selecionadosP
             <button onClick={moverParaDisponiveis} style={styles.button}>&lt;&lt;</button>
           </div>
 
-          <div style={{ flex: 1 }}>
-            <label><strong>Selecionados</strong></label>
-              <select
-                id="lista-selecionados"
-                multiple
-                size={10}
-                style={styles.select}
-                onClick={e => {
-                  const target = e.target as HTMLOptionElement;
-                  if (target && target.value) {
-                    removerSelecionado(Number(target.value));
-                  }
-                }}
-              >
-                {selecionados
-                  .map(id => grupos.find(g => g.id === id))
-                  .filter(Boolean)
-                  .map(g => (
-                    <option key={g!.id} value={g!.id}>
-                      {g!.codigo} - {g!.descricao}
-                    </option>
-                  ))}
-              </select>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <label style={{ alignSelf: 'flex-start' }}><strong>Selecionados</strong></label>
+            <input
+              type="text"
+              placeholder="Filtrar selecionados..."
+              onChange={e => {
+                const filtroSelecionados = e.target.value.toLowerCase();
+                const select = document.getElementById('lista-selecionados') as HTMLSelectElement;
+                if (select) {
+                  Array.from(select.options).forEach(option => {
+                    const texto = option.textContent || '';
+                    option.style.display = texto.toLowerCase().includes(filtroSelecionados) ? '' : 'none';
+                  });
+                }
+              }}
+              style={{ ...styles.input, border: '', marginBottom: '8px' }}
+            />
+            <select
+              id="lista-selecionados"
+              multiple
+              size={10}
+              style={{ ...styles.select, border: '2px solid black' }}
+              onClick={e => {
+                const target = e.target as HTMLOptionElement;
+                if (target && target.value) {
+                  removerSelecionado(Number(target.value));
+                }
+              }}
+            >
+              {selecionados
+                .map(id => grupos.find(g => g.id === id))
+                .filter(Boolean)
+                .map(g => (
+                  <option key={g!.id} value={g!.id}>
+                    {g!.codigo} - {g!.descricao}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
 
         <div style={{ marginTop: 20, textAlign: 'right' }}>
-          <button onClick={onClose} style={{ marginRight: 8 }}>Cancelar</button>
-          <button onClick={() => onSave(selecionados)}>Salvar</button>
+          {/*<button onClick={onClose} style={{ marginRight: 8 }}>Cancelar</button>
+          <button onClick={() => onSave(selecionados)}>Salvar</button>*/}
         </div>
       </div>
     </>

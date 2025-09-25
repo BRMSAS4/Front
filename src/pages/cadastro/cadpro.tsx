@@ -112,8 +112,26 @@ export default function CadastroProduto(): JSX.Element {
   };
 
   const fields = [
-    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2 },
-    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4 },
+    {
+      name: 'empresa',
+      label: 'Empresa',
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+      maxLength: 2,
+      onSearch: () => setShowModalEmpresa(true)
+    },
+    {
+      name: 'filial',
+      label: 'Filial',
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      autoComplete: 'off',
+      maxLength: 4,
+      onSearch: () => setShowModalFilial(true)
+    },
     { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
     { name: 'descricao', label: 'Descrição', value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
     { name: 'unidade_medida', label: 'Unidade de Medida', value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
@@ -160,8 +178,6 @@ export default function CadastroProduto(): JSX.Element {
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
         <BotaoPadrao
           label="Cancelar"
-          tipo="secundario"
-          type="button"
           onClick={() => setForm({
             codigo: '',
             empresa: '',
@@ -175,10 +191,14 @@ export default function CadastroProduto(): JSX.Element {
             comprimento: '',
             ativo: true,
           })}
+          tipo="vermelho"
         />
         <BotaoPadrao
           label="Salvar"
-          type="submit" onClick={undefined}        />
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
       </div>
     </FormCad>
   );

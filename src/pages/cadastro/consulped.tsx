@@ -3,7 +3,6 @@ import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { format } from 'date-fns';
-import { Button } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
 
 import { useUserContext } from '@/contexts/UserContext';
@@ -56,60 +55,24 @@ export default function RelRec() {
   const nomesColunas: { [key: string]: string } = {
     codigo: 'Código',
     nota_fiscal: 'Nota Fiscal',
+    tipo: 'Tipo',
     status: 'Status',
   };
-      
-    const finalizarPedido = async () => {
-      if (!form.empresa || !form.filial || !notaFiscal) {
-        alert('Preencha Empresa, Filial e Nota Fiscal para finalizar.');
-        return;
-      }
 
-      try {
-        const token = localStorage.getItem('accessToken');
+  // Atualiza os valores de empresa e filial ao carregar a página
+  useEffect(() => {
+    setForm({
+      empresa: empresaSelecionada || '',
+      filial: filialSelecionada || '',
+    });
+  }, [empresaSelecionada, filialSelecionada]);
 
-        // Busca o pedido 
-        const responseBusca = await fetch(`http://159.65.242.223:8003/api/v1/recebimento/?empresa=${form.empresa}&filial=${form.filial}&nota_fiscal=${notaFiscal}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const json = await responseBusca.json();
-
-        if (!Array.isArray(json.results) || json.results.length === 0) {
-          alert('❌ Pedido não encontrado com os filtros informados.');
-          return;
-        }
-
-        //PATCH
-        const responsePatch = await fetch(
-          `http://159.65.242.223:8003/api/v1/recebimento/${notaFiscal}/?empresa=${form.empresa}&filial=${form.filial}`,
-          {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ status: 'FINALIZADO' }),
-          }
-        );
-
-        const data = await responsePatch.json();
-        console.log(data)
-        if (responsePatch.ok) {
-          alert('✅ Pedido finalizado com sucesso!');
-          console.log('Resposta da finalização:', data);
-          handleConsulta(false); // atualiza a tabela
-        } else {
-          alert(`❌ Erro ao finalizar pedido: ${data.message || 'Verifique os dados.'}`);
-          console.error('Erro na finalização:', data);
-        }
-      } catch (error) {
-        console.error('Erro inesperado:', error);
-        alert('❌ Erro inesperado ao finalizar o pedido.');
-      }
-    };
+  // Dispara a consulta automaticamente quando empresa e filial estão preenchidos
+  useEffect(() => {
+    if (form.empresa && form.filial) {
+      handleConsulta(false); // Faz a consulta sem exibir alert
+    }
+  }, [form.empresa, form.filial]);
 
   useEffect(() => {
     const validarToken = async () => {
@@ -163,7 +126,6 @@ export default function RelRec() {
 
       if (!Array.isArray(json.results)) {
         if (mostrarAlert) alert('A resposta da API não contém um array válido em "results".');
-        console.error('Resposta inesperada:', json);
         return;
       }
 
@@ -171,15 +133,12 @@ export default function RelRec() {
         item.itens.map((_: any) => ({
           codigo: item.codigo,
           nota_fiscal: item.nota_fiscal,
+          tipo: item.tipo,
           status: item.status,
         }))
       );
 
-      const dadosFiltrados = dadosFormatados.filter((dado) => {
-        return notaFiscal.trim() === '' || dado.nota_fiscal.includes(notaFiscal.trim());
-      });
-
-      setDados(dadosFiltrados);
+      setDados(dadosFormatados);
 
       if (mostrarAlert) alert('Consulta feita com sucesso!');
     } catch (error) {
@@ -188,62 +147,44 @@ export default function RelRec() {
     }
   };
 
-  const formatarData = (data: string): string => {
-    const parsedDate = new Date(data);
-    if (isNaN(parsedDate.getTime())) return data;
-    return format(parsedDate, 'dd/MM/yyyy HH:mm');
-  };
-
-  const exportarParaExcel = () => {
-    if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
-      return;
-    }
-
-    const dadosRenomeados = dados.map((item) => {
-      const novoItem: { [key: string]: string } = {};
-      (Object.keys(item) as (keyof Dado)[]).forEach((chave) => {
-        const novoNome = nomesColunas[chave] || chave;
-        novoItem[novoNome] = item[chave];
-      });
-      return novoItem;
-    });
-
-    const planilha = XLSX.utils.json_to_sheet(dadosRenomeados);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, planilha, 'Relatório');
-    XLSX.writeFile(workbook, `relatorio_${form.empresa}_${form.filial}.xlsx`);
-  };
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    handleConsulta();
-  };
-
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleConsulta();
+      }}
       style={{
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
         padding: '2rem',
-        gap: '1rem',
-        color: '#1a1a1a',
+        gap: '1.5rem',
+        backgroundColor: '#f8f9fa',
+        borderRadius: '8px',
+        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
       }}
     >
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>
-        Finalização Pedido Recebimento
+      <h1 style={{ fontSize: '1.8rem', fontWeight: 'bold', color: '#343a40' }}>
+       Consulta de Pedido de Recebimento
       </h1>
 
-      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          alignItems: 'flex-end', // Alinha os botões com os campos
+        }}
+      >
         <InputForm
           label="Empresa"
           name="empresa"
           value={form.empresa}
           onChange={handleChange}
           maxLength={2}
-          onSearch={() => setShowModalEmpresa(true)} flex={undefined}        />
+          onSearch={() => setShowModalEmpresa(true)}
+          flex={undefined}
+        />
         {showModalEmpresa && (
           <SelectModal
             title="Selecionar Empresa"
@@ -266,7 +207,9 @@ export default function RelRec() {
           onSearch={() => {
             if (!form.empresa) return alert('Selecione primeiro uma empresa!');
             setShowModalFilial(true);
-          } } flex={undefined}        />
+          }}
+          flex={undefined}
+        />
         {showModalFilial && (
           <SelectModal
             title="Selecionar Filial"
@@ -284,24 +227,43 @@ export default function RelRec() {
           label="Nota Fiscal"
           name="notaFiscal"
           value={notaFiscal}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setNotaFiscal(e.target.value)} flex={undefined} maxLength={undefined} onSearch={undefined}        />
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setNotaFiscal(e.target.value)}
+          flex={undefined}
+          maxLength={undefined}
+          onSearch={undefined}
+        />
 
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', transform: 'scale(0.70)' }}>
-          <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
-          <Button type="button" className="btn btn-danger" onClick={finalizarPedido}>
-            Finalizar Pedido
-          </Button>
+        {/* Botões na mesma linha */}
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.5rem',
+          }}
+        >
+          <BotaoPadrao label="Consultar" type="submit" onClick={undefined} tipo="verde" />
+          <BotaoPadrao
+            label="Cancelar"
+            onClick={() => setForm({ empresa: '', filial: '' })}
+            tipo="vermelho"
+          />
+          
+          {/*<BotaoPadrao
+            label="Finalizar Pedido"
+            onClick={finalizarPedido}
+            tipo="azul"
+          />*/}
         </div>
       </div>
 
-      {/* Tabela */}
       <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
         <table
           style={{
             width: '100%',
             borderCollapse: 'collapse',
             backgroundColor: '#fff',
-            color: '#1a1a1a',
+            color: '#343a40',
+            borderRadius: '8px',
+            overflow: 'hidden',
           }}
         >
           <thead>
@@ -310,9 +272,11 @@ export default function RelRec() {
                 <th
                   key={index}
                   style={{
-                    border: '1px solid #ccc',
-                    padding: '0.5rem',
-                    backgroundColor: '#00ffff',
+                    border: '1px solid #dee2e6',
+                    padding: '0.75rem',
+                    backgroundColor: '#e9ecef',
+                    fontWeight: 'bold',
+                    textAlign: 'left',
                   }}
                 >
                   {nomesColunas[coluna]}
@@ -328,8 +292,8 @@ export default function RelRec() {
                     <td
                       key={idx}
                       style={{
-                        border: '1px solid #ccc',
-                        padding: '0.5rem',
+                        border: '1px solid #dee2e6',
+                        padding: '0.75rem',
                         textAlign: 'left',
                       }}
                     >
@@ -340,18 +304,17 @@ export default function RelRec() {
               ))
             ) : (
               <tr>
-                {Object.keys(nomesColunas).map((_, idx) => (
-                  <td
-                    key={idx}
-                    style={{
-                      border: '1px solid #ccc',
-                      padding: '0.5rem',
-                      height: '2rem',
-                    }}
-                  >
-                    &nbsp;
-                  </td>
-                ))}
+                <td
+                  colSpan={Object.keys(nomesColunas).length}
+                  style={{
+                    border: '1px solid #dee2e6',
+                    padding: '0.75rem',
+                    textAlign: 'center',
+                    color: '#6c757d',
+                  }}
+                >
+                  Nenhum dado encontrado.
+                </td>
               </tr>
             )}
           </tbody>

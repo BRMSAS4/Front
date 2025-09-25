@@ -141,6 +141,8 @@ export default function CadZona() {
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
+      maxLength: 2,
+      onSearch: () => setShowModalEmpresa(true),
     },
     {
       name: 'filial',
@@ -149,6 +151,14 @@ export default function CadZona() {
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
+      maxLength: 4,
+      onSearch: () => {
+        if (!form.empresa) {
+          alert('Selecione primeiro uma empresa!');
+          return;
+        }
+        setShowModalFilial(true);
+      },
     },
     {
       name: 'armazem',
@@ -208,11 +218,20 @@ export default function CadZona() {
       <FormCad
         fields={fields}
         onSubmit={handleSubmit}
-        caminho="cadastro > cadastro tipo"
+        caminho="cadastro > cadastro zona"
       >
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-          <BotaoPadrao label="Cadastrar Zona" type="submit" onClick={undefined} />
-          <BotaoPadrao label="Cancelar" type="button" onClick={handleCancelar} />
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end',marginTop: '1rem'  }}>
+        <BotaoPadrao
+          label="Cancelar"
+          onClick={handleCancelar}
+          tipo="vermelho"
+        />
+        <BotaoPadrao
+          label="Salvar"
+          type="submit"
+          onClick={undefined}
+          tipo="verde"
+        />
         </div>
       </FormCad>
       {/* Modais de seleção fora do FormCad para não quebrar o layout */}
