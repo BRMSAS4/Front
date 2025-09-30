@@ -35,7 +35,7 @@ export default function LoginPage() {
         localStorage.setItem("loginTimestamp", Date.now().toString());
 
         alert("✅ Login bem-sucedido! " + (data.message || ""));
-        router.push('/cadastro/menupage');
+        router.push('/menupage/menupage');
       } else {
         alert("❌ Erro no login: " + (data.message || "Verifique os dados."));
       }
@@ -88,7 +88,7 @@ export default function LoginPage() {
             justifyContent: "center",
             backgroundColor: "#ffffff",
             borderRadius: "1rem",
-            boxShadow:  "0 0 12px rgb(255, 255, 255)",
+            //boxShadow:  "0 0 12px rgb(255, 255, 255)",
             overflow: "hidden",
           }}
         >
@@ -100,24 +100,44 @@ export default function LoginPage() {
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
+              background: "linear-gradient(135deg, #f8fafc 0%, #e9ecef 100%)",
+              boxShadow: "0 2px 16px #22223b11",
             }}
           >
-            <h2 style={{ fontSize: "1.8rem", marginBottom: "1rem", fontWeight: "bold" }}>
+            <h2 style={{
+              fontSize: "2.1rem",
+              marginBottom: "1.2rem",
+              fontWeight: 700,
+              color: "#22223b",
+              letterSpacing: 1,
+        
+            }}>
               Login
             </h2>
 
-            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <form
+              onSubmit={handleLogin}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "1.2rem",
+                width: "100%",
+              }}
+            >
               <input
                 type="email"
                 placeholder="Usuário"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={{
-                  padding: "0.5rem",
+                  padding: "0.7rem",
                   borderRadius: "0.5rem",
-                  border: "1px solid black", 
-                  backgroundColor: "#1px solid #ccc",
-                  color: "black",
+                  border: "1px solid #22223b",
+                  backgroundColor: "#f8fafc",
+                  color: "#22223b",
+                  fontSize: "1.05rem",
+                  outline: "none",
+                  transition: "border 0.2s",
                 }}
                 required
               />
@@ -127,42 +147,56 @@ export default function LoginPage() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 style={{
-                  padding: "0.5rem",
+                  padding: "0.7rem",
                   borderRadius: "0.5rem",
-                  border: "1px solid black",
-                  backgroundColor: "#1px solid #ccc",
-                  color: "black",
+                  border: "1px solid #22223b",
+                  backgroundColor: "#f8fafc",
+                  color: "#22223b",
+                  fontSize: "1.05rem",
+                  outline: "none",
+                  transition: "border 0.2s",
                 }}
                 required
               />
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
                 <input
                   type="checkbox"
                   checked={lembrar}
                   onChange={() => setLembrar(!lembrar)}
+                  style={{
+                    accentColor: "#22223b",
+                    width: 18,
+                    height: 18,
+                  }}
                 />
-                <label style={{ fontSize: "0.9rem" }}>Lembrar-me</label>
+                <label style={{ fontSize: "1rem", color: "#22223b" }}>Lembrar-me</label>
               </div>
               <button
                 type="submit"
                 style={{
-                  backgroundColor: "#218847",
-                  color: "white",
-                  padding: "0.6rem",
+                  background: "linear-gradient(135deg, #000 0%, #1f1f3b 100%)",
+                  color: "#fff",
+                  padding: "0.7rem",
                   borderRadius: "0.5rem",
-                  fontWeight: "bold",
+                  fontWeight: 700,
                   border: "none",
                   cursor: "pointer",
+                  fontSize: "1.08rem",
+                  boxShadow: "0 2px 8px #22223b22",
+                  transition: "background 0.2s",
                 }}
               >
-                🚀 Entrar
+                Entrar
               </button>
               <a
                 href="/"
                 style={{
-                  fontSize: "0.85rem",
+                  fontSize: "0.95rem",
                   textDecoration: "underline",
-                  color: "#3b82f6",
+                  color: "#218847",
+                  fontWeight: 500,
+                  marginTop: "0.2rem",
+                  letterSpacing: 0.5,
                 }}
               >
                 Resetar Senha
@@ -174,7 +208,7 @@ export default function LoginPage() {
           <div
             style={{
               width: "50%",
-              backgroundColor: "#f3f4f6",
+              background: "linear-gradient(135deg, #000 0%, #1f1f3b 100%)", // gradient preto
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -182,9 +216,7 @@ export default function LoginPage() {
             }}
           >
             <img
-              //src="/fundo.jpg"
-              alt="Imagem"
-              style={{ maxWidth: "50%", maxHeight: "90%", objectFit: "contain" }}
+              src="/logobranco.png"
             />
           </div>
         </div>
@@ -194,9 +226,11 @@ export default function LoginPage() {
           style={{
             position: "absolute",
             bottom: "1rem",
-            fontSize: "0.85rem",
+            fontSize: "1rem",
             fontWeight: "bold",
-            color: "white"
+            color: "#22223b",
+            letterSpacing: 1,
+            textShadow: "0 2px 8px #22223b22"
           }}
         >
           BRMS
@@ -209,14 +243,15 @@ export default function LoginPage() {
             position: "fixed",
             bottom: "20px",
             right: "20px",
-            backgroundColor: "#f5f5f5",
-            color: "#000000",
-            padding: "0.6rem 1.2rem",
+            background: "#22223b",
+            color: "#fff",
+            padding: "0.7rem 1.4rem",
             borderRadius: "9999px",
             border: "none",
             fontWeight: "bold",
             cursor: "pointer",
-            boxShadow: "#f5f5f5",
+            fontSize: "1.05rem",
+            boxShadow: "0 2px 8px #22223b22",
           }}
         >
           {/*isEscuro ? "🌞 Claro" : "🌙 Escuro"*/}

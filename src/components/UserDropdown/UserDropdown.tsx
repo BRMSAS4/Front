@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useUserContext } from '@/contexts/UserContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import SelectModal from '@/components/GetApi/ModalGet';
@@ -23,6 +23,7 @@ export default function UserDropdown() {
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
   const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [username, setUsername] = useState('');
   const { tema } = useTheme();
   const dropdownClassName = styles.dropdown;
@@ -52,7 +53,22 @@ export default function UserDropdown() {
     setLimiteFilial(valor.length >= FILIAL_MAX);
   };
 
-  const toggleDropdown = () => setOpen(!open);
+  const toggleDropdown = () => setOpen(prev => !prev);
+
+  // Fecha o dropdown ao clicar fora do componente
+  useEffect(() => {
+    if (!open) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (wrapperRef.current && !wrapperRef.current.contains(target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [open]);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -115,7 +131,7 @@ export default function UserDropdown() {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>
 
-      <div className={styles.container}>
+      <div ref={wrapperRef} className={styles.container}>
         {/* Empresa */}
         <div className={styles.infoBox}>
           <span className={styles.label}>Empresa:</span>
@@ -178,8 +194,27 @@ export default function UserDropdown() {
         </div>
 
         {/* Botão de usuário */}
-        <button className={buttonClassName} onClick={toggleDropdown}>
-          <img src="/user.png" alt="Avatar" className={styles.avatar} />
+        <button
+          className={buttonClassName}
+          onClick={toggleDropdown}
+        >
+          {/* Aqui fica a foto/avatar do usuário */}
+          <img
+            src="/user.png"
+            alt="Avatar"
+            className={styles.avatar}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: '50%',
+              objectFit: 'cover',
+              background: '#eee'
+            }}
+            onError={e => {
+              // Se não encontrar a imagem, mostra um fallback
+              (e.currentTarget as HTMLImageElement).src = "/user.png";
+            }}
+          />
           <span className={styles.name}>
             {username ? username.split('@')[0] : 'Usuário'}
           </span>
@@ -188,13 +223,27 @@ export default function UserDropdown() {
 
         {/* Dropdown */}
         {open && (
-          <div className={dropdownClassName}>
-            <a href="Relatorios/RelUsers" className={styles.item}>Visualizar Perfil</a>
-            <a href="consulta" className={styles.item}>Acessos</a>
-            <a href="/" className={styles.item}>Log Out</a>
+          <div
+            className={dropdownClassName}
+            style={{
+              background: '#fff', // Garante fundo branco
+              color: '#222',      // Garante texto escuro
+              boxShadow: '0 2px 12px #0001',
+              borderRadius: 8,
+              minWidth: 180,
+              zIndex: 99,
+              position: 'absolute',
+              right: 0,
+              top: '100%',
+            }}
+          >
+            <a href="Relatorios/RelUsers" className={styles.item} style={{ color: '#222', background: 'none' }}>Visualizar Perfil</a>
+            <a href="consulta" className={styles.item} style={{ color: '#222', background: 'none' }}>Acessos</a>
+            <a href="/" className={styles.item} style={{ color: '#222', background: 'none' }}>Log Out</a>
           </div>
         )}
       </div>
     </>
   );
 }
+            

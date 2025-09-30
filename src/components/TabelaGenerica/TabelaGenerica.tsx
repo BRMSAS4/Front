@@ -19,9 +19,11 @@ export interface TabelaGenericaProps {
   onEditar: (item: any) => void;
   onDeletar: (item: any) => void;
   camposNaoEditaveis?: string[];
-  desativarEdicao?: boolean; // Nova propriedade para desativar edição
-  desativarExclusao?: boolean; // Nova propriedade para desativar exclusão
+  desativarEdicao?: boolean;
+  desativarExclusao?: boolean;
   camposExtrasEdicao?: CampoExtraEdicao[];
+  renderCampo?: (coluna: Coluna, valor: any, item?: any) => JSX.Element | string;
+  legendaTipos?: { tipo: string; cor: string; texto: string; tituloModal: string }[]; // Adicionado
 }
 
 const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
@@ -33,6 +35,8 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
   desativarEdicao = false,
   desativarExclusao = false,
   camposExtrasEdicao = [],
+  renderCampo,
+  legendaTipos = [],
 }) => {
   const [itemEditando, setItemEditando] = useState<any | null>(null);
   const [formEdit, setFormEdit] = useState<any>({});
@@ -68,7 +72,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
                 style={{
                   border: "1px solid #ccc",
                   padding: "8px",
-                  backgroundColor: "#e3f2fd", // azul clara
+                  backgroundColor: "#e3f2fd",
                 }}
               >
                 {col.titulo}
@@ -93,7 +97,9 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
                   key={col.chave}
                   style={{ border: "1px solid #ccc", padding: "8px" }}
                 >
-                  {item[col.chave]}
+                  {renderCampo
+                    ? renderCampo(col, item[col.chave], item)
+                    : item[col.chave]}
                 </td>
               ))}
               <td
@@ -157,9 +163,37 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
               borderRadius: 8,
               minWidth: 240,
               maxWidth: "90vw",
+              border: itemEditando.tipo
+                ? `2px solid ${
+                    legendaTipos.find(l => l.tipo === itemEditando.tipo)?.cor || "#ccc"
+                  }`
+                : "1px solid #ccc",
             }}
           >
-            <h2 style={{ marginBottom: 16 }}>Editar Registro</h2>
+            <h2 style={{ marginBottom: 16 }}>
+              Editar Registro
+              {itemEditando.tipo && (
+                <span
+                  style={{
+                    marginLeft: 12,
+                    background:
+                      legendaTipos.find(l => l.tipo === itemEditando.tipo)?.cor || "#ccc",
+                    color: "#fff",
+                    fontWeight: 600,
+                    borderRadius: 4,
+                    padding: "2px 12px",
+                    textAlign: "center",
+                    letterSpacing: 1,
+                    minWidth: 90,
+                    display: "inline-block",
+                    border: `1px solid ${legendaTipos.find(l => l.tipo === itemEditando.tipo)?.cor || "#ccc"}`,
+                  }}
+                >
+                  {legendaTipos.find(l => l.tipo === itemEditando.tipo)?.tituloModal ||
+                    itemEditando.tipo}
+                </span>
+              )}
+            </h2>
             <div
               style={{
                 display: "flex",

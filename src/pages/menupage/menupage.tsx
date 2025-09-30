@@ -1,0 +1,263 @@
+'use client';
+//import 'bootstrap/dist/css/bootstrap.min.css';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTheme } from '@/contexts/ThemeContext';
+import { refreshTokenIfNeeded } from '@/services/auth';
+
+import Head from 'next/head';
+import styles from '@/styles/UserDropdown.module.css';
+import UserDropdown from '@/components/UserDropdown/UserDropdown';
+
+import CadastroUsuario from '../usuarios/CadastroUsuario';
+import CadastroArmazem from '../estoque/cadarm';
+import CadastroTransportadora from '../cadastros/cadtra';
+import RelUz from '../estoque/RelUz';
+import RelEnd from '../estoque/RelEnd';
+import RelRec  from '../recebimento/RelRec';
+import RelUser from '../relgerais/RelUsers';
+import RelCli from  '../relgerais/RelCli';
+import RelTra from '../relgerais/RelTra';
+import RelPro from '../relgerais/RelPro';
+import RelFor from '../relgerais/RelFor';
+import RelConf from '../missoes/RelConf';
+import RelOs from '../os/RelOs';
+import RelOsItens from '../os/RelOsItens';
+import RelMissoes from '../missoes/RelMissoes';
+//import RelUser from '../usuarios/RelUsers';
+import ConsultaProduto from '../relgerais/RelPro';
+import CadastroEmpresa from '../cadastros/cademp';
+import CadastroFilial from '../cadastros/cadfil';
+import CadastroProduto from '../cadastros/cadpro';
+import CadastroFornecedor from '../cadastros/cadfor';
+import CadastroBloqueioProduto from '../estoque/cadblo';
+import CadastroTipo from '../estoque/cadtip';
+import CadastroEndereco from '../estoque/cadend';
+import CadastroPerfil from '../usuarios/cadperfil';
+import CadastroPerfis from '../usuarios/cadperfis';
+import CadAmarracao from '../usuarios/cadgpuse';
+import CadTeste from '../recebimento/consulped';
+import CadastroUz from '../estoque/caduz';
+import CadastroPedido from '../recebimento/cadpedi';
+//import CadastroVariacao from '../cadastro/cadvar';
+import CadastroCliente from '../cadastros/cadcli';
+import CadPerfil from '../usuarios/cadgpperf';
+import CadZona from '../estoque/cadzona';
+import CadTpZona from '../estoque/cadtpzona';
+import CadPicking from '../estoque/cadpicking';
+import CadImpressaoEtiquetas from '../conferencia/cadimp';
+import CadastroEtiqueta from '../conferencia/cadetiq';
+import HelperImpConsulta from '../conferencia/helperimp';
+import LibPed from '../recebimento/libped';
+import LibMissoes from '../missoes/LibMissoes';
+//import TesteLogin from '../cadastro/testelogin';
+import ImpressaoEtiquetas from '../conferencia/impressao';
+import UsuarioXEtiqueta from '../usuarios/usuarioxetiqueta';
+import BotaoOffcanvas from '@/components/Button/BotaoOffcanvas';
+import  SidebarMenu  from '@/components/SidebarMenu/SidebarMenu';
+
+type Pagina =
+  | ''
+  | 'reluz'
+  | 'relend'
+  | 'relrec'
+  | 'consulta'
+  | 'caduser'
+  | 'cademp'
+  | 'cadfil'
+  | 'cadarm'
+  | 'cadtra'
+  | 'cadfor'
+  | 'cadpro'
+  | 'cadblo'
+  | 'cadtip'
+  | 'cadend'
+  | 'cadperfil'
+  | 'cadperfis'
+  | 'cadgpuse'
+  | 'consulped'
+  | 'cadpedi'
+  | 'caduz'
+  | 'cadvar'
+  | 'cadcli'
+  | 'cadperf'
+  | 'cadzona'
+  | 'cadtpzona'
+  | 'cadpicking'
+  | 'cadimp'
+  | 'relusuarios'
+  | 'relcli'
+  | 'reltra'
+  | 'relpro'
+  | 'relfor'
+  | 'relconf'
+  | 'relmissoes'
+  | 'relos'
+  | 'relositens'
+  | 'cadped'
+  | 'libmissoes'
+  | 'testelogin'
+  | 'impressao'
+  | 'cadetiq'
+  | 'cadgpperf'
+  | 'libped'
+  | 'helperimp'
+  | 'usuarioxetiqueta';
+
+export default function PainelPrincipal() {
+  const [paginaAtual, setPaginaAtual] = useState<Pagina>('');
+  const { tema } = useTheme();
+  const router = useRouter();
+
+  useEffect(() => {
+    const validarToken = async () => {
+      const token = await refreshTokenIfNeeded();
+      if (!token) {
+        alert("Sessão expirada ou não autenticada. Faça login novamente.");
+        router.push('/');
+      }
+    };
+    validarToken();
+  }, [router]);
+
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      refreshTokenIfNeeded();
+    }, 25 * 60 * 1000);
+    return () => clearInterval(intervalo);
+  }, []);
+
+  const handleClick = (opcao: string) => {
+    if (opcao === 'Sair') {
+      localStorage.clear();
+      router.push('/');
+    } else if (opcao.startsWith('/')) {
+      const nomePagina = extrairPagina(opcao);
+      setPaginaAtual(nomePagina as Pagina);
+    } else {
+      setPaginaAtual(opcao as Pagina);
+    }
+  };
+
+  function extrairPagina(href: string): string {
+    const partes = href.split('/');
+    return partes[partes.length - 1] || href;
+  }
+
+  const renderConteudo = () => {
+    switch (paginaAtual) {
+      case 'reluz': return <RelUz />;
+      case 'relend': return <RelEnd />;
+      case 'relrec': return <RelRec />;
+      case 'consulta': return <ConsultaProduto />;
+      case 'caduser': return <CadastroUsuario />;
+      case 'cademp': return <CadastroEmpresa />;
+      case 'cadfil': return <CadastroFilial />;
+      case 'cadarm': return <CadastroArmazem />;
+      case 'cadtra': return <CadastroTransportadora />;
+      case 'cadfor': return <CadastroFornecedor />;
+      case 'cadpro': return <CadastroProduto />;
+      case 'cadblo': return <CadastroBloqueioProduto />;
+      case 'cadtip': return <CadastroTipo />;
+      case 'cadend': return <CadastroEndereco />;
+      case 'cadperfil': return <CadastroPerfil />;
+      case 'cadperfis': return <CadastroPerfis />;
+      case 'cadgpuse': return <CadAmarracao />;
+      case 'consulped': return <CadTeste />;
+      case 'cadpedi': return <CadastroPedido />;
+      case 'caduz': return <CadastroUz />;
+      //case 'cadvar': return <CadastroVariacao />;
+      case 'cadcli': return <CadastroCliente />;
+      case 'cadperf': return <CadPerfil />;
+      case 'cadzona': return <CadZona />;
+      case 'cadtpzona': return <CadTpZona />;
+      case 'cadpicking': return <CadPicking />;
+      case 'cadimp': return <CadImpressaoEtiquetas />;
+      case 'relusuarios': return <RelUser />;
+      case 'relcli': return <RelCli />;
+      case 'reltra': return <RelTra />;
+      case 'relpro': return <RelPro />;
+      case 'relfor': return <RelFor />;
+      case 'relconf': return <RelConf />;
+      case 'relmissoes': return <RelMissoes />;
+      case 'relos': return <RelOs />;
+      case 'relositens': return <RelOsItens />;
+      case 'cadped': return <CadastroPedido />;
+      case 'relrec': return <RelRec />;
+      case 'libped': return <LibPed />;
+      //case 'cadped': return <LibPed />;
+      case 'libmissoes': return <LibMissoes />;
+      //case 'testelogin': return <TesteLogin />;
+      case 'impressao': return <ImpressaoEtiquetas />;
+      case 'cadetiq': return <CadastroEtiqueta />;
+      case 'cadgpperf': return <CadPerfil />;
+      case 'helperimp': return <HelperImpConsulta />;
+      case 'usuarioxetiqueta': return <UsuarioXEtiqueta />;
+      default: return <p>Selecione uma opção no menu.</p>;
+    }
+  };
+  
+  return (
+    <>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      </Head>
+
+      <div style={{
+        height: '100vh',
+        display: 'flex',
+        color: '#rgba(15, 15, 15, 1)'
+      }}>
+        {/* Sidebar */}
+        <div style={{
+          width: '100px',
+          padding: '0',
+          height: '100vh',
+          boxShadow: '2px 0 8px rgba(0,0,0,0.05)',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between'
+        }}>
+          <div>
+            <SidebarMenu onSelectPage={handleClick} />
+          </div>
+        </div>
+
+        {/* Área principal */}
+        <div style={{
+          flexGrow: 1,
+          display: 'flex',
+          flexDirection: 'column',
+        }}>
+          {/* Cabeçalho */}
+          <div style={{
+            height: '71px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 1.5rem',
+            backgroundColor: '#ffffff',
+            borderBottom: '2px solid #2e2e2e',
+            flexShrink: 0,
+          }}>
+            <div>
+              <span className={styles.hideOnMobile} style={{ fontWeight: 'bold', fontSize: '1.5rem' }}>
+                BR Motorsport
+              </span>
+            </div>
+            <UserDropdown />
+          </div>
+
+          {/* Conteúdo */}
+          <div style={{
+            flexGrow: 1,
+            padding: '2rem',
+            backgroundColor: '#ffffff',
+          }}>
+            {renderConteudo()}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
@@ -14,9 +18,29 @@
     "jsx": "preserve",
     "incremental": true,
     "paths": {
-      "@/*": ["./src/*"]
-    }
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", "src/pages/app/login/pageteste.tsx", "src/pages/app/login/components/cadlogin.tsx", "src/pages/cadlogin.tsx", "src/contexts/auth.ts", "src/pages/menupage.js", "src/components/InputLimitado/InputLimitado.jsx"],
-  "exclude": ["node_modules"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "next-env.d.ts",
+    "src/components/InputLimitado/InputLimitado.jsx",
+    "src/contexts/auth.ts",
+    "src/pages/app/login/components/cadlogin.tsx",
+    "src/pages/app/login/pageteste.tsx",
+    "src/pages/cadlogin.tsx",
+    "src/pages/menupage.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }
