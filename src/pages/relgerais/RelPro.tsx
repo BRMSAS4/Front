@@ -7,16 +7,18 @@ import { format } from 'date-fns'
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
+import { addNotification } from '@/components/Notificacao/notification';
 
 import SelectModal from '@/components/GetApi/ModalGet';
 import * as XLSX from 'xlsx';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';  
 import TabelaGenerica, { Coluna, CampoExtraEdicao } from '@/components/TabelaGenerica/TabelaGenerica';
-import ConsultaProduto from '../consulta';
+
 
 interface Dado {  
-  [key: string]: string | number | boolean | null;
+  [key: string]: string | number | boolean | null | undefined; // Ajustado para aceitar undefined
+  uz?: string; // Campo opcional 'uz' do tipo string
 }
 
 interface Empresa {
@@ -33,6 +35,24 @@ interface Filial {
 
 
 export default function RelPro() {
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const registrosPorPagina = 20;
+ 
+  const { tema } = useTheme();
+  const router = useRouter();
+  const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
+
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
+
+  const [dados, setDados] = useState<Dado[]>([]);
+
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
+
+
+
   const colunasTabela: Coluna[] = [
     { chave: 'codigo', titulo: 'Código Produto' },
     { chave: 'descricao', titulo: 'Descrição' },
@@ -46,22 +66,6 @@ export default function RelPro() {
     { chave: 'data_insert', titulo: 'Data Inclusão' },
     { chave: 'data_update', titulo: 'Data Edição' },
   ];
-  const { tema } = useTheme();
-  const router = useRouter();
-  const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
-
-  const { empresaSelecionada, filialSelecionada } = useUserContext();
-
-  const [empresa, setEmpresa] = useState<string>(empresaSelecionada);
-  const [filial, setFilial] = useState<string>(filialSelecionada);
-  const [dados, setDados] = useState<Dado[]>([]);
-
-  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
-  const [showModalFilial, setShowModalFilial] = useState(false);
-
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const [totalPaginas, setTotalPaginas] = useState(1);
-  const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
     empresa: empresaSelecionada,
@@ -87,14 +91,11 @@ export default function RelPro() {
     data_update: 'Data Edição',
   };
 
-  const registrosPorPagina = 10; // Defina o número de registros por página
-
-
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('danger', 'Sessão expirada', 'Faça login novamente.');
         router.push('/');
       }
     };
@@ -133,65 +134,8 @@ export default function RelPro() {
       }));
     };
 
-  const handleConsulta = async (pagina: number = 1) => {
-    setLoading(true);
-    try {
-      const { empresa, filial, codigo } = form;
-      //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
 
-      const endpoint = `/produto/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
-      const resultado = await apiClient.get(endpoint);
-
-      if (!resultado.success) {
-        alert(`❌ Erro na consulta: ${resultado.error}`);
-        console.error('Detalhe do erro:', resultado.detail);
-        return;
-      }
-
-      let json: Dado[] = resultado.data.results;
-
-      if (!Array.isArray(json)) {
-        alert('A resposta da API não é um array.');
-        console.error('Resposta inesperada da API:', json);
-        return;
-      }
-
-      // Trata os campos de data
-      json = json.map(item => ({
-        ...item,
-        data_insert: formatarData(String(item.data_insert)),
-        data_update: formatarData(String(item.data_update)),
-      }));
-
-      // Aplica filtro por produto
-      if (filtroProduto.trim()) {
-        json = json.filter(item =>
-          String(item.codigo ?? '').toLowerCase().includes(filtroProduto.toLowerCase()) ||
-          String(item.descricao ?? '').toLowerCase().includes(filtroProduto.toLowerCase())
-        );
-      }
-
-      setDados(json);
-      setPaginaAtual(pagina);
-      setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
-      // Seleciona automaticamente o primeiro item para edição, se houver
-      if (json.length > 0) {
-        setItemEditando(json[0]);
-        await buscarCodigoBarras(form.empresa, form.filial, String(json[0].codigo));
-      } else {
-        setItemEditando(null);
-        setCodigoBarras('');
-      }
-      //console.log('🔎 Resultado da API:', json);
-      //alert('Consulta feita com sucesso!');
-    } catch (error) {
-      console.error('Erro ao buscar dados:', error);
-      alert('Erro ao buscar dados. Verifique o console para mais detalhes.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Certifique-se de que a função formatarData está definida antes de ser usada
   const formatarData = (data: string): string => {
     if (!data) return '';
     const d = new Date(data);
@@ -202,9 +146,128 @@ export default function RelPro() {
     return `${dia}/${mes}/${ano}`;
   };
 
+    const handleConsulta = async (pagina: number = 1) => {
+      try {
+        const { empresa, filial } = form;
+        const offset = (pagina - 1) * registrosPorPagina;
+
+        if (filtroProduto.trim()) {
+          const endpoint = `/produto/${filtroProduto}/?empresa=${empresa}&filial=${filial}`;
+          const resultado = await apiClient.get(endpoint);
+
+          if (!resultado.data) {
+            addNotification('warning', 'Produto não encontrado', '❌ Produto não encontrado.');
+            return;
+          }
+
+          const json: Dado[] = Array.isArray(resultado.data) ? resultado.data : [resultado.data];
+
+          setDados(json.map(item => ({
+            ...item,
+            metodo: 'produto', // Adicionado campo 'metodo' com valor 'produto'
+            ativo: item.ativo ? 'Sim' : 'Não',
+            data_insert: item.data_insert ? formatarData(String(item.data_insert)) : '',
+            data_update: item.data_update ? formatarData(String(item.data_update)) : '',
+          })));
+          setPaginaAtual(1);
+          setTotalPaginas(1);
+        } else {
+          const endpoint = `/produto/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${offset}`;
+          const resultado = await apiClient.get(endpoint);
+
+          if (!resultado.data?.results) {
+            addNotification('warning', 'Nenhum produto encontrado', '❌ Nenhum produto encontrado.');
+            return;
+          }
+
+          const json: Dado[] = resultado.data.results;
+
+          setDados(json.map(item => ({
+            ...item,
+            metodo: 'produto', // Adicionado campo 'metodo' com valor 'produto'
+            ativo: item.ativo ? 'Sim' : 'Não',
+            data_insert: item.data_insert ? formatarData(String(item.data_insert)) : '',
+            data_update: item.data_update ? formatarData(String(item.data_update)) : '',
+          })));
+          setPaginaAtual(pagina);
+          setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
+        }
+      } catch (error) {
+        console.error('Erro ao buscar dados:', error);
+        addNotification('danger', 'Erro ao buscar dados', 'Verifique o console para mais detalhes.');
+      }
+    };
+
+    const handleAlterar = async (itemEditado: Dado) => {
+  const dadosPatch: any = {};
+  const registroOriginal = dados.find(d => d.codigo === itemEditado.codigo);
+
+  Object.keys(itemEditado).forEach((key) => {
+    if (!registroOriginal) return;
+    if (itemEditado[key] !== registroOriginal[key]) {
+      dadosPatch[key] = itemEditado[key];
+    }
+  });
+
+  try {
+    const endpoint = `/produto/${itemEditado.codigo}/?empresa=${form.empresa}&filial=${form.filial}`;
+    const result = await apiClient.patch(endpoint, dadosPatch);
+    if (result.success) {
+      addNotification('success', 'Sucesso', 'Alteração enviada com sucesso!');
+      const updatedItem = await apiClient.get(endpoint);
+      if (updatedItem.success) {
+        const itemTratado = {
+          ...updatedItem.data,
+          data_insert: formatarData(String(updatedItem.data.data_insert)),
+          data_update: formatarData(String(updatedItem.data.data_update)),
+        };
+        setDados(prev => prev.map(d => d.codigo === itemEditado.codigo ? itemTratado : d));
+      }
+    } else {
+      addNotification('danger', 'Erro', 'Erro ao enviar alteração: ' + (result?.error || 'Erro desconhecido'));
+    }
+  } catch (err) {
+    console.error('Erro inesperado ao enviar alteração:', err);
+    addNotification('danger', 'Erro inesperado', 'Erro inesperado ao enviar alteração.');
+  }
+};
+
+    const handleDeletar = async (item: Dado) => {
+    try {
+        const endpoint = `/produto/${item.codigo}/?empresa=${form.empresa}&filial=${form.filial}`;
+        const result = await apiClient.delete(endpoint);
+        if (result.success) {
+            addNotification('success', 'Sucesso', 'Produto excluído com sucesso!');
+            setDados(prev => prev.filter(d => d.codigo !== item.codigo));
+
+            // Realiza uma nova consulta após a exclusão
+            const consultaEndpoint = `/produto/?empresa=${form.empresa}&filial=${form.filial}`;
+            const consultaResult = await apiClient.get(consultaEndpoint);
+
+            if (!consultaResult.success && consultaResult.error?.status === 404) {
+                const errorMessage = consultaResult.error?.data?.error?.[0]?.message || 'Produto não encontrado';
+                addNotification('danger', 'Erro', errorMessage);
+                setDados([]); // Limpa os dados exibidos
+            } else if (consultaResult.success) {
+                const json: Dado[] = consultaResult.data.results;
+                setDados(json.map(item => ({
+                    ...item,
+                    data_insert: formatarData(String(item.data_insert)),
+                    data_update: formatarData(String(item.data_update)),
+                })));
+            }
+        } else {
+            addNotification('danger', 'Erro', 'Erro ao excluir o produto.');
+        }
+    } catch (err) {
+        console.error('Erro inesperado ao excluir:', err);
+        addNotification('danger', 'Erro inesperado', 'Erro inesperado ao excluir.');
+    }
+  };
+
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
+      addNotification('warning', 'Atenção', 'Nenhum dado disponível para exportar.');
       return;
     }
 
@@ -212,7 +275,7 @@ export default function RelPro() {
       const novoItem: { [key: string]: string | number | boolean | null } = {};
       for (const chave in item) {
         const novoNome = nomesColunas[chave] || chave;
-        novoItem[novoNome] = item[chave];
+        novoItem[novoNome] = item[chave] ?? null; // Substitui undefined por null
       }
       return novoItem;
     });
@@ -223,47 +286,32 @@ export default function RelPro() {
     XLSX.writeFile(workbook, `relatorio_${empresa}_${filial}.xlsx`);
   };
 
-  //console.log('itemEditando:', itemEditando);
-  //console.log('codigo:', itemEditando?.codigo);
-
- // console.log(
-    //'Dados para exportação:',
-    //form.empresa,
-    //form.filial,
-    //form.codigo,
-   // itemEditando ? String(itemEditando.codigo) : ''
-  //);
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    handleConsulta();
-    console.log('itemEditando no submit:', itemEditando);
-    if (itemEditando && itemEditando.codigo !== undefined && itemEditando.codigo !== null) {
-      buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
-    } else {
-      console.warn('itemEditando está nulo ou sem campo codigo:', itemEditando);
-    }
-  };
-
-  const colunas = dados.length > 0 ? Object.keys(dados[0]) : [];
-  //console.log(dados)
-
   const handlePaginaAnterior = () => {
     if (paginaAtual > 1) {
+      setIsNavigating(true);
       handleConsulta(paginaAtual - 1);
     }
   };
-
   const handleProximaPagina = () => {
     if (paginaAtual < totalPaginas) {
+      setIsNavigating(true);
       handleConsulta(paginaAtual + 1);
     }
   };
-  
+
+  const handlePaginaEspecifica = (pagina: number) => {
+    if (pagina >= 1 && pagina <= totalPaginas) {
+      setIsNavigating(true);
+      handleConsulta(pagina);
+    }
+  };
+
+
   const buscarCodigoBarras = async (empresa: string, filial: string, codigo: string) => {
     try {
       const endpoint = `/variacao/?empresa=${empresa}&filial=${filial}&produto=${codigo}`;
       const resultado = await apiClient.get(endpoint);
+
       console.log('Endpoint Código de Barras:', endpoint);
       console.log('Resultado Código de Barras:', resultado);
 
@@ -281,6 +329,22 @@ export default function RelPro() {
       return 'Erro ao buscar';
     }
   };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!isNavigating) {
+      handleConsulta();
+      console.log('itemEditando no submit:', itemEditando);
+      if (itemEditando && itemEditando.codigo !== undefined && itemEditando.codigo !== null) {
+        buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
+      } else {
+        console.warn('itemEditando está nulo ou sem campo codigo:', itemEditando);
+      }
+    }
+  };
+
+  const colunas = dados.length > 0 ? Object.keys(dados[0]) : [];
+  //console.log(dados)
 
   const camposExtrasEdicao: CampoExtraEdicao[] = [
     {
@@ -308,6 +372,11 @@ export default function RelPro() {
     // Você pode adicionar outros campos extras aqui
   ];
 
+  // Define a função handleFiltroProdutoChange corretamente
+  const handleFiltroProdutoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setFiltroProduto(e.target.value);
+  };
+
   return (
     <div
       style={{
@@ -317,197 +386,162 @@ export default function RelPro() {
         padding: '2rem'
       }}
     >
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            color: '#1a1a1a',
-            alignItems: 'flex-start',
-          }}
-        >
-          <h1 style={{
-            fontSize: '2rem',
-            fontWeight: 'bold',
-            color: '#030303',
-            marginBottom: '2rem',
-            letterSpacing: 1,
-            textShadow: '0 2px 8px #1976d222'
-          }}>
-            Relatório Produto
-          </h1>
+      <div style={{ }}> {/* Expandido para 95% da largura */}
+        <div>
+          <form
+            onSubmit={handleSubmit}
+            style={{
+              //flex: 1,
+              //display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
+              color: '#1a1a1a',
+              //alignItems: 'stretch',
+            }}
+          >
+            <h1 style={{
+              fontSize: '2rem',
+              fontWeight: 'bold',
+              color: '#030303',
+              //marginBottom: '2rem',
+              letterSpacing: 1,
+              //textShadow: '0 2px 8px #1976d222',
+              //textAlign: 'center'
+            }}>
+              Relatório Produto
+            </h1>
 
-          <div style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.5rem',
-            background: '#fff',
-            borderRadius: '12px',
-            boxShadow: '0 2px 12px #0001',
-            padding: '1rem',
-            alignItems: 'flex-start',
-            width: '100%'
-          }}>
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <InputForm
-                label="Empresa"
-                name="empresa"
-                value={form.empresa}
-                onChange={handleChange}
-                maxLength={2}
-                onSearch={() => setShowModalEmpresa(true)}
-                flex={undefined}
-              />
-              {showModalEmpresa && (
-                <SelectModal
-                  title="Selecionar Empresa"
-                  url="http://159.65.242.223:8003/api/v1/empresa/"
-                  displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
-                  onSelect={(empresa: Empresa) => {
-                    setForm({ ...form, empresa: empresa.codigo, filial: '' });
-                    setShowModalEmpresa(false);
-                  }}
-                  onClose={() => setShowModalEmpresa(false)}
-                />
-              )}
-              <InputForm
-                label="Filial"
-                name="filial"
-                value={form.filial}
-                onChange={handleChange}
-                maxLength={4}
-                onSearch={() => {
-                  if (!form.empresa) return alert('Selecione primeiro uma empresa!');
-                  setShowModalFilial(true);
-                }}
-                flex={undefined}
-              />
-              {showModalFilial && (
-                <SelectModal
-                  title="Selecionar Filial"
-                  url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
-                  displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
-                  onSelect={(filial: Filial) => {
-                    setForm({ ...form, filial: filial.codigo });
-                    setShowModalFilial(false);
-                  }}
-                  onClose={() => setShowModalFilial(false)}
-                />
-              )}
-              {/* Filtro por produto */}
-              <InputForm
+            <div style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '1rem',
+              background: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 2px 12px #0001',
+              padding: '1rem',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+            }}>
+              <div style={{  }}> {/* Expandido para 30% */}
+                <InputForm
+                  label={<><strong>Empresa</strong> <span style={{ color: 'red' }}>*</span></>}
+                  name="empresa"
+                  value={form.empresa}
+                  onChange={handleChange}
+                  maxLength={2}
+                  onSearch={() => setShowModalEmpresa(true)}
+                  flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}                />
+                {showModalEmpresa && (
+                  <SelectModal
+                    title="Selecionar Empresa"
+                    url="http://209.97.151.222:8003/api/v1/empresa/"
+                    displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+                    onSelect={(empresa: Empresa) => {
+                      setForm({ ...form, empresa: empresa.codigo, filial: '' });
+                      setShowModalEmpresa(false);
+                    }}
+                    onClose={() => setShowModalEmpresa(false)}
+                  />
+                )}
+              </div>
+              <div style={{ }}> {/* Expandido para 30% */}
+                <InputForm
+                  label={<><strong>Filial</strong> <span style={{ color: 'red' }}>*</span></>}
+                  name="filial"
+                  value={form.filial}
+                  onChange={handleChange}
+                  maxLength={4}
+                  onSearch={() => {
+                    const empresa = form.empresa; // Obtém o valor de empresa do formulário
+                    const filial = form.filial; // Obtém o valor de filial do formulário
+
+                    if (!form.empresa) {
+                      addNotification('warning', 'Selecione primeiro uma empresa!', ''); // Adicionado terceiro argumento vazio
+                    }
+                    setShowModalFilial(true);
+                  } }
+                  flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}                />
+                {showModalFilial && (
+                  <SelectModal
+                    title="Selecionar Filial"
+                    url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
+                    displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+                    onSelect={(filial: Filial) => {
+                      setForm({ ...form, filial: filial.codigo });
+                      setShowModalFilial(false);
+                    }}
+                    onClose={() => setShowModalFilial(false)}
+                  />
+                )}
+              </div>
+               <InputForm
                 label="Produto"
                 name="filtroProduto"
                 value={filtroProduto}
-                onChange={e => setFiltroProduto(e.target.value)}
+                onChange={handleFiltroProdutoChange}
                 maxLength={32}
                 flex={undefined}
-                onSearch={undefined}
-                style={{
-                  padding: '0.4rem 0.7rem',
-                  borderRadius: '6px',
-                  border: '1px solid #b0bec5',
-                  fontSize: '1rem',
-                  width: 140
-                }}
-              />
+                onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}                />
+              <div style={{ flex: '1 1 30%', display: 'flex', gap: '0.5rem' }}> {/* Expandido para 30% */}
+                <BotaoPadrao type="submit" label="Consultar" onClick={undefined} tipo='verde' />
+                <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
+              </div>
             </div>
-            <div style={{
-              display: 'flex',
-              gap: '0.5rem',
-            }}>
-              <BotaoPadrao type="submit" label="Consultar" onClick={undefined} tipo='verde'/>
-              <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
-            </div>
-          </div>
 
-          <div style={{
-            marginTop: '1rem',
-            overflowX: 'auto',
-            background: '#fff',
-            borderRadius: '12px',
-            boxShadow: '0 2px 12px #0001',
-            padding: '1rem',
-            width: '100%',
-            maxWidth: '100vw',
-            minWidth: 0
-          }}>
-            <div style={{ width: '100%', overflowX: 'auto' }}>
-              <TabelaGenerica
-                colunas={colunasTabela}
-                dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
-                onEditar={async (item: any) => {
-                  setItemEditando(item);
-                  await buscarCodigoBarras(form.empresa, form.filial, String(item.codigo));
-                }}
-                onDeletar={(item: any) => {
-                  console.log('Deletar item:', item);
-                  const confirmar = confirm(`Tem certeza que deseja excluir o item: ${JSON.stringify(item)}?`);
-                  if (confirmar) {
-                    alert('Item excluído com sucesso!');
-                  }
-                }}
-                camposNaoEditaveis={['empresa', 'filial', 'codigo']}
-                linhaStyle={{ fontSize: '0.90rem', padding: '0.2rem 0.5rem', height: '26px' }}
-                camposExtrasEdicao={itemEditando ? [
-                  {
-                    chave: 'codigo_barra',
-                    titulo: 'Código de Barras',
-                    render: (valor, onChange) => (
-                      <input
-                        value={codigoBarras}
-                        disabled
-                        style={{
-                          width: "100%",
-                          padding: 4,
-                          fontSize: '0.95rem',
-                          border: "1px solid #070707",
-                          borderRadius: 4,
-                          background: "#ffffff"
-                        }}
-                        onFocus={async () => {
-                          if (itemEditando) {
-                            await buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
-                          }
-                        }}
-                      />
-                    )
-                  }
-                ] : []}
-              />
+            <div style={{
+              marginTop: '1rem',
+              overflowX: 'auto',
+              background: '#fff',
+              borderRadius: '12px',
+              boxShadow: '0 2px 12px #0001',
+              padding: '1rem',
+              width: '100%',
+              maxWidth: '100%',
+              minWidth: 0
+            }}>
+              <div style={{ width: '100%', overflowX: 'auto' }}>
+                <TabelaGenerica
+                  colunas={colunasTabela}
+                  dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
+                  desativarEdicao={true}
+                  desativarExclusao={true}
+                  apiEndpoint={''}  
+                  habilitarImpressao={true}
+                  onEditar={async (item: any) => {
+                    setItemEditando(item);
+                    await buscarCodigoBarras(form.empresa, form.filial, String(item.codigo));
+                    await handleAlterar(item); // Adiciona a funcionalidade de alteração
+                  }}
+                  onDeletar={async (item: any) => {
+                    console.log('Deletar item:', item);
+                    await handleDeletar(item); // Adiciona a funcionalidade de exclusão
+                  }}
+                  camposNaoEditaveis={['empresa', 'filial', 'codigo', 'unidade_medida', 'data_insert', 'data_update']}
+                  camposExtrasEdicao={itemEditando ? camposExtrasEdicao : []}
+                  
+                />
+              </div>
+              {/* Atualizar a navegação de páginas para exibir até 5 páginas com botão "..." */}
+              <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+                <ul className="pagination">
+                  <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+                    <button className="page-link" onClick={handlePaginaAnterior}>Anterior</button>
+                  </li>
+
+                  {Array.from({ length: totalPaginas }, (_, index) => (
+                    <li key={index + 1} className={`page-item ${paginaAtual === index + 1 ? 'active' : ''}`}>
+                      <button className="page-link" onClick={() => handlePaginaEspecifica(index + 1)}>{index + 1}</button>
+                    </li>
+                  ))}
+
+                  <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
+                    <button className="page-link" onClick={handleProximaPagina}>Próxima</button>
+                  </li>
+                </ul>
+              </nav>
             </div>
-            <nav aria-label="Page navigation example" style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end' }}>
-              <ul className="pagination">
-                <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
-                  <button
-                    className="page-link"
-                    onClick={handlePaginaAnterior}
-                    disabled={paginaAtual === 1}
-                  >
-                    Previous
-                  </button>
-                </li>
-                <li className="page-item">
-                  <span className="page-link">
-                    Página {paginaAtual} de {totalPaginas}
-                  </span>
-                </li>
-                <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
-                  <button
-                    className="page-link"
-                    onClick={handleProximaPagina}
-                    disabled={paginaAtual === totalPaginas}
-                  >
-                    Next
-                  </button>
-                </li>
-              </ul>
-            </nav>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

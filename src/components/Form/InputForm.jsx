@@ -8,11 +8,14 @@ export default function InputForm({
   label,
   name,
   value,
+  placeholder,
   onChange,
   type = 'text',
   flex,
   maxLength,
-  onSearch
+  style,
+  estiloColunas,
+  onSearch,
 }) {
   return (
     <div style={{ flex: flex || 'unset' }}>
@@ -20,8 +23,8 @@ export default function InputForm({
         htmlFor={name}
         style={{
           display: 'block',
-          marginBottom: '0.25rem',
-          fontSize: '0.875rem'
+          marginBottom: '0.2rem', // Reduzido o espaçamento inferior do label
+          fontSize: '0.75rem' // Reduzido o tamanho da fonte do label
         }}
       >
         {label}
@@ -36,10 +39,11 @@ export default function InputForm({
           maxLength={maxLength}
           style={{
             width: '100%',
-            padding: '0.5rem',
-            borderRadius: '0.5rem',
+            padding: '0.6rem', // Restaurado o padding interno original
+            borderRadius: '0.5rem', // Restaurado o border-radius original
             backgroundColor: '#fff',
             border: '1px solid #3f3f46',
+            fontSize: '1rem', // Restaurado o tamanho da fonte original
             color: 'black'
           }}
         />
@@ -48,11 +52,11 @@ export default function InputForm({
             type="button"
             onClick={onSearch}
             style={{
-              marginLeft: '8px',
+              marginLeft: '6px', // Reduzido o espaçamento entre o botão e o campo
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              fontSize: '18px'
+              fontSize: '16px' // Reduzido o tamanho da fonte do botão
             }}
           >
             🔍

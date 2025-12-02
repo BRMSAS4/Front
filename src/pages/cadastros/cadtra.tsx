@@ -112,6 +112,19 @@ export default function CadastroTransportadora(): JSX.Element {
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
 
+    // Validação obrigatória para todos os campos
+    if (
+      !form.empresa ||
+      !form.filial ||
+      !form.cnpj ||
+      !form.razao_social ||
+      !form.nome_fantasia ||
+      !form.codigo
+    ) {
+      alert('Todos os campos obrigatórios devem ser preenchidos!');
+      return;
+    }
+
     const dadosParaEnvio = {
       ...form,
       cnpj: form.cnpj.replace(/\D/g, ''), // remove máscara do CNPJ
@@ -132,7 +145,7 @@ export default function CadastroTransportadora(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -141,7 +154,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -150,7 +163,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'cnpj',
-      label: 'CNPJ',
+      label: <span>CNPJ<span style={{ color: 'red' }}>*</span></span>,
       value: form.cnpj,
       onChange: handleChange,
       type: 'text',
@@ -158,7 +171,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'razao_social',
-      label: 'Razão Social',
+      label: <span>Razão Social<span style={{ color: 'red' }}>*</span></span>,
       value: form.razao_social,
       onChange: handleChange,
       type: 'text',
@@ -166,7 +179,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'nome_fantasia',
-      label: 'Nome Fantasia',
+      label: <span>Nome Fantasia<span style={{ color: 'red' }}>*</span></span>,
       value: form.nome_fantasia,
       onChange: handleChange,
       type: 'text',
@@ -174,7 +187,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'codigo',
-      label: 'Código',
+      label: <span>Código<span style={{ color: 'red' }}>*</span></span>,
       value: form.codigo,
       onChange: handleChange,
       type: 'text',
@@ -182,7 +195,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'ativo',
-      label: 'Ativo',
+      label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>,
       value: form.ativo,
       onChange: handleChange,
       type: 'checkbox',
@@ -193,13 +206,14 @@ export default function CadastroTransportadora(): JSX.Element {
     <FormCad
       fields={fields}
       onSubmit={handleSubmit}
+      titulo="Cadastro de Transportadora"
       caminho="cadastro > transportadora"
     >
       {/* Modais de seleção */}
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -211,7 +225,7 @@ export default function CadastroTransportadora(): JSX.Element {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm({ ...form, filial: filial.codigo });

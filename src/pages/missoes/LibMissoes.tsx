@@ -46,7 +46,7 @@ function UsuarioSelect({ empresa, filial, onSelectUsuario }: any) {
     setLoading(true);
     try {
       const res = await axios.get(
-        `http://159.65.242.223:8003/api/v1/accounts/users/?empresa=${empresa}&filial=${filial}`
+        `http://209.97.151.222:8003/api/v1/perfil/?empresa=${empresa}&filial=${filial}`
       );
       setUsuarios(res.data);
       setMostrando(true);
@@ -255,30 +255,30 @@ export default function LibPed() {
         <div className="col-xl-12">
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             <InputForm
-                          label="Empresa"
-                          name="empresa"
-                          value={form.empresa}
-                          onChange={(e: any) => setForm((prev) => ({ ...prev, empresa: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined}            />
+              label="Empresa"
+              name="empresa"
+              value={form.empresa}
+              onChange={(e: any) => setForm((prev) => ({ ...prev, empresa: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
             <InputForm
-                          label="Filial"
-                          name="filial"
-                          value={form.filial}
-                          onChange={(e: any) => setForm((prev) => ({ ...prev, filial: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined}            />
+              label="Filial"
+              name="filial"
+              value={form.filial}
+              onChange={(e: any) => setForm((prev) => ({ ...prev, filial: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
             <InputForm
-                          label="Tipo Missão"
-                          name="pedido"
-                          value={form.pedido}
-                          onChange={(e: any) => setForm((prev) => ({ ...prev, pedido: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined}            />
+              label="Tipo Missão"
+              name="pedido"
+              value={form.pedido}
+              onChange={(e: any) => setForm((prev) => ({ ...prev, pedido: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
             <InputForm
-                          label="Prioridade"
-                          name="prioridade"
-                          value={form.prioridade}
-                          onChange={(e: any) => setForm((prev) => ({ ...prev, prioridade: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined}            />
+              label="Prioridade"
+              name="prioridade"
+              value={form.prioridade}
+              onChange={(e: any) => setForm((prev) => ({ ...prev, prioridade: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
             <InputForm
-                          label="Usuário"
-                          name="usuario"
-                          value={form.usuario ?? ''}
-                          onChange={(e: any) => setForm((prev) => ({ ...prev, usuario: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined}            />
+              label="Usuário"
+              name="usuario"
+              value={form.usuario ?? ''}
+              onChange={(e: any) => setForm((prev) => ({ ...prev, usuario: e.target.value }))} flex={undefined} maxLength={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
             <Button type="submit" className="btn btn-success">
               Consultar
             </Button>

@@ -22,7 +22,7 @@ export async function refreshTokenIfNeeded(): Promise<string | null> {
   }
 
   try {
-    const response = await fetch("http://159.65.242.223:8003/api/v1/refresh/", {
+    const response = await fetch("http://209.97.151.222:8003/api/v1/refresh/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

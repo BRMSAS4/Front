@@ -104,6 +104,11 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    if (!pedido.empresa || !pedido.filial) {
+      alert('Os campos Empresa e Filial são obrigatórios!');
+      return;
+    }
+
     const resultado = await apiClient.post('/pedido_recebimento/', pedido);
 
     if (resultado.success) {
@@ -120,7 +125,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
       const token = localStorage.getItem('accessToken');
       const codigoPedido = pedido.codigo;
 
-      const response = await fetch(`http://159.65.242.223:8003/api/v1/recebimento/${codigoPedido}/`, {
+      const response = await fetch(`http://209.97.151.222:8003/api/v1/recebimento/${codigoPedido}/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -146,21 +151,22 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
   return (
     <div className={styles.container}>
       <h2 className={styles.titulo}>
-        {pedidoSelecionado ? 'Editar Pedido' : 'Cadastro de Pedido'}
+        {pedidoSelecionado ? 'Editar Pedido' : 'Pedido Recebimento'}
       </h2>
       <form onSubmit={handleSubmit} className={styles.formulario}>
         {/* Empresa */}
         <InputForm
-          label="Empresa"
+          label={<span>Empresa<span style={{ color: 'red' }}>*</span></span>}
           name="empresa"
           value={pedido.empresa}
           onChange={handleChange}
           maxLength={2}
-          onSearch={() => setShowModalEmpresa(true)} flex={undefined}        />
+          onSearch={() => setShowModalEmpresa(true)} flex={undefined}
+        />
         {showModalEmpresa && (
           <SelectModal
             title="Selecionar Empresa"
-            url="http://159.65.242.223:8003/api/v1/empresa/"
+            url="http://209.97.151.222:8003/api/v1/empresa/"
             displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
             onSelect={(empresa: Empresa) => {
               setPedido({ ...pedido, empresa: empresa.codigo, filial: '' });
@@ -172,7 +178,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
         {/* Filial */}
         <InputForm
-          label="Filial"
+          label={<span>Filial<span style={{ color: 'red' }}>*</span></span>}
           name="filial"
           value={pedido.filial}
           onChange={handleChange}
@@ -180,11 +186,12 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
           onSearch={() => {
             if (!pedido.empresa) return alert('Selecione primeiro uma empresa!');
             setShowModalFilial(true);
-          } } flex={undefined}        />
+          }} flex={undefined}
+        />
         {showModalFilial && (
           <SelectModal
             title="Selecionar Filial"
-            url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${pedido.empresa}`}
+            url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${pedido.empresa}`}
             displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
             onSelect={(filial: Filial) => {
               setPedido({ ...pedido, filial: filial.codigo });

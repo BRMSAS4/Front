@@ -110,7 +110,7 @@ export default function CadastroFornecedor() {
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -120,7 +120,7 @@ export default function CadastroFornecedor() {
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -128,15 +128,27 @@ export default function CadastroFornecedor() {
       maxLength: 4,
       onSearch: () => setShowModalFilial(true)
     },
-    { name: 'cnpj', label: 'CNPJ', value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 18 },
-    { name: 'razao_social', label: 'Razão Social', value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 20 },
-    { name: 'nome_fantasia', label: 'Nome Fantasia', value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 12 },
-    { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 10 },
-    { name: 'ativo', label: 'Ativo', value: form.ativo, onChange: handleChange, type: 'checkbox' },
+    { name: 'cnpj', label: <span>CNPJ<span style={{ color: 'red' }}>*</span></span>, value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 18 },
+    { name: 'razao_social', label: <span>Razão Social<span style={{ color: 'red' }}>*</span></span>, value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 20 },
+    { name: 'nome_fantasia', label: <span>Nome Fantasia<span style={{ color: 'red' }}>*</span></span>, value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 12 },
+    { name: 'codigo', label: <span>Código<span style={{ color: 'red' }}>*</span></span>, value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 10 },
+    { name: 'ativo', label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>, value: form.ativo, onChange: handleChange, type: 'checkbox' },
   ];
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
+    // Validação obrigatória para todos os campos
+    if (
+      !form.empresa ||
+      !form.filial ||
+      !form.cnpj ||
+      !form.razao_social ||
+      !form.nome_fantasia ||
+      !form.codigo
+    ) {
+      alert('Todos os campos obrigatórios devem ser preenchidos!');
+      return;
+    }
     const dadosParaEnvio = { ...form, cnpj: form.cnpj.replace(/\D/g, '') };
     const resultado = await apiClient.post('/fornecedor/', dadosParaEnvio);
     if (resultado.success) {
@@ -152,13 +164,14 @@ export default function CadastroFornecedor() {
     <FormCad
       fields={fields}
       onSubmit={handleSubmit}
+      titulo="Cadastro de Fornecedor"
       caminho="cadastro > fornecedor"
     >
       {/* Modais de seleção */}
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -170,7 +183,7 @@ export default function CadastroFornecedor() {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm({ ...form, filial: filial.codigo });

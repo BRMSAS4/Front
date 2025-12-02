@@ -6,15 +6,17 @@ import * as XLSX from 'xlsx';
 import { apiClient } from '@/services/api/apiClient';
 import { format } from 'date-fns';
 import SelectModal from '@/components/GetApi/ModalGet';
+import { addNotification } from '@/components/Notificacao/notification';
 
 export default function RelOs() {
   const { empresaSelecionada, filialSelecionada } = useUserContext();
-  const [codigoOS, setCodigoOS] = useState('');
+  //const [codigo, setcodigo] = useState('');
   const [dados, setDados] = useState([]);
   const [form, setForm] = useState({
     empresa: empresaSelecionada || '',
     filial: filialSelecionada || '',
     armazem: '',
+    codigo: '',
     data_inicial: '',
     data_final: '',
   });
@@ -29,41 +31,65 @@ export default function RelOs() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    // Validações para campos obrigatórios
+    if (!form.empresa) {
+      addNotification('danger', 'Atenção', 'O campo Empresa é obrigatório.');
+      return;
+    }
+    if (!form.filial) {
+      addNotification('danger', 'Atenção', 'O campo Filial é obrigatório.');
+      return;
+    }
+    if (!form.codigo) {
+      addNotification('danger', 'Atenção', 'O campo Código OS é obrigatório.');
+      return;
+    }
+    if (!form.armazem) {
+      addNotification('danger', 'Atenção', 'O campo Armazém é obrigatório.');
+      return;
+    }
+
+    console.log('Formulário enviado com:', { empresa: form.empresa, filial: form.filial, codigo: form.codigo });
+
     try {
       const resultado = await apiClient.get(
-        `/ordem-separacao/${codigoOS}/volumes/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}`//&data_inicial=${form.data_inicial}&data_final=${form.data_final}
+        `/ordem-separacao/${form.codigo}/volumes/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}`
       );
 
       if (!resultado.success) {
-        alert(`❌ Erro ao consultar API: ${resultado.error}`);
+        addNotification('danger', 'Erro ao consultar API', `❌ Erro ao consultar API: ${resultado.error}`);
         return;
       }
 
       // Processa os dados para a tabela
       const itens = resultado.data?.itens || [];
-      const dadosTabela = itens.flatMap((item: { produtos: any[]; volume: any; quantidade_total: any; data_inicial: string; data_final: string }) =>
-        item.produtos.map((produto: { produto: any; descricao: any; quantidade: any }) => ({
+      const dadosTabela = itens.flatMap((item: any) =>
+        item.produtos.map((produto: any) => ({
           volume: item.volume,
           quantidade_total: item.quantidade_total,
-          produto: produto.produto,
-          descricao: produto.descricao,
+          data_inicial: format(new Date(item.data_inicial), 'dd/MM/yyyy'),
+          data_final: format(new Date(item.data_final), 'dd/MM/yyyy'),//'dd/MM/yyyy HH:mm:ss'
+          produto_codigo: produto.produto,
+          produto_descricao: produto.descricao,
           quantidade: produto.quantidade,
-          data_inicial: format(new Date(item.data_inicial), 'dd/MM/yyyy HH:mm:ss'),
-          data_final: format(new Date(item.data_final), 'dd/MM/yyyy HH:mm:ss'),
         }))
       );
 
       setDados(dadosTabela);
     } catch (error) {
       console.error('Erro ao consultar API:', error);
-      alert('Erro ao consultar API. Veja o console para detalhes.');
+      addNotification('danger', 'Erro ao consultar API', 'Veja o console para detalhes.');
     }
   };
 
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: (
+        <>
+          <strong>Empresa</strong> <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -73,14 +99,18 @@ export default function RelOs() {
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: (
+        <>
+          <strong>Filial</strong> <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.filial,
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
       onSearch: () => {
         if (!form.empresa) {
-          alert('Selecione primeiro uma empresa!');
+          addNotification('warning', 'Atenção', 'Selecione primeiro uma empresa!');
           return;
         }
         setShowModalFilial(true);
@@ -88,16 +118,24 @@ export default function RelOs() {
       maxLength: 4,
     },
     {
-      name: 'codigoOS',
-      label: 'Código OS',
-      value: codigoOS,
-      onChange: (e: React.ChangeEvent<HTMLInputElement>) => setCodigoOS(e.target.value),
+      name: 'codigo',
+      label: (
+        <>
+          <strong>Código OS</strong> <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.codigo,
+      onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
     },
     {
       name: 'armazem',
-      label: 'Armazém',
+      label: (
+        <>
+          <strong>Armazém</strong> <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.armazem,
       onChange: handleChange,
       type: 'text',
@@ -123,17 +161,17 @@ export default function RelOs() {
 
   const colunasTabela: Coluna[] = [
     { chave: 'volume', titulo: 'Volume' },
-    { chave: 'quantidade_total', titulo: 'Qtd Total Volume' },
-    { chave: 'produto', titulo: 'Produto' },
-    { chave: 'descricao', titulo: 'Descrição' },
-    { chave: 'quantidade', titulo: 'Qtd Produto' },
+    { chave: 'quantidade_total', titulo: 'Quantidade Total' },
     { chave: 'data_inicial', titulo: 'Data Inicial' },
     { chave: 'data_final', titulo: 'Data Final' },
+    { chave: 'produto_codigo', titulo: 'Código do Produto' },
+    { chave: 'produto_descricao', titulo: 'Descrição do Produto' },
+    { chave: 'quantidade', titulo: 'Quantidade' },
   ];
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
+      addNotification('Nenhum dado disponível para exportar.', 'error');
       return;
     }
 
@@ -148,12 +186,14 @@ export default function RelOs() {
       fields={fields}
       onSubmit={handleSubmit}
       caminho="relatorio > relatório de Conferência de OS"
+      tipoUso="relatorio"
+      titulo="Relatório de Conferência de OS-Volumes"
     >
       {/* SelectModal para Empresa */}
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: { codigo: string }) => {
             setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -167,7 +207,7 @@ export default function RelOs() {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: { codigo: string }) => {
             setForm({ ...form, filial: filial.codigo });
@@ -177,12 +217,15 @@ export default function RelOs() {
         />
       )}
 
-      <div style={{ marginTop: '2rem', overflowX: 'auto' }}>
+      <div style={{ marginTop: '2rem', overflowX: 'auto', width: '100%' }}>
         <TabelaGenerica
           colunas={colunasTabela}
           dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
           onEditar={() => {}}
           onDeletar={() => {}}
+          desativarEdicao={true}
+          desativarExclusao={true}
+          apiEndpoint={''}
         />
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1rem' }}>
           <button
@@ -190,11 +233,14 @@ export default function RelOs() {
               e.preventDefault();
               handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>);
             }}
-            style={{ padding: '0.5rem 1rem', backgroundColor: '#007bff', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+            style={{ padding: '0.5rem 1rem', backgroundColor: '#007bff', color: '#fff5f5', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
           >
             Consultar
           </button>
-          <button onClick={exportarParaExcel} style={{ padding: '0.5rem 1rem', backgroundColor: '#28a745', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+          <button
+            onClick={exportarParaExcel}
+            style={{ padding: '0.5rem 1rem', backgroundColor: '#28a745', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+          >
             Exportar para Excel
           </button>
         </div>

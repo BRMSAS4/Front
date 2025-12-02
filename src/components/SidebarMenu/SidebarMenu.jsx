@@ -10,10 +10,10 @@ const setores = [
     imagem: '/cad_arm.png',
     titulo: 'Recebimento',
     menuOpcoes: [
-      { label: 'Cadastro Pedido', href: '/recebimento/cadpedi' },
-      { label: 'Consulta Pedido', href: '/recebimento/consulped' },
-      { label: 'Liberação de Pedido', href: '/recebimento/libped' },
-  { label: 'Finalização Recebimento', href: '/recebimento/relrec' },
+      //{ label: 'Cadastro Pedido', href: '/recebimento/cadpedi' },
+      { label: 'Consulta Nota Fiscal', href: '/recebimento/consulped' },
+      { label: 'Finalização Recebimento', href: '/recebimento/relrec' },
+      { label: 'Relatório Ordem Produção', href: '/recebimento/relop' },
     ],
   },
   {
@@ -21,16 +21,18 @@ const setores = [
     imagem: '/local_est.png',
     titulo: 'Estoque',
     menuOpcoes: [
+      { label: 'HeadMap Estoque', href: '/estoque/teste' },
       { label: 'Cadastro Armazém', href: '/estoque/cadarm' },
       { label: 'Cadastro Uz', href: '/estoque/caduz' },
-      { label: 'Cadastro Bloqueio Endereço', href: '/estoque/cadblo' },
+      { label: 'Bloqueio Endereço', href: '/estoque/cadblo' },
       { label: 'Cadastro Tipo Endereço', href: '/estoque/cadtip' },
       { label: 'Cadastro Endereço', href: '/estoque/cadend' },
       { label: 'Cadastro Zona', href: '/estoque/cadzona' },
       { label: 'Cadastro Tipo Zona', href: '/estoque/cadtpzona' },
       { label: 'Cadastro Picking', href: '/estoque/cadpicking' },
+      { label: 'Cadastro Palete', href: '/estoque/cadpalete' },
   { label: 'Relatório Estoque', href: '/estoque/relend' },
-  { label: 'Relatório Uz', href: '/estoque/reluz' },
+  
     ],
   },
   {
@@ -38,30 +40,18 @@ const setores = [
     imagem: '/local_est.png',
     titulo: 'Missões',
     menuOpcoes: [
-      { label: 'Liberação', href: '/missoes/libped' },
-      { label: 'Conferência', href: '/missoes/relconf' },
-      { label: 'Relatório Missões', href: '/missoes/relmissoes' },
+      //{ label: 'Liberação', href: '/missoes/libped' },
+      //{ label: 'Conferência', href: '/missoes/relconf' },
+      { label: 'Consulta e Atribuição', href: '/missoes/relmissoes' },
+      { label: 'Liberação de Pedido', href: '/recebimento/libped' },
         ],
-  },
-  {
-    id: 'offcanvasCadastros',
-    imagem: '/cad_emp.png',
-    titulo: 'Cadastros',
-    menuOpcoes: [
-      { label: 'Empresa', href: '/cadastros/cademp' },
-      { label: 'Filial', href: '/cadastros/cadfil' },
-      { label: 'Cliente', href: '/cadastros/cadcli' },
-      { label: 'Produto', href: '/cadastros/cadpro' },
-      { label: 'Fornecedor', href: '/cadastros/cadfor' },
-      { label: 'Transportadora', href: '/cadastros/cadtra' },
-    ],
   },
   {
     id: 'offcanvasConsultas',
     imagem: '/os.png',
     titulo: 'OS',
     menuOpcoes: [
-     { label: 'Relatório Conferência', href: '/os/relos' },
+     { label: 'Relatório Conferência-Volumes', href: '/os/relos' },
      { label: 'Relatório OS', href: '/os/relositens' },
     ],
   },
@@ -75,6 +65,10 @@ const setores = [
   { label: 'Relatório Transportadora', href: '/relgerais/reltra' },
   { label: 'Relatório Fornecedores', href: '/relgerais/relfor' },
   { label: 'Relatório Usuários', href: '/usuarios/relusuarios' },
+  { label: 'Relatório Zona', href: '/relgerais/relzona' },
+  { label: 'Relatório Uz', href: '/estoque/reluz' },
+  { label: 'Relatório Pallet', href: '/relgerais/relpallet' },
+  { label: 'Kardex', href: '/estoque/relkardex' },
     ],
   },
   {
@@ -83,26 +77,71 @@ const setores = [
     titulo: 'Usuários',
     menuOpcoes: [
         { label: 'Cadastro Usuários', href: '/usuarios/caduser' },
-        { label: 'Grupo-Usuários', href: '/usuarios/cadgpuse' },
         { label: 'Cadastro Perfil', href: '/usuarios/cadperfil' },
-        { label: 'Amarração Grupo x Usuário', href: '/usuarios/cadgpperf' },
-        { label: 'Amarração Perfil x Grupo', href: '/usuarios/cadperfis' },
+        //{ label: 'Cadastro Grupo', href: '/usuarios/perfilgroup' },//perfil-group/
+
+        { label: 'Amarrar Perfil > Grupo', href: '/usuarios/cadgpuse' },
+        { label: 'Amarração Grupo > Usuario', href: '/usuarios/cadgpperf' },
+        //{ label: 'Amarração Perfil x Grupo', href: '/usuarios/cadperfis' },/perfil-group/
+        
         { label: 'Relatório Usuários', href: '/usuarios/relusuarios' },
         { label: 'Amarração Etiqueta', href: '/usuarios/usuarioxetiqueta' },
     ],
   },
   {
-    id: 'offcanvasConferenia',
-    imagem: '/separacao.png',
-    titulo: 'Conferência',
+    id: 'offcanvasImpressao',
+    imagem: '/imp_2.png',
+    titulo: 'Impressao',
     menuOpcoes: [
-      { label: 'Impressão', href: '/conferencia/impressao' },
-      { label: 'Cadastro Impressão', href: '/conferencia/cadimp' },
+      //{ label: 'Impressão', href: '/conferencia/impressao' },
+      { label: 'Cadastro Impressora', href: '/conferencia/cadimp' },
       { label: 'Cadastro Etiquetas', href: '/conferencia/cadetiq' },
+      { label: 'Amarração ImpXUser', href: '/conferencia/amarraetiq' },
       { label: 'Helper Impressão', href: '/conferencia/helperimp' },
+      { label: 'Consulta Impressora', href: '/conferencia/consimp' },
+    ],
+  },
+  {
+    id: 'offcanvasExpedicao',
+    imagem: '/expedicao.png',
+    titulo: 'Expedição',
+    menuOpcoes: [
+      { label: 'Consulta Expedição', href: '/conferencia/consulexped' },
+
+    ],
+  },
+   {
+    id: 'offcanvasInventario',
+    imagem: '/contagem.png',
+    titulo: 'Inventário',
+    menuOpcoes: [
+      { label: 'Importação Inventário', href: '/inventario/impinventario' },
     ],
   },
 ];
+
+const calcularQuantidadeTotal = (menuOpcoes) => {
+  const totalPorBlocoENivel = {};
+
+  menuOpcoes.forEach((setor) => {
+    setor.menuOpcoes.forEach((item) => {
+      const bloco = setor.titulo;
+      const nivel = item.label;
+
+      if (!totalPorBlocoENivel[bloco]) {
+        totalPorBlocoENivel[bloco] = {};
+      }
+
+      if (!totalPorBlocoENivel[bloco][nivel]) {
+        totalPorBlocoENivel[bloco][nivel] = 0;
+      }
+
+      totalPorBlocoENivel[bloco][nivel] += 1; // Incrementa a quantidade
+    });
+  });
+
+  return totalPorBlocoENivel;
+};
 
 const SidebarMenu = ({ onSelectPage }) => {
   useEffect(() => {
@@ -110,6 +149,8 @@ const SidebarMenu = ({ onSelectPage }) => {
       import('bootstrap/dist/js/bootstrap.bundle.min.js');
     }
   }, []);
+
+  const totalPorBlocoENivel = calcularQuantidadeTotal(setores);
 
   return (
     <aside className={styles.sidebarMenu}>
@@ -120,8 +161,24 @@ const SidebarMenu = ({ onSelectPage }) => {
           id={setor.id}
           imagem={setor.imagem}
           titulo={setor.titulo}
-          menuOpcoes={setor.menuOpcoes.map((item) => ({
-            label: item.label,
+          menuOpcoes={setor.menuOpcoes.map((item, index) => ({
+            label: (
+              <div>
+                <span className="d-flex justify-content-between align-items-center">
+                  {item.label}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '0.8rem',
+                    color: '#555',
+                    marginTop: '4px',
+                  }}
+                >
+                 {/*Total: {Object.values(totalPorBlocoENivel[setor.titulo] || {}).reduce((a, b) => a + b, 0)}*/}
+                </span>
+              </div>
+            ),
             onClick: () => {
               if (onSelectPage) {
                 onSelectPage(item.href);

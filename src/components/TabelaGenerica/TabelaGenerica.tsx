@@ -1,10 +1,13 @@
+import { apiClient } from "@/services/api/apiClient";
 import React, { useState } from "react";
-import { FaEdit, FaTrash } from "react-icons/fa";
+import { FaEdit, FaTrash, FaPrint, FaSearch } from "react-icons/fa";
 import { JSX } from "react/jsx-runtime";
+import SelectModal from "@/components/GetApi/ModalGet";
 
 export interface Coluna {
   chave: string;
   titulo: string;
+  largura?: string;
 }
 
 export interface CampoExtraEdicao {
@@ -24,6 +27,10 @@ export interface TabelaGenericaProps {
   camposExtrasEdicao?: CampoExtraEdicao[];
   renderCampo?: (coluna: Coluna, valor: any, item?: any) => JSX.Element | string;
   legendaTipos?: { tipo: string; cor: string; texto: string; tituloModal: string }[]; // Adicionado
+  apiEndpoint: string; // URL da API recebida via props
+  habilitarImpressao?: boolean;
+  empresa?: string;
+  filial?: string;
 }
 
 const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
@@ -35,11 +42,58 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
   desativarEdicao = false,
   desativarExclusao = false,
   camposExtrasEdicao = [],
+  habilitarImpressao = false,
   renderCampo,
   legendaTipos = [],
+  apiEndpoint,
+  empresa = "",
+  filial = "",
 }) => {
+  // Estado para modal de impressão
+  const [showModalImpressao, setShowModalImpressao] = useState(false);
+  const [empresaImpressao, setEmpresaImpressao] = useState("");
+  const [filialImpressao, setFilialImpressao] = useState("");
+  const [itemImpressao, setItemImpressao] = useState<any | null>(null);
+  const [quantidadeImpressao, setQuantidadeImpressao] = useState("");
+  const [metodoImpressao, setMetodoImpressao] = useState<string>(""); // Adicionado estado para metodoImpressao
+
+  const handleAbrirImpressao = (item: any) => {
+  console.log("Item para impressão:", item);
+  setItemImpressao(item);
+  setEmpresaImpressao(item.empresa); // vem do form de consulta (props)
+  setFilialImpressao(item.filial);   // vem do form de consulta (props)
+  setMetodoImpressao(item.metodo); // vem do form de consulta (props)
+  setQuantidadeImpressao("");
+  setShowModalImpressao(true);
+  };
+
+  const handleImprimir = async () => {
+    try {
+      if (!metodoImpressao) {
+        throw new Error("O método de impressão não foi definido.");
+      }
+
+      const qtd = quantidadeImpressao ? Number(quantidadeImpressao) : 0;
+      await apiClient.post(`http://209.97.151.222:8003/api/v1/setup-printer/printing/${metodoImpressao}/`, {
+        empresa: empresaImpressao,
+        filial: filialImpressao,
+        sku: itemImpressao?.codigo, // ajuste o campo conforme o nome correto do produto
+        qtd
+      });
+
+      alert("Impressão enviada com sucesso!");
+    } catch (error) {
+      alert("Erro ao enviar impressão.");
+      console.error(error);
+    }
+    setShowModalImpressao(false);
+    setItemImpressao(null);
+    setQuantidadeImpressao("");
+  };
   const [itemEditando, setItemEditando] = useState<any | null>(null);
   const [formEdit, setFormEdit] = useState<any>({});
+  const [relatorio, setRelatorio] = useState<string | null>(null);
+  const fonte = "valor_da_fonte"; // Exemplo de valor da variável fonte
 
   const abrirModalEdicao = (item: any) => {
     setItemEditando(item);
@@ -60,10 +114,74 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
     onEditar(formEdit); // Corrigido para enviar o objeto editado
     fecharModalEdicao();
   };
+  console.log(apiEndpoint)
+  const gerarRelatorio = async () => {
+    if (!apiEndpoint) {
+      console.error("O endpoint da API não foi fornecido.");
+      setRelatorio("Erro: O endpoint da API não foi fornecido.");
+      return;
+    }
+
+    try {
+      console.log("Chamando o endpoint:", apiEndpoint); // Log para verificar o valor
+      const response = await apiClient.post(apiEndpoint, { fonte });
+      setRelatorio(JSON.stringify(response.data, null, 2)); // Formata a resposta como JSON
+    } catch (error) {
+      console.error("Erro ao gerar relatório:", error);
+      setRelatorio("Erro ao gerar relatório.");
+    }
+  };
+
+  const confirmarDelecao = (item: any) => {
+    const campos = Object.entries(item)
+      .map(([chave, valor]) => `${chave}: ${valor}`)
+      .join('\n');
+
+    const mensagem = `Tem certeza que deseja excluir o registro com os seguintes dados?\n${campos}`;
+
+    if (window.confirm(mensagem)) {
+      onDeletar(item);
+    }
+  };
+
+  const [showModalConsulta, setShowModalConsulta] = useState(false);
+	const [campoConsulta, setCampoConsulta] = useState<string | null>(null);
+	const [urlConsulta, setUrlConsulta] = useState<string>("");
+	const [displayFieldConsulta, setDisplayFieldConsulta] = useState<(item: any) => string>(() => (item: any) => "");
+
+	// Função para abrir o modal de consulta
+	const abrirConsultaCampo = (
+    campo: string,
+    url: string,
+    displayField: (item: any) => string,
+) => {
+    // Adiciona os parâmetros de empresa e filial à URL
+    const urlComParametros = `${url}?empresa=${empresa}&filial=${filial}`;
+
+    setCampoConsulta(campo);
+    setUrlConsulta(urlComParametros); // Define a URL com os parâmetros
+    setDisplayFieldConsulta(() => displayField);
+    setShowModalConsulta(true);
+};
+
+	// Função para tratar a seleção no modal
+	const handleSelecionarConsulta = (valor: any) => {
+		if (campoConsulta) {
+			setFormEdit((prev: any) => ({ ...prev, [campoConsulta]: valor }));
+
+			// Gatilho para empresa e filial
+			if (campoConsulta === "empresa") {
+				setEmpresaImpressao(valor);
+			} else if (campoConsulta === "filial") {
+				setFilialImpressao(valor);
+			}
+		}
+		setShowModalConsulta(false);
+	};
 
   return (
     <>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+  <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "auto" }}>
         <thead>
           <tr>
             {colunas.map((col) => (
@@ -71,8 +189,10 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
                 key={col.chave}
                 style={{
                   border: "1px solid #ccc",
-                  padding: "8px",
+                  padding: "4px 6px", // Reduzido o padding
                   backgroundColor: "#e3f2fd",
+                  textAlign: "left",
+                  whiteSpace: "nowrap", // Evita quebra de texto no cabeçalho
                 }}
               >
                 {col.titulo}
@@ -81,8 +201,10 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
             <th
               style={{
                 border: "1px solid #ccc",
-                padding: "8px",
+                padding: "4px 6px", // Reduzido o padding
                 backgroundColor: "#e3f2fd",
+                textAlign: "center",
+                whiteSpace: "nowrap",
               }}
             >
               Ações
@@ -91,11 +213,25 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
         </thead>
         <tbody>
           {dados.map((item, idx) => (
-            <tr key={idx}>
+            <tr
+              key={idx}
+              style={{
+                ...(item._style || {}),
+                backgroundColor: item._style?.backgroundColor || (idx % 2 === 0 ? "#f9f9f9" : "#ffffff"),
+              }}
+            >
               {colunas.map((col) => (
                 <td
                   key={col.chave}
-                  style={{ border: "1px solid #ccc", padding: "8px" }}
+                  style={{
+                    border: "1px solid #ccc",
+                    padding: "4px 6px",
+                    textAlign: "left",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                  title={item[col.chave]}
                 >
                   {renderCampo
                     ? renderCampo(col, item[col.chave], item)
@@ -105,15 +241,16 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
               <td
                 style={{
                   border: "1px solid #ccc",
-                  padding: "8px",
+                  padding: "4px 6px",
                   textAlign: "center",
+                  whiteSpace: "nowrap",
                 }}
               >
                 {!desativarEdicao && (
                   <button
                     onClick={() => abrirModalEdicao(item)}
                     style={{
-                      marginRight: "8px",
+                      marginRight: "4px",
                       background: "none",
                       border: "none",
                       cursor: "pointer",
@@ -124,14 +261,27 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
                 )}
                 {!desativarExclusao && (
                   <button
-                    onClick={() => onDeletar(item)}
+                    onClick={() => confirmarDelecao(item)}
                     style={{
+                      marginRight: "4px",
                       background: "none",
                       border: "none",
                       cursor: "pointer",
                     }}
                   >
                     <FaTrash color="#d32f2f" />
+                  </button>
+                )}
+                {habilitarImpressao && (
+                  <button
+                    onClick={() => handleAbrirImpressao(item)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <FaPrint color="#1976d2" />
                   </button>
                 )}
               </td>
@@ -153,7 +303,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
+            zIndex: 9998, // Ajustado para ficar abaixo do modal de consulta
           }}
         >
           <div
@@ -165,7 +315,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
               maxWidth: "90vw",
               border: itemEditando.tipo
                 ? `2px solid ${
-                    legendaTipos.find(l => l.tipo === itemEditando.tipo)?.cor || "#ccc"
+                    legendaTipos.find((l) => l.tipo === itemEditando.tipo)?.cor || "#ccc"
                   }`
                 : "1px solid #ccc",
             }}
@@ -203,37 +353,57 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
             >
               {/* Campos das colunas */}
               {colunas.map((col) => (
-                <div
-                  key={col.chave}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "flex-start",
-                    minWidth: 180,
-                  }}
-                >
-                  <label
-                    style={{
-                      fontWeight: 500,
-                      marginBottom: 6,
-                    }}
+                  <div
+                      key={col.chave}
+                      style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          minWidth: 180,
+                      }}
                   >
-                    {col.titulo}:
-                  </label>
-                  <input
-                    name={col.chave}
-                    value={formEdit[col.chave] ?? ""}
-                    onChange={handleChangeEdit}
-                    disabled={camposNaoEditaveis.includes(col.chave)}
-                    style={{
-                      width: "100%",
-                      padding: 6,
-                      border: "1px solid #ccc",
-                      borderRadius: 4,
-                      background: camposNaoEditaveis.includes(col.chave) ? "#f5f5f5" : "#fff",
-                    }}
-                  />
-                </div>
+                      <label
+                          style={{
+                              fontWeight: 500,
+                              marginBottom: 6,
+                          }}
+                      >
+                          {col.titulo}:
+                      </label>
+                      <div style={{ display: "flex", gap: 8 }}>
+                          <input
+                              name={col.chave}
+                              value={formEdit[col.chave] ?? ""}
+                              onChange={handleChangeEdit}
+                              disabled={camposNaoEditaveis.includes(col.chave)}
+                              style={{
+                                  width: "100%",
+                                  padding: 6,
+                                  border: "1px solid #ccc",
+                                  borderRadius: 4,
+                                  background: camposNaoEditaveis.includes(col.chave)
+                                      ? "#f5f5f5"
+                                      : "#fff",
+                              }}
+                          />
+                          {/* Adiciona o botão de consulta para campos específicos */}
+                          {(col.chave === "transportadora" || col.chave === "outroCampo") && (
+                            <button
+                              onClick={() =>
+                                abrirConsultaCampo(
+                                  col.chave,
+                                  `${apiEndpoint}/${col.chave}/`, // URL base para consulta
+                                  (item) => `${item.codigo} - ${item.nome}` // Exibe código e nome do item
+                                )
+                              }
+
+                            >
+                                🔍
+                            
+                            </button>
+                          )}
+                      </div>
+                  </div>
               ))}
               {/* Campos extras - agora fora do loop das colunas */}
               {camposExtrasEdicao.map((extra) => (
@@ -288,6 +458,19 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
                 marginTop: 24,
               }}
             >
+              {/*<button
+                onClick={gerarRelatorio}
+                style={{
+                  padding: "6px 16px",
+                  background: "#4caf50",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 4,
+                  cursor: "pointer",
+                }}
+              >
+                Gerar Relatório
+              </button>*/}
               <button
                 onClick={fecharModalEdicao}
                 style={{
@@ -301,6 +484,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
               >
                 Cancelar
               </button>
+
               <button
                 onClick={salvarEdicao}
                 style={{
@@ -318,8 +502,110 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal de impressão customizado */}
+      {showModalImpressao && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            background: "rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#fff",
+              padding: 24,
+              borderRadius: 8,
+              minWidth: 320,
+              maxWidth: "90vw",
+              border: "2px solid #1976d2",
+              boxShadow: "0 2px 12px #0002"
+            }}
+          >
+            <h2 style={{ marginBottom: 16, color: '#000' }}>Impressão de Etiqueta</h2>
+            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 16 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 180 }}>
+                <label style={{ fontWeight: 500, marginBottom: 6 }}>Quantidade:</label>
+                <input
+                  value={quantidadeImpressao}
+                  onChange={e => setQuantidadeImpressao(e.target.value)}
+                  placeholder="Digite a quantidade"
+                  style={{ padding: 6, border: '1px solid #ccc', borderRadius: 4 }}
+                />
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 15, marginTop: 24 }}>
+              <button
+                onClick={() => { setShowModalImpressao(false); setItemImpressao(null); }}
+                style={{ padding: '5px 10px', background: '#df1818', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleImprimir}
+                style={{ padding: '5px 10px', background: '#1976d2', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+              >
+                Imprimir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {relatorio && (
+        <div
+          style={{
+            marginTop: 16,
+            padding: 16,
+            background: "#f5f5f5",
+            border: "1px solid #ccc",
+            borderRadius: 4,
+            whiteSpace: "pre-wrap",
+            fontFamily: "monospace",
+          }}
+        >
+          {relatorio}
+        </div>
+      )}
+
+      {/* Modal de consulta */}
+			{showModalConsulta && (
+				<div
+					style={{
+						position: "fixed",
+						top: 0,
+						left: 0,
+						width: "100vw",
+						height: "100vh",
+						background: "rgba(0,0,0,0.5)",
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "center",
+						zIndex: 9999, // Ajustado para ficar acima do modal de edição
+					}}
+				>
+					<SelectModal
+						title="Selecionar Registro"
+						url={urlConsulta} // URL dinâmica
+						displayField={displayFieldConsulta} // Função de exibição dinâmica
+						onSelect={(item) => handleSelecionarConsulta(item.codigo)} // Retorna o valor selecionado
+						onClose={() => setShowModalConsulta(false)}
+					/>
+				</div>
+			)}
     </>
   );
 };
 
 export default TabelaGenerica;
+
+function setMetodoImpressao(metodo: any) {
+  throw new Error("Function not implemented.");
+}

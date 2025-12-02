@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useUserContext } from '@/contexts/UserContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { apiClient } from '@/services/api/apiClient';
+
+import DropdownNotification from '@/components/Notificacoes/notifications';
 import SelectModal from '@/components/GetApi/ModalGet';
 import styles from '@/styles/UserDropdown.module.css';
 import Head from 'next/head';
+
 
 interface Empresa {
   id: number;
@@ -28,6 +32,7 @@ export default function UserDropdown() {
   const { tema } = useTheme();
   const dropdownClassName = styles.dropdown;
   const buttonClassName = styles.button;
+  //const valor = localStorage.getItem("UserName");
 
   // Usa o contexto global para empresa/filial
   const {
@@ -77,46 +82,35 @@ export default function UserDropdown() {
         if (!accessToken) return;
 
         // Busca dados do usuário
-        const response = await fetch('http://159.65.242.223:8003/api/v1/accounts/me/', {
+        const response = await apiClient.post('/accounts/', {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
         });
 
         if (!response.ok) {
-          console.error('Erro ao buscar dados do usuário:', response.status);
+          console.error('Erro ao buscar dados do usuário:', response.error);
           return;
         }
 
-        const data = await response.json();
-        const nome = data.data.username;
-        if (nome && nome !== username) {
-          setUsername(nome);
-          localStorage.setItem('username', nome);
+        const responseData = await response.json();
+        const data = responseData.data; // Acessa o objeto "data" do retorno
+        const email = data.email; // Obtém o campo 'email'
+        if (email && email !== username) {
+          setUsername(email); // Atualiza o estado com o email do usuário
+          localStorage.setItem('username', email); // Armazena o email no localStorage
         }
 
-        // Se empresa/filial não estão definidos, busca a primeira da API
-        if (!empresaSelecionada) {
-          const empRes = await fetch('http://159.65.242.223:8003/api/v1/empresa/', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (empRes.ok) {
-            const empData = await empRes.json();
-            const primeiraEmpresa = empData.results?.[0]?.codigo || empData[0]?.codigo;
-            if (primeiraEmpresa) setEmpresaSelecionada(primeiraEmpresa);
-          }
-        }
-        if (!filialSelecionada && empresaSelecionada) {
-          const filRes = await fetch(`http://159.65.242.223:8003/api/v1/filial/?empresa=${empresaSelecionada}`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          if (filRes.ok) {
-            const filData = await filRes.json();
-            const primeiraFilial = filData.results?.[0]?.codigo || filData[0]?.codigo;
-            if (primeiraFilial) setFilialSelecionada(primeiraFilial);
-          }
+        // Posicionar na primeira empresa e filial retornadas
+        if (data.empresas && data.empresas.length > 0) {
+          const primeiraEmpresa = data.empresas[0];
+          handleEmpresaChange(primeiraEmpresa.codigo);
         }
 
+        if (data.filiais && data.filiais.length > 0) {
+          const primeiraFilial = data.filiais[0];
+          handleFilialChange(primeiraFilial.codigo);
+        }
       } catch (error) {
         console.error('Erro ao buscar dados do usuário:', error);
       }
@@ -125,6 +119,44 @@ export default function UserDropdown() {
     fetchUserData();
   }, [empresaSelecionada, filialSelecionada, username]);
 
+  const [empresaDescricao, setEmpresaDescricao] = useState('');
+  const [filialDescricao, setFilialDescricao] = useState('');
+
+  useEffect(() => {
+    const fetchEmpresaDescricao = async () => {
+      if (!empresaSelecionada) return;
+
+      try {
+        const response = await apiClient.get(`/empresa/${empresaSelecionada}/`);
+        if (response.success) {
+          setEmpresaDescricao(response.data.nome_fantasia);
+        } else {
+          console.error('Erro ao buscar descrição da empresa:', response.error);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar descrição da empresa:', error);
+      }
+    };
+
+    const fetchFilialDescricao = async () => {
+      if (!empresaSelecionada || !filialSelecionada) return;
+
+      try {
+        const response = await apiClient.get(`/filial/${filialSelecionada}/?empresa=${empresaSelecionada}`);
+        if (response.success) {
+          setFilialDescricao(response.data.nome_fantasia);
+        } else {
+          console.error('Erro ao buscar descrição da filial:', response.error);
+        }
+      } catch (error) {
+        console.error('Erro ao buscar descrição da filial:', error);
+      }
+    };
+
+    fetchEmpresaDescricao();
+    fetchFilialDescricao();
+  }, [empresaSelecionada, filialSelecionada]);
+
   return (
     <>
       <Head>
@@ -132,15 +164,47 @@ export default function UserDropdown() {
       </Head>
 
       <div ref={wrapperRef} className={styles.container}>
-        {/* Empresa */}
+        {/* Empresa e Filial */}
         <div className={styles.infoBox}>
+          <h1
+            style={{
+              textAlign: 'left', // Alinhado à esquerda
+              fontSize: '1.1rem', // Tamanho da fonte ajustado
+              fontWeight: 'bold',
+              fontStyle: 'italic', // Texto em itálico
+              margin: '0.5rem 0',
+              color: '#2c3e50', // Cor mais amigável
+              backgroundColor: '#ecf0f1', // Fundo suave para destaque
+              padding: '0.5rem', // Espaçamento interno
+              borderRadius: '8px', // Bordas arredondadas
+              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)', // Sombra leve
+            }}
+          >
+              Empresa: <span style={{ color: '#2980b9' }}>{empresaSelecionada || 'N/A'}</span> - {empresaDescricao || 'Descrição não encontrada'}
+          </h1>
+          <h1
+            style={{
+              textAlign: 'left', // Alinhado à esquerda
+              fontSize: '1.1rem', // Tamanho da fonte ajustado
+              fontWeight: 'bold',
+              fontStyle: 'italic', // Texto em itálico
+              margin: '0.5rem 0',
+              color: '#2c3e50', // Cor mais amigável
+              backgroundColor: '#ecf0f1', // Fundo suave para destaque
+              padding: '0.5rem', // Espaçamento interno
+              borderRadius: '8px', // Bordas arredondadas
+              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)', // Sombra leve
+            }}
+          >
+            Filial: <span style={{ color: '#27ae60' }}>{filialSelecionada || 'N/A'}</span> - {filialDescricao || 'Descrição não encontrada'}
+          </h1>
           <span className={styles.label}>Empresa:</span>
           <div className={styles.valueBox} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span>{ready ? (empresaSelecionada || '0') : '0'}</span>
             {showModalEmpresa && (
               <SelectModal
                 title="Selecionar Empresa"
-                url="http://159.65.242.223:8003/api/v1/empresa/"
+                url="http://209.97.151.222:8003/api/v1/empresa/"
                 displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(empresa: Empresa) => {
                   handleEmpresaChange(empresa.codigo);
@@ -157,17 +221,14 @@ export default function UserDropdown() {
           >
             🔍
           </button>
-        </div>
 
-        {/* Filial */}
-        <div className={styles.infoBox}>
           <span className={styles.label}>Filial:</span>
           <div className={styles.valueBox} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span>{filialSelecionada || '0'}</span>
             {showModalFilial && (
               <SelectModal
                 title="Selecionar Filial"
-                url="http://159.65.242.223:8003/api/v1/filial/"
+                url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${empresaSelecionada}`}
                 displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(filial: Filial) => {
                   handleFilialChange(filial.codigo);
@@ -186,11 +247,10 @@ export default function UserDropdown() {
           </button>
         </div>
 
-        {/* Notificação */}
-        <div className={styles.notifyBox}>
-          <a href="#">
-            <img src="/bell.svg" alt="Notificações" className={styles.avatar} />
-          </a>
+        {/* Notificações */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <i className="bi bi-bell"></i>
+          <DropdownNotification />
         </div>
 
         {/* Botão de usuário */}
@@ -200,7 +260,7 @@ export default function UserDropdown() {
         >
           {/* Aqui fica a foto/avatar do usuário */}
           <img
-            src="/user.png"
+            src=""//user.png
             alt="Avatar"
             className={styles.avatar}
             style={{
@@ -212,11 +272,11 @@ export default function UserDropdown() {
             }}
             onError={e => {
               // Se não encontrar a imagem, mostra um fallback
-              (e.currentTarget as HTMLImageElement).src = "/user.png";
+              (e.currentTarget as HTMLImageElement).src = "";//user.png
             }}
           />
           <span className={styles.name}>
-            {username ? username.split('@')[0] : 'Usuário'}
+            {/*{valor ? valor : 'Usuário'}*/}
           </span>
           <span className={styles.arrow}>▼</span>
         </button>
@@ -237,8 +297,8 @@ export default function UserDropdown() {
               top: '100%',
             }}
           >
-            <a href="Relatorios/RelUsers" className={styles.item} style={{ color: '#222', background: 'none' }}>Visualizar Perfil</a>
-            <a href="consulta" className={styles.item} style={{ color: '#222', background: 'none' }}>Acessos</a>
+            {/* <a href="relgerais/RelUsers" className={styles.item} style={{ color: '#222', background: 'none' }}>Visualizar Perfil</a> 
+            <a href="consulta" className={styles.item} style={{ color: '#222', background: 'none' }}>Acessos</a>*/}
             <a href="/" className={styles.item} style={{ color: '#222', background: 'none' }}>Log Out</a>
           </div>
         )}
@@ -246,4 +306,3 @@ export default function UserDropdown() {
     </>
   );
 }
-            

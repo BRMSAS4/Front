@@ -1,13 +1,17 @@
 'use client';
-import { useState, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/services/api/apiClient';
-import { Button, Modal } from 'react-bootstrap';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
+import { useUserContext } from '@/contexts/UserContext';
+import { addNotification } from '@/components/Notificacao/notification';
+
+import SelectModal from '@/components/GetApi/ModalGet';
 import FormCad from '@/components/Form/FormCad';
 import InputLimitado from '@/components/InputLimitado/InputLimitado';
-import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
+import InputForm from '@/components/Form/InputForm';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 interface UsuarioForm {
   empresa: string;
@@ -18,12 +22,6 @@ interface UsuarioForm {
   first_name: string;
   last_name: string;
   password: string;
-}
-
-interface Grupo {
-  id: number;
-  codigo: string;
-  descricao: string;
 }
 
 export default function CadastroUsuario() {
@@ -37,195 +35,212 @@ export default function CadastroUsuario() {
     last_name: '',
     password: '',
   });
-  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
-  const [showGrupos, setShowGrupos] = useState(false);
-  const [grupos, setGrupos] = useState<Grupo[]>([]);
-  const [selecionados, setSelecionados] = useState<number[]>([]);
-  const [usuarioSalvo, setUsuarioSalvo] = useState(false);
-  const [mensagem, setMensagem] = useState<string>('');
-  const [tipoMsg, setTipoMsg] = useState<'sucesso' | 'erro'>();
-
+  const [showModalEmpresa, setShowModalEmpresa] = useState(false);
+  const [showModalFilial, setShowModalFilial] = useState(false);
+  const { empresaSelecionada, filialSelecionada } = useUserContext();
   const router = useRouter();
 
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      empresa: empresaSelecionada,
+      filial: filialSelecionada,
+    }));
+  }, [empresaSelecionada, filialSelecionada]);
+
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, maxLength } = e.target;
+    const { name, value } = e.target;
     const novoValor = name === 'cnpj' ? formatarCNPJ(value) : value;
-    setForm(prev => ({ ...prev, [name]: novoValor }));
-    setLimiteAtingido(prev => ({ ...prev, [name]: maxLength !== -1 && value.length >= maxLength }));
-    // Limpa mensagem ao digitar senha
-    if (name === 'password') {
-      setMensagem('');
-      setTipoMsg(undefined);
-    }
+    setForm((prev) => ({ ...prev, [name]: novoValor }));
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    // Validação dos campos obrigatórios
+    if (!form.empresa) {
+      addNotification('warning', 'Atenção', 'O campo Empresa é obrigatório.');
+      return;
+    }
+    if (!form.filial) {
+      addNotification('warning', 'Atenção', 'O campo Filial é obrigatório.');
+      return;
+    }
+
     const dadosParaEnvio = { ...form, cnpj: limparCNPJ(form.cnpj) };
     const resultado = await apiClient.post('/accounts/', dadosParaEnvio);
-    console.log(dadosParaEnvio);
     if (resultado.success) {
-      setMensagem('✅ Usuário cadastrado com sucesso!');
-      setTipoMsg('sucesso');
-      setUsuarioSalvo(true);
-    } else {
-      // Verifica se erro é de senha
-      if (resultado.error && resultado.error.toLowerCase().includes('senha')) {
-        setMensagem('A senha deve ter pelo menos 8 caracteres e conter pelo menos uma letra, um número e um caractere especial.');
-        setTipoMsg('erro');
-      } else {
-        setMensagem(`❌ Erro ao cadastrar usuário: ${resultado.error}`);
-        setTipoMsg('erro');
-      }
-      console.error('Detalhe do erro:', resultado.detail);
-    }
-  };
-
-  const toggleSelecionado = (id: number) => {
-    setSelecionados(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const buscarGrupos = async () => {
-    try {
-      const token = await refreshTokenIfNeeded();
-      if (!token) {
-        alert("Sessão expirada. Faça login novamente.");
-        router.push('/');
-        return;
-      }
-      const url = `http://159.65.242.223:8003/api/v1/perfil-group/?empresa=${form.empresa}&filial=${form.filial}`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+      addNotification('success', 'Sucesso', '✅ Usuário cadastrado com sucesso!');
+      setForm({
+        empresa: empresaSelecionada,
+        filial: filialSelecionada,
+        nameuser: '',
+        email: '',
+        cnpj: '',
+        first_name: '',
+        last_name: '',
+        password: '',
       });
-      if (!response.ok) throw new Error(`Erro ao buscar grupos: ${response.status}`);
-      const data = await response.json();
-      setGrupos(Array.isArray(data.results) ? data.results : []);
-      setShowGrupos(true);
-    } catch (err: any) {
-      console.error("Erro ao buscar grupos:", err);
-      setGrupos([]);
-      alert("Não foi possível carregar os grupos.");
+    } else {
+      addNotification('danger', 'Erro ao cadastrar usuário', `❌ ${resultado.error || 'Erro desconhecido'}`);
     }
   };
 
   const fields = [
-    { name: 'nameuser', label: 'Nome de Usuário', value: form.nameuser, onChange: handleChange, type: 'text', autoComplete: 'new-username' },
-    { name: 'first_name', label: 'Primeiro Nome', value: form.first_name, onChange: handleChange, type: 'text' },
-    { name: 'last_name', label: 'Sobrenome', value: form.last_name, onChange: handleChange, type: 'text' },
-    { name: 'email', label: 'E-mail', value: form.email, onChange: handleChange, type: 'email' },
-    // Campo CNPJ usando InputLimitado
-    { name: 'cnpj', label: 'CNPJ', value: form.cnpj, onChange: handleChange, type: 'custom', render: () => (
-      <InputLimitado
-        label="CNPJ"
-        name="cnpj"
-        value={form.cnpj}
-        onChange={handleChange}
-        maxDigits={14}
-        placeholder="Digite o CNPJ"
-      />
-    ) },
-    { name: 'password', label: 'Senha', value: form.password, onChange: handleChange, type: 'password', autoComplete: 'new-password' },
-    { name: 'filial', label: 'Filial', value: form.filial, onChange: handleChange, type: 'text' },
-    { name: 'empresa', label: 'Empresa', value: form.empresa, onChange: handleChange, type: 'text' },
+    {
+      name: 'empresa',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.empresa,
+      onChange: handleChange,
+      type: 'text',
+      onSearch: () => setShowModalEmpresa(true),
+    },
+    {
+      name: 'filial',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.filial,
+      onChange: handleChange,
+      type: 'text',
+      onSearch: () => setShowModalFilial(true),
+    },
+    {
+      name: 'nameuser',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Nome de Usuário</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.nameuser,
+      onChange: handleChange,
+      type: 'text',
+    },
+    {
+      name: 'first_name',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Primeiro Nome</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.first_name,
+      onChange: handleChange,
+      type: 'text',
+    },
+    {
+      name: 'last_name',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Sobrenome</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.last_name,
+      onChange: handleChange,
+      type: 'text',
+    },
+    {
+      name: 'email',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>E-mail</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.email,
+      onChange: handleChange,
+      type: 'email',
+    },
+    {
+      name: 'cnpj',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>CNPJ</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.cnpj,
+      onChange: handleChange,
+      type: 'custom',
+      render: () => (
+        <InputLimitado
+          label="CNPJ"
+          name="cnpj"
+          value={form.cnpj}
+          onChange={handleChange}
+          maxDigits={14}
+          placeholder="Digite o CNPJ"
+        />
+      ),
+    },
+    {
+      name: 'password',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Senha</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
+      value: form.password,
+      onChange: handleChange,
+      type: 'password',
+    },
   ];
 
   return (
     <>
-  <FormCad
-    fields={fields}
-    onSubmit={handleSubmit}
-    autoComplete="off"
-    caminho="cadastro > cadastro usuario"
-    mensagem={mensagem}
-    tipoMsg={tipoMsg}
-  >
-        <button
-          type="button"
-          onClick={() => {
-            setForm({
-              empresa: '',
-              filial: '',
-              nameuser: '',
-              email: '',
-              cnpj: '',
-              first_name: '',
-              last_name: '',
-              password: '',
-            });
-            setLimiteAtingido({});
-          }}
-        >Cancelar</button>
-        <button type="submit">Salvar</button>
+      <FormCad
+        fields={fields}
+        onSubmit={handleSubmit}
+        caminho="cadastro > cadastro usuario"
+        titulo="Cadastro de Usuário"
+      >
+        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+          <BotaoPadrao
+            type="button"
+            label="Cancelar"
+            tipo='vermelho'
+            onClick={() => setForm({ empresa: '', filial: '', nameuser: '', email: '', cnpj: '', first_name: '', last_name: '', password: '' })}
+          />
+          <BotaoPadrao type="submit" label="Salvar" onClick={() => {handleSubmit}} tipo='verde' />
+        </div>
       </FormCad>
-      {usuarioSalvo && (
-        <button
-          type="button"
-          onClick={() => setShowGrupos(true)}
-          style={{
-            backgroundColor: '#3cd3ea',
-            color: '#000000',
-            padding: '0.75rem',
-            borderRadius: '0.5rem',
-            border: 'none',
-            fontWeight: 'bold',
-            cursor: 'pointer',
+
+      {showModalEmpresa && (
+        <SelectModal
+          title="Selecionar Empresa"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
+          displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(empresa: { codigo: string }) => {
+            setForm((prev) => ({ ...prev, empresa: empresa.codigo, filial: '' }));
+            setShowModalEmpresa(false);
           }}
-        >
-          Acessos
-        </button>
+          onClose={() => setShowModalEmpresa(false)}
+        />
       )}
-      <Modal show={showGrupos} onHide={() => setShowGrupos(false)} size="lg" centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Selecionar Grupos</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-            <input
-              className="form-control"
-              placeholder="Empresa"
-              name="empresa"
-              value={form.empresa}
-              onChange={handleChange}
-              maxLength={4}
-            />
-            <input
-              className="form-control"
-              placeholder="Filial"
-              name="filial"
-              value={form.filial}
-              onChange={handleChange}
-              maxLength={4}
-            />
-            <Button onClick={buscarGrupos} >Buscar Grupos</Button>
-          </div>
-          {grupos.length === 0 ? (
-            <p>Nenhum grupo encontrado.</p>
-          ) : (
-            grupos.map(grupo => (
-              <div key={grupo.id} className="form-check mb-2">
-                <input
-                  type="checkbox"
-                  className="form-check-input"
-                  id={`grupo-${grupo.id}`}
-                  checked={selecionados.includes(grupo.id)}
-                  onChange={() => toggleSelecionado(grupo.id)}
-                />
-                <label htmlFor={`grupo-${grupo.id}`} className="form-check-label">
-                  <strong>{grupo.codigo}</strong> – {grupo.descricao}
-                </label>
-              </div>
-            ))
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowGrupos(false)}>Cancelar</Button>
-          <Button variant="success" onClick={() => { console.log("Selecionados:", selecionados); setShowGrupos(false); }}>Confirmar</Button>
-        </Modal.Footer>
-      </Modal>
+
+      {showModalFilial && (
+        <SelectModal
+          title="Selecionar Filial"
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
+          displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
+          onSelect={(filial: { codigo: string }) => {
+            setForm((prev) => ({ ...prev, filial: filial.codigo }));
+            setShowModalFilial(false);
+          }}
+          onClose={() => setShowModalFilial(false)}
+        />
+      )}
     </>
   );
 }

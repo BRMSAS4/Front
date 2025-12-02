@@ -3,7 +3,7 @@ import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
-import { format } from 'date-fns'
+import { addNotification } from '@/components/Notificacao/notification';
 import { useUserContext } from '@/contexts/UserContext';
 
 import * as XLSX from 'xlsx';
@@ -51,14 +51,14 @@ export default function RelCli(): JSX.Element {
   
   const [filtroCodigo, setFiltroCodigo] = useState('');
 
-  const [registrosPorPagina] = useState(10);
+  const [registrosPorPagina] = useState(20);
   const [paginaAtual, setPaginaAtual] = useState(1);
   const [totalPaginas, setTotalPaginas] = useState(1);
 
   const nomesColunas: { [key: string]: string } = {
     tra_empresa:'Empresa',	
     tra_filial: 'Filial',
-    tra_codigo: 'Código Cliente',
+    tra_codigo: 'Código Transportadora',
     tra_razao_social: 'Razão Social',
     tra_nome_fantasia: 'Nome Fantasia',
     tra_cnpj: 'Cnpj',
@@ -71,7 +71,7 @@ export default function RelCli(): JSX.Element {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('warning', 'Atenção', 'Sessão expirada. Faça login novamente.');
         router.push('/');
       }
     };
@@ -109,13 +109,17 @@ export default function RelCli(): JSX.Element {
 
   const handleConsulta = async (pagina: number = 1) => {
     const { empresa, filial } = form;
-    //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
+
+    if (!empresa || !filial) {
+      addNotification('warning', 'Atenção', 'Os campos Empresa e Filial são obrigatórios.');
+      return;
+    }
 
     const endpoint = `/transportadora/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
     const resultado = await apiClient.get(endpoint);
 
     if (!resultado.success) {
-      alert(`❌ Erro na consulta: ${resultado.error}`);
+      addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
       return;
     }
@@ -123,7 +127,7 @@ export default function RelCli(): JSX.Element {
     const json: any[] = resultado.data.results;
 
     if (!Array.isArray(json)) {
-      alert('A resposta da API não é um array.');
+      addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
       console.error('Resposta inesperada da API:', json);
       return;
     }
@@ -151,7 +155,7 @@ export default function RelCli(): JSX.Element {
     setDados(dadosMapeados);
     setPaginaAtual(pagina);
     setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
-    console.log('🔎 Resultado da API:', dadosMapeados);
+    //console.log('🔎 Resultado da API:', dadosMapeados);
     //alert('Consulta feita com sucesso!');
   };
 
@@ -167,7 +171,7 @@ export default function RelCli(): JSX.Element {
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
+      addNotification('warning', 'Atenção', 'Nenhum dado disponível para exportar.');
       return;
     }
 
@@ -203,10 +207,60 @@ export default function RelCli(): JSX.Element {
     }
   };
 
+  const handleAlterar = async (itemEditado: Dado) => {
+    const dadosPatch: any = {};
+    const registroOriginal = dados.find(d => d.tra_codigo === itemEditado.tra_codigo);
+
+    Object.keys(itemEditado).forEach((key) => {
+        if (!registroOriginal) return;
+        if (itemEditado[key] !== registroOriginal[key]) {
+            dadosPatch[key] = itemEditado[key];
+        }
+    });
+
+    try {
+        const endpoint = `/transportadora/${itemEditado.tra_codigo}/?empresa=${form.empresa}&filial=${form.filial}`;
+        const result = await apiClient.patch(endpoint, dadosPatch);
+        if (result.success) {
+            addNotification('success', 'Sucesso', 'Alteração enviada com sucesso!');
+            const updatedItem = await apiClient.get(endpoint);
+            if (updatedItem.success) {
+                const itemTratado = {
+                    ...updatedItem.data,
+                    tra_data_insert: formatarData(String(updatedItem.data.tra_data_insert)),
+                    tra_data_update: formatarData(String(updatedItem.data.tra_data_update)),
+                };
+                setDados(prev => prev.map(d => d.tra_codigo === itemEditado.tra_codigo ? itemTratado : d));
+            }
+        } else {
+            addNotification('warning', 'Atenção', 'Erro ao enviar alteração: ' + (result?.error || 'Erro desconhecido'));
+        }
+    } catch (err) {
+        console.error('Erro inesperado ao enviar alteração:', err);
+        addNotification('error', 'Erro inesperado', 'Erro inesperado ao enviar alteração.');
+    }
+};
+
+const handleDeletar = async (item: Dado) => {
+    try {
+        const endpoint = `/transportadora/${item.tra_codigo}/?empresa=${form.empresa}&filial=${form.filial}`;
+        const result = await apiClient.delete(endpoint);
+        if (result.success) {
+            addNotification('success', 'Sucesso', 'Transportadora excluída com sucesso!');
+            setDados(prev => prev.filter(d => d.tra_codigo !== item.tra_codigo));
+        } else {
+            addNotification('warning', 'Atenção', 'Erro ao excluir a transportadora.');
+        }
+    } catch (err) {
+        console.error('Erro inesperado ao excluir:', err);
+        addNotification('error', 'Erro inesperado', 'Erro inesperado ao excluir.');
+    }
+};
+
   const colunasTabela: Coluna[] = [
     { chave: 'tra_empresa', titulo: 'Empresa' },
     { chave: 'tra_filial', titulo: 'Filial' },
-    { chave: 'tra_codigo', titulo: 'Código Cliente' },
+    { chave: 'tra_codigo', titulo: 'Código Transportadora' },
     { chave: 'tra_razao_social', titulo: 'Razão Social' },
     { chave: 'tra_nome_fantasia', titulo: 'Nome Fantasia' },
     { chave: 'tra_cnpj', titulo: 'Cnpj' },
@@ -215,6 +269,51 @@ export default function RelCli(): JSX.Element {
     { chave: 'tra_data_update', titulo: 'Data Edição' },
   ];
   
+  const renderizarPaginas = () => {
+    const paginas = [];
+    const maxPaginasVisiveis = 5;
+    const inicio = Math.max(1, paginaAtual - Math.floor(maxPaginasVisiveis / 2));
+    const fim = Math.min(totalPaginas, inicio + maxPaginasVisiveis - 1);
+
+    for (let i = inicio; i <= fim; i++) {
+      paginas.push(
+        <li key={i} className={`page-item ${paginaAtual === i ? 'active' : ''}`}>
+          <button className="page-link" onClick={() => handleConsulta(i)}>
+            {i}
+          </button>
+        </li>
+      );
+    }
+
+    if (inicio > 1) {
+      paginas.unshift(
+        <li key="inicio" className="page-item">
+          <button className="page-link" onClick={() => handleConsulta(1)}>
+            1
+          </button>
+        </li>,
+        <li key="inicio-ellipsis" className="page-item disabled">
+          <span className="page-link">...</span>
+        </li>
+      );
+    }
+
+    if (fim < totalPaginas) {
+      paginas.push(
+        <li key="fim-ellipsis" className="page-item disabled">
+          <span className="page-link">...</span>
+        </li>,
+        <li key="fim" className="page-item">
+          <button className="page-link" onClick={() => handleConsulta(totalPaginas)}>
+            {totalPaginas}
+          </button>
+        </li>
+      );
+    }
+
+    return paginas;
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -253,7 +352,12 @@ export default function RelCli(): JSX.Element {
       }}>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <InputForm
-            label="Empresa"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="empresa"
             value={form.empresa}
             onChange={handleChange}
@@ -264,7 +368,7 @@ export default function RelCli(): JSX.Element {
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="http://159.65.242.223:8003/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresa: Empresa) => {
                 setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -274,7 +378,12 @@ export default function RelCli(): JSX.Element {
             />
           )}
           <InputForm
-            label="Filial"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="filial"
             value={form.filial}
             onChange={handleChange}
@@ -288,7 +397,7 @@ export default function RelCli(): JSX.Element {
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
               displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filial: Filial) => {
                 setForm({ ...form, filial: filial.codigo });
@@ -335,12 +444,14 @@ export default function RelCli(): JSX.Element {
         <TabelaGenerica
           colunas={colunasTabela}
           dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
-          onEditar={() => {}}
-          onDeletar={() => {}}
+          onEditar={handleAlterar}
+          onDeletar={handleDeletar}
+          desativarEdicao={true}
+          desativarExclusao={true} apiEndpoint={''}      
           camposNaoEditaveis={['tra_empresa', 'tra_filial', 'tra_codigo']}
           linhaStyle={{ fontSize: '0.90rem', padding: '0.2rem 0.5rem', height: '26px' }}
         />
-        <nav aria-label="Page navigation example" style={{ marginTop: '0.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+        <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
           <ul className="pagination">
             <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
               <button
@@ -351,11 +462,7 @@ export default function RelCli(): JSX.Element {
                 Previous
               </button>
             </li>
-            <li className="page-item">
-              <span className="page-link">
-                Página {paginaAtual} de {totalPaginas}
-              </span>
-            </li>
+            {renderizarPaginas()}
             <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
               <button
                 className="page-link"

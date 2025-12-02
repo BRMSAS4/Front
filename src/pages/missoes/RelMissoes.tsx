@@ -10,6 +10,7 @@ import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { JSX } from 'react/jsx-runtime';
 import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
+import addNotification from '@/components/Notificacao/notification';
 
 interface Dado {
   [key: string]: string | number | boolean | null;
@@ -41,7 +42,8 @@ export default function RelEnd(): JSX.Element {
   const [form, setForm] = useState({
     empresa: empresaSelecionada,
     filial: filialSelecionada,
-    usuario: '',
+    usuario_username: '', // trocado de 'usuario' para 'usuario_username'
+    email_usuario: '',
     tipo: '',
     date: '',
   });
@@ -57,11 +59,11 @@ export default function RelEnd(): JSX.Element {
     ordem_separacao_codigo: 'Código Ordem Separação',
     tipo: 'Tipo',
     prioridade: 'Prioridade',
-    ativo: 'Ativo?',
+    ativo: 'Ativo',
     data_insert: 'Data de Inserção',
     data_update: 'Data de Atualização',
     usuario_username: 'Usuário',
-    usuario_email: 'Email Usuário',
+    //usuario_email: 'Email Usuário',
   };
 
   const colunasFixas = [
@@ -77,7 +79,7 @@ export default function RelEnd(): JSX.Element {
     'data_insert',
     'data_update',
     'usuario_username',
-    'usuario_email',
+    //Usuário'usuario_email',
   ];
 
   const colunasTabela: Coluna[] = colunasFixas.map((chave) => ({ chave, titulo: nomesColunas[chave] || chave }));
@@ -85,13 +87,9 @@ export default function RelEnd(): JSX.Element {
   // Funções para PUT e DELETE
   const handleEditar = async (item: Dado) => {
     try {
-      // O campo 'usuario' pode estar vazio se não for preenchido no modal
-      // Certifique-se que o campo está sendo editado corretamente
       const usuarioParaEditar =
-        item.usuario ||
-        item.usuario_username ||
-        form.usuario ||
-        item.usuario_username; // tenta pegar do item editado
+        item.usuario_username
+        ?? form.usuario_username;
 
       const endpoint = `/missoes/${item.numero}/atribuir_usuario/`;
 
@@ -103,10 +101,15 @@ export default function RelEnd(): JSX.Element {
         });
 
         if (resultado.success) {
-          alert('Usuário removido da missão com sucesso!');
+          addNotification('success', 'Sucesso', 'Usuário removido da missão com sucesso!');
+          setForm((prev) => ({
+            ...prev,
+            usuario_username: '',
+            email_usuario: '',
+          }));
           handleConsulta();
         } else {
-          alert('Erro ao remover usuário da missão: ' + resultado.error);
+          addNotification('danger', 'Erro', 'Erro ao remover usuário da missão: ' + resultado.error);
         }
         return;
       }
@@ -119,13 +122,19 @@ export default function RelEnd(): JSX.Element {
       });
 
       if (resultado.success) {
-        alert('Missão editada com sucesso!');
+        // Atualiza o form com os dados do retorno da API
+        setForm((prev) => ({
+          ...prev,
+          usuario_username: resultado.data?.usuario?.username || '',
+          email_usuario: resultado.data?.usuario?.email || '',
+        }));
+        addNotification('success', 'Sucesso', resultado.data?.mensagem || 'Missão editada com sucesso!');
         handleConsulta();
       } else {
-        alert('Erro ao editar missão: ' + resultado.error);
+        addNotification('danger', 'Erro', 'Erro ao editar missão: ' + resultado.data?.mensagem);
       }
     } catch (err) {
-      alert('Erro inesperado ao editar.');
+      addNotification('danger', 'Erro', 'Erro inesperado ao editar.');
     }
   };
 
@@ -135,13 +144,13 @@ export default function RelEnd(): JSX.Element {
       const endpoint = `/missoes/${item.id}/`;
       const resultado = await apiClient.delete(endpoint);
       if (resultado.success) {
-        alert('Missão deletada com sucesso!');
+        addNotification('success', 'Sucesso', 'Missão deletada com sucesso!');
         handleConsulta(); // Atualiza dados
       } else {
-        alert('Erro ao deletar missão: ' + resultado.error);
+        addNotification('danger', 'Erro', 'Erro ao deletar missão: ' + resultado.error);
       }
     } catch (err) {
-      alert('Erro inesperado ao deletar.');
+      addNotification('danger', 'Erro', 'Erro inesperado ao deletar.');
     }
   };
 
@@ -149,7 +158,7 @@ export default function RelEnd(): JSX.Element {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('danger', 'Sessão expirada', 'Faça login novamente.');
         router.push('/');
       }
     };
@@ -210,7 +219,10 @@ export default function RelEnd(): JSX.Element {
     const dia = String(d.getDate()).padStart(2, '0');
     const mes = String(d.getMonth() + 1).padStart(2, '0');
     const ano = d.getFullYear();
-    return `${dia}/${mes}/${ano}`;
+    const horas = String(d.getHours()).padStart(2, '0');
+    const minutos = String(d.getMinutes()).padStart(2, '0');
+    const segundos = String(d.getSeconds()).padStart(2, '0');
+    return `${dia}/${mes}/${ano} ${horas}:${minutos}:${segundos}`;
   };
 
   // Legenda de tipos
@@ -223,7 +235,7 @@ export default function RelEnd(): JSX.Element {
   const handleConsulta = async () => {
     const { empresa, filial } = form;
     if (!empresa || !filial) {
-      alert('Preencha todos os campos antes de consultar.');
+      addNotification('warning', 'Atenção', 'Preencha todos os campos antes de consultar.');
       return;
     }
 
@@ -238,7 +250,7 @@ export default function RelEnd(): JSX.Element {
     console.log('🔍 Requisição para:', endpoint);
 
     if (!resultado.success) {
-      alert(`❌ Erro na consulta: ${resultado.error}`);
+      addNotification('danger', 'Erro', `❌ Erro na consulta: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
       return;
     }
@@ -258,7 +270,7 @@ export default function RelEnd(): JSX.Element {
           : item.tipo?.toLowerCase() === 'enderecamento' ? 'enderecamentos'
           : item.tipo?.toLowerCase(), // normaliza para legenda
         prioridade: item.prioridade,
-        ativo: item.ativo,
+        ativo: item.ativo === true ? 'Sim' : item.ativo === false ? 'Não' : item.ativo,
         data_insert: formatarData(item.data_insert),
         data_update: formatarData(item.data_update),
         usuario_username: item.usuario_username,
@@ -288,7 +300,7 @@ export default function RelEnd(): JSX.Element {
               ordem_separacao_codigo: item.ordem_separacao_codigo,
               tipo: tipo,
               prioridade: item.prioridade,
-              ativo: item.ativo,
+              ativo: item.ativo === true ? 'Sim' : item.ativo === false ? 'Não' : item.ativo,
               data_insert: formatarData(item.data_insert),
               data_update: formatarData(item.data_update),
               usuario_username: item.usuario_username,
@@ -299,7 +311,7 @@ export default function RelEnd(): JSX.Element {
       });
       dadosAchatados = temp;
     } else {
-      alert('A resposta da API não é um array esperado.');
+      addNotification('danger', 'Erro', 'A resposta da API não é um array esperado.');
       console.error('Resposta inesperada da API:', resultado.data);
       return;
     }
@@ -311,7 +323,7 @@ export default function RelEnd(): JSX.Element {
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
+      addNotification('warning', 'Atenção', 'Nenhum dado disponível para exportar.');
       return;
     }
 
@@ -387,21 +399,20 @@ export default function RelEnd(): JSX.Element {
       >
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <InputForm
-            label="Empresa"
+            label={<span style={{ fontWeight: 'bold' }}>Empresa <span style={{ color: 'red' }}>*</span></span>}
             name="empresa"
             value={form.empresa}
             onChange={handleChange}
             maxLength={2}
             onSearch={() => setShowModalEmpresa(true)}
-            flex={undefined}
-          />
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {limites.empresa && (
             <p className="text-red-600 text-sm">Limite de 2 caracteres atingido!</p>
           )}
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="http://159.65.242.223:8003/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresa: Empresa) => {
                 setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -412,21 +423,20 @@ export default function RelEnd(): JSX.Element {
           )}
 
           <InputForm
-            label="Filial"
+            label={<span style={{ fontWeight: 'bold' }}>Filial <span style={{ color: 'red' }}>*</span></span>}
             name="filial"
             value={form.filial}
             onChange={handleChange}
             maxLength={4}
             onSearch={() => {
-              if (!form.empresa) return alert('Selecione primeiro uma empresa!');
+              if (!form.empresa) return addNotification('warning', 'Atenção', 'Selecione primeiro uma empresa!');
               setShowModalFilial(true);
-            }}
-            flex={undefined}
-          />
+            } }
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
               displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filial: Filial) => {
                 setForm({ ...form, filial: filial.codigo });
@@ -451,8 +461,26 @@ export default function RelEnd(): JSX.Element {
               border: '1px solid #b0bec5',
               fontSize: '1rem',
               width: 120
-            }}
-          />
+            }} placeholder={undefined} estiloColunas={undefined}          />
+
+          <InputForm
+            label="Usuário"
+            name="usuario_username"
+            value={form.usuario_username}
+            onChange={handleChange}
+            maxLength={20}
+            flex={undefined}
+            onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
+          
+          <InputForm
+            type='date'
+            label="Data"
+            name="data"
+            value={form.date}
+            onChange={handleChange}
+            maxLength={10}
+            flex={undefined}
+            onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
 
           {/* Filtro de escolha para Tipo */}
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 140 }}>
@@ -477,24 +505,17 @@ export default function RelEnd(): JSX.Element {
             </select>
           </div>
 
-          <InputForm
-            label="Usuário"
-            name="usuario"
-            value={form.usuario}
+          {/*<InputForm
+            label="Email Usuário"
+            name="email_usuario"
+            value={form.email_usuario}
             onChange={handleChange}
-            maxLength={20}
+            maxLength={50}
             flex={undefined}
             onSearch={undefined}
-          />
-          <InputForm
-            label="Data"
-            name="data"
-            value={form.date}
-            onChange={handleChange}
-            maxLength={10}
-            flex={undefined}
-            onSearch={undefined}
-          />
+          />*/}
+
+
         </div>
         {/* Botões abaixo dos campos + legenda à direita */}
         <div style={{
@@ -557,7 +578,22 @@ export default function RelEnd(): JSX.Element {
             dados={dadosPaginados}
             onEditar={handleEditar}
             onDeletar={handleDeletar}
-            camposNaoEditaveis={['data_insert', 'data_update', 'numero','empresa_codigo', 'empresa_nome_fantasia']}
+            desativarExclusao={true}
+            camposNaoEditaveis={[
+              'data_insert',
+              'data_update',
+              'numero',
+              'codigo',
+              'empresa_codigo',
+              'empresa_nome_fantasia',
+              'filial_codigo',
+              'filial_nome_fantasia',
+              'ordem_separacao_codigo',
+              'prioridade',
+              'ativo',
+              'tipo'
+              // Removido 'usuario_username' para permitir edição
+            ]}
             linhaStyle={{ fontSize: '0.85rem', padding: '0.3rem 0.5rem', height: '28px' }}
             legendaTipos={legendaTipos}
             renderCampo={(coluna, valor, item) => {
@@ -601,17 +637,37 @@ export default function RelEnd(): JSX.Element {
                   Previous
                 </button>
               </li>
-              {Array.from({ length: totalPaginas }, (_, i) => (
-                <li key={i + 1} className={`page-item${paginaAtual === i + 1 ? ' active' : ''}`}>
-                  <button
-                    className="page-link"
-                    type="button"
-                    onClick={() => setPaginaAtual(i + 1)}
-                  >
-                    {i + 1}
-                  </button>
-                </li>
-              ))}
+              {/* Atualizar a lógica de paginação para exibir até 5 páginas com botão "..." */}
+              {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+                const page = i + 1;
+                return (
+                  <li key={page} className={`page-item${paginaAtual === page ? ' active' : ''}`}>
+                    <button
+                      className="page-link"
+                      type="button"
+                      onClick={() => setPaginaAtual(page)}
+                    >
+                      {page}
+                    </button>
+                  </li>
+                );
+              })}
+              {totalPaginas > 5 && paginaAtual < totalPaginas - 2 && (
+                <>
+                  <li className="page-item disabled">
+                    <span className="page-link">...</span>
+                  </li>
+                  <li className={`page-item${paginaAtual === totalPaginas ? ' active' : ''}`}>
+                    <button
+                      className="page-link"
+                      type="button"
+                      onClick={() => setPaginaAtual(totalPaginas)}
+                    >
+                      {totalPaginas}
+                    </button>
+                  </li>
+                </>
+              )}
               <li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
                 <button
                   className="page-link"

@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 import { apiClient } from '@/services/api/apiClient';
 import { Button, Modal } from 'react-bootstrap';
 import { useUserContext } from '@/contexts/UserContext';
+import { addNotification } from '@/components/Notificacao/notification';
+
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import * as XLSX from 'xlsx';
 import SelectModal from '@/components/GetApi/ModalGet';
@@ -42,25 +44,30 @@ export default function RelUser() {
   const [filial, setFilial] = useState<string>(filialSelecionada);
 
   const handleConsulta = async () => {
+    if (!empresa || !filial) {
+      addNotification('warning', 'Atenção', 'Os campos Empresa e Filial são obrigatórios.');
+      return;
+    }
+
     let endpoint = tipo === 'grupos'
       ? `/perfil-group/?empresa=${empresa}&filial=${filial}`
       : `/accounts/users/?empresa=${empresa}&filial=${filial}`;
 
     const res = await apiClient.get(endpoint);
-    if (!res.success) return alert(`❌ Erro: ${res.error}`);
+    if (!res.success) return addNotification('warning', 'Atenção', `❌ Erro: ${res.error}`);
     if (tipo === 'grupos') {
       let grupos = Array.isArray(res.data.results) ? res.data.results : [];
       if (filtroGrupo.trim()) {
-        grupos = grupos.filter(g =>
+        grupos = grupos.filter((g: Grupo) =>
           g.codigo?.toLowerCase().includes(filtroGrupo.toLowerCase()) ||
           g.descricao?.toLowerCase().includes(filtroGrupo.toLowerCase())
         );
       }
       setDados(grupos);
     } else {
-      let usuarios = Array.isArray(res.data) ? res.data.filter((item: any) => item.id && item.email) : [];
+      let usuarios = Array.isArray(res.data) ? res.data.filter((item: Usuario) => item.id && item.email) : [];
       if (filtroUsuario.trim()) {
-        usuarios = usuarios.filter(u =>
+        usuarios = usuarios.filter((u: Usuario) =>
           u.username?.toLowerCase().includes(filtroUsuario.toLowerCase()) ||
           u.email?.toLowerCase().includes(filtroUsuario.toLowerCase())
         );
@@ -119,11 +126,11 @@ export default function RelUser() {
       grupo: gruposSelecionados.map(g => g.codigo),
     });
     if (res.success) {
-      alert('✅ Grupos atualizados!');
+      addNotification('success', 'Sucesso', '✅ Grupos atualizados!');
       setShowModal(false);
       handleConsulta();
     } else {
-      alert(`❌ Erro: ${res.error}`);
+      addNotification('warning', 'Atenção', `❌ Erro: ${res.error}`);
     }
   };
 
@@ -156,7 +163,7 @@ export default function RelUser() {
           fontSize: '2rem',
           fontWeight: 'bold',
           color: '#000000',
-          marginBottom: '2rem',
+          marginBottom: '1rem',
           letterSpacing: 1,
           textShadow: '0 2px 8px #1976d222'
         }}>
@@ -174,25 +181,29 @@ export default function RelUser() {
             <option value="usuarios">Usuários</option>
           </select>
           <InputForm
-            label="Empresa"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="empresa"
             value={empresa}
             onChange={e => setEmpresa(e.target.value)}
             maxLength={2}
             onSearch={() => setShowModalEmpresa(true)}
-            flex={undefined}
             style={{
               padding: '0.4rem 0.7rem',
               borderRadius: '6px',
               border: '1px solid #b0bec5',
               fontSize: '1rem',
-              width: 100
+              width: 100,
             }}
           />
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="http://159.65.242.223:8003/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresaObj: { codigo: string }) => {
                 setEmpresa(empresaObj.codigo);
@@ -203,7 +214,12 @@ export default function RelUser() {
             />
           )}
           <InputForm
-            label="Filial"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="filial"
             value={filial}
             onChange={e => setFilial(e.target.value)}
@@ -215,19 +231,18 @@ export default function RelUser() {
               }
               setShowModalFilial(true);
             }}
-            flex={undefined}
             style={{
               padding: '0.4rem 0.7rem',
               borderRadius: '6px',
               border: '1px solid #b0bec5',
               fontSize: '1rem',
-              width: 100
+              width: 100,
             }}
           />
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${empresa}`}
               displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filialObj: { codigo: string }) => {
                 setFilial(filialObj.codigo);
@@ -286,7 +301,7 @@ export default function RelUser() {
             <BotaoPadrao
               onClick={exportarExcel}
               label="Exportar Excel"
-              tipo='blue'
+              tipo='success'
               style={{
                 minWidth: '120px',
                 height: '32px',

@@ -96,12 +96,29 @@ export default function CadastroProduto(): JSX.Element {
     }));
   }, [empresaSelecionada, filialSelecionada]);
 
-  const handleSubmit = async (e: { preventDefault: () => void }) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    const dadosParaEnvio = {form};
-    const resultado = await apiClient.post('/produto/', dadosParaEnvio);
+    // Validação obrigatória para todos os campos
+    if (
+      !form.empresa ||
+      !form.filial ||
+      !form.codigo ||
+      !form.descricao ||
+      !form.unidade_medida ||
+      !form.peso_bruto ||
+      !form.peso_liquido ||
+      !form.altura ||
+      !form.largura ||
+      !form.comprimento
+    ) {
+      alert('Todos os campos obrigatórios devem ser preenchidos!');
+      return;
+    }
 
+    //const dadosParaEnvio = { form };
+    const resultado = await apiClient.post('/produto/', form);
+    console.log(form);
     if (resultado.success) {
       alert('✅ Produto cadastrada com sucesso!');
       console.log('Resposta da API:', resultado.data);
@@ -114,46 +131,47 @@ export default function CadastroProduto(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
       maxLength: 2,
-      onSearch: () => setShowModalEmpresa(true)
+      onSearch: () => setShowModalEmpresa(true),
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
       value: form.filial,
       onChange: handleChange,
       type: 'text',
       autoComplete: 'off',
       maxLength: 4,
-      onSearch: () => setShowModalFilial(true)
+      onSearch: () => setShowModalFilial(true),
     },
-    { name: 'codigo', label: 'Código', value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
-    { name: 'descricao', label: 'Descrição', value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
-    { name: 'unidade_medida', label: 'Unidade de Medida', value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'peso_bruto', label: 'Peso Bruto (kg)', value: form.peso_bruto, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'peso_liquido', label: 'Peso Líquido (kg)', value: form.peso_liquido, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'altura', label: 'Altura (cm)', value: form.altura, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'largura', label: 'Largura (cm)', value: form.largura, onChange: handleChange, type: 'text', maxLength: 10 },
-    { name: 'comprimento', label: 'Comprimento (cm)', value: form.comprimento, onChange: handleChange, type: 'text', maxLength: 10 },
-    { name: 'ativo', label: 'Ativo', value: form.ativo, onChange: handleChange, type: 'checkbox' },
+    { name: 'codigo', label: <span>Código<span style={{ color: 'red' }}>*</span></span>, value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'descricao', label: <span>Descrição<span style={{ color: 'red' }}>*</span></span>, value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'unidade_medida', label: <span>Unidade de Medida<span style={{ color: 'red' }}>*</span></span>, value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_bruto', label: <span>Peso Bruto (kg)<span style={{ color: 'red' }}>*</span></span>, value: form.peso_bruto, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_liquido', label: <span>Peso Líquido (kg)<span style={{ color: 'red' }}>*</span></span>, value: form.peso_liquido, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'altura', label: <span>Altura (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.altura, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'largura', label: <span>Largura (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.largura, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'comprimento', label: <span>Comprimento (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.comprimento, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'ativo', label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>, value: form.ativo, onChange: handleChange, type: 'checkbox' },
   ];
 
   return (
     <FormCad
       fields={fields}
       onSubmit={handleSubmit}
-      caminho="cadastro > produto"
+      titulo="Cadastro de Produto"
+      caminho="Cadastros > produto"
     >
       {/* Modais de seleção */}
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -165,7 +183,7 @@ export default function CadastroProduto(): JSX.Element {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm({ ...form, filial: filial.codigo });

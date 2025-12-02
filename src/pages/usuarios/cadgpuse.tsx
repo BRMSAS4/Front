@@ -5,6 +5,8 @@ import { apiClient } from '@/services/api/apiClient';
 import { apiGet } from '@/services/api/apiGet';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { useUserContext } from '@/contexts/UserContext';
+import { addNotification } from '@/components/Notificacao/notification';
+
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import InputForm from '@/components/Form/InputForm';
 import SelectModal from '@/components/GetApi/ModalGet';
@@ -21,7 +23,7 @@ export default function CadAmarracao() {
 
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [filiais, setFiliais] = useState<Filial[]>([]);
-  const [form, setForm] = useState({ empresa: '', filial: '', grupo: '', perfil: [] as string[] });
+  const [form, setForm] = useState({ empresa: '', filial: '', grupo: '', perfil: '' });
 
   const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
 
@@ -44,11 +46,11 @@ export default function CadAmarracao() {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('danger', 'Sessão expirada', 'Faça login novamente.');
         router.push('/');
         return;
       }
-      const data = await apiGet<{ results: Empresa[] }>('http://159.65.242.223:8003/api/v1/empresa/');
+      const data = await apiGet<{ results: Empresa[] }>('http://209.97.151.222:8003/api/v1/empresa/');
       if (data?.results) setEmpresas(data.results);
     };
     validarToken();
@@ -56,7 +58,7 @@ export default function CadAmarracao() {
 
   useEffect(() => {
     if (form.empresa) {
-      apiGet<{ results: Filial[] }>(`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`)
+      apiGet<{ results: Filial[] }>(`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`)
         .then(data => { if (data?.results) setFiliais(data.results); });
     } else {
       setFiliais([]);
@@ -74,45 +76,65 @@ export default function CadAmarracao() {
 
   const buscarGrupos = async () => {
     if (!form.empresa || !form.filial) {
-      alert('Preencha empresa e filial primeiro.');
+      addNotification('warning', 'Atenção', 'Preencha empresa e filial primeiro.');
       return;
     }
-    const resultado = await apiClient.get(`/perfil-group/?empresa=${form.empresa}&filial=${form.filial}`);
+    const resultado = await apiClient.get(`/perfil/?empresa=${form.empresa}&filial=${form.filial}`);
     if (!resultado.success) {
-      alert(`❌ Erro: ${resultado.error}`);
+      addNotification('danger', 'Erro', `❌ Erro: ${resultado.error}`);
       return;
     }
     setGruposDisponiveis(resultado.data?.results || []);
   };
 
   const adicionarGrupo = (perfil: Perfil) => {
-    setGruposSelecionados(prev => [...prev, perfil]);
+    setGruposSelecionados([perfil]); // Permitir apenas um grupo selecionado
     setGruposDisponiveis(prev => prev.filter(g => g.codigo !== perfil.codigo));
     setForm(prev => ({
       ...prev,
-      perfil: [...prev.perfil, perfil.codigo],
+      perfil: perfil.codigo, // sempre envia o código do perfil selecionado
+      grupo: perfil.descricao,
     }));
   };
 
   const removerGrupo = (perfil: Perfil) => {
-    setGruposSelecionados(prev => prev.filter(g => g.codigo !== perfil.codigo));
+    setGruposSelecionados([]); // Remover todos os grupos selecionados
     setGruposDisponiveis(prev => [...prev, perfil]);
     setForm(prev => ({
       ...prev,
-      perfil: prev.perfil.filter(cod => cod !== perfil.codigo),
+      perfil: '',
+      grupo: '',
     }));
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log(form)
-    const resultado = await apiClient.post('/perfil-group-acesso/', form);
+
+    // Validação dos campos obrigatórios
+    if (!form.empresa) {
+      addNotification('warning', 'Atenção', 'O campo Empresa é obrigatório.');
+      return;
+    }
+    if (!form.filial) {
+      addNotification('warning', 'Atenção', 'O campo Filial é obrigatório.');
+      return;
+    }
+
+    // Força perfil como string antes de enviar
+    const payload = {
+      ...form,
+      perfil: typeof form.perfil === 'string' ? form.perfil : (
+        Array.isArray(form.perfil) ? form.perfil[0] : ''
+      ),
+    };
+    console.log(payload, 'teste form');
+    const resultado = await apiClient.post('/perfil-group-acesso/', payload);
 
     if (resultado.success) {
-      alert('✅ Perfil cadastrado com sucesso!');
+      addNotification('success', 'Sucesso', '✅ Perfil cadastrado com sucesso!');
       console.log('Resposta da API:', resultado.data);
     } else {
-      alert(`❌ Erro ao cadastrar Perfil: ${resultado.error}`);
+      addNotification('danger', 'Erro ao cadastrar Perfil', `❌ Erro ao cadastrar Perfil: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
     }
   };
@@ -121,161 +143,221 @@ export default function CadAmarracao() {
   <>
     <form
       onSubmit={handleSubmit}
-      className="container mt-4"
       style={{
-        background: 'linear-gradient(90deg, #f5f7fa 0%, #c3cfe2 100%)',
-        borderRadius: '12px',
-        boxShadow: '0 2px 12px #0001',
-        padding: '2rem',
-        maxWidth: 900,
-        margin: '0 auto',
-        fontFamily: 'Arial, sans-serif'
+        background: '#fff',
+        borderRadius: '8px',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        padding: '1.5rem',
+        maxWidth: '900px',
+        margin: '2rem auto',
+        fontFamily: 'Arial, sans-serif',
       }}
     >
       <h3 style={{
-        fontSize: '2rem',
+        fontSize: '1.5rem',
         fontWeight: 'bold',
-        color: '#111111',
-        marginBottom: '2rem',
-        letterSpacing: 1,
-        textShadow: '0 2px 8px #1976d222'
+        color: '#333',
+        marginBottom: '1.5rem',
+        textAlign: 'center',
       }}>
-        Amarração de Perfis a Grupos:
+        Amarração de Perfis a Grupos
       </h3>
 
-      <div className="d-flex gap-2 mb-3" style={{
-        gap: '0.7rem',
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '1rem',
         marginBottom: '1.5rem',
-        flexWrap: 'wrap'
       }}>
         <InputForm
-          label="Empresa"
+          label={
+            <>
+              <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+              <span style={{ color: 'red' }}>*</span>
+            </>
+          }
           name="empresa"
           value={form.empresa}
           onChange={handleChange}
           maxLength={2}
           onSearch={() => setShowModalEmpresa(true)}
-          flex={undefined}
           style={{
-            padding: '0.4rem 0.7rem',
+            flex: '1 1 150px',
+            padding: '0.5rem',
             borderRadius: '6px',
-            border: '1px solid #b0bec5',
+            border: '1px solid #ccc',
             fontSize: '1rem',
-            width: 100
           }}
         />
         <InputForm
-          label="Filial"
+          label={
+            <>
+              <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+              <span style={{ color: 'red' }}>*</span>
+            </>
+          }
           name="filial"
           value={form.filial}
           onChange={handleChange}
           maxLength={4}
           onSearch={() => setShowModalFilial(true)}
-          flex={undefined}
           style={{
-            padding: '0.4rem 0.7rem',
+            flex: '1 1 150px',
+            padding: '0.5rem',
             borderRadius: '6px',
-            border: '1px solid #b0bec5',
+            border: '1px solid #ccc',
             fontSize: '1rem',
-            width: 100
           }}
         />
         <InputForm
-          label="Grupo"
+          label="Vincular ao Grupo"
           name="grupo"
           value={form.grupo}
           onChange={handleChange}
-          flex={undefined}
-          maxLength={undefined}
-          onSearch={undefined}
           style={{
-            padding: '0.4rem 0.7rem',
+            flex: '1 1 200px',
+            padding: '0.5rem',
             borderRadius: '6px',
-            border: '1px solid #b0bec5',
+            border: '1px solid #ccc',
             fontSize: '1rem',
-            width: 120
           }}
         />
-        <div style={{ display: 'flex', alignItems: 'end' }}>
-          <BotaoPadrao
-            label="Buscar Grupos"
-            type="button"
-            onClick={buscarGrupos}
-            style={{
-              minWidth: '110px',
-              height: '32px',
-              fontSize: '0.95rem',
-              padding: '0 12px',
-              borderRadius: '6px'
-            }}
-          />
-        </div>
+        <BotaoPadrao
+          label="Buscar Grupos"
+          type="button"
+          onClick={buscarGrupos}
+          style={{
+            flex: '1 1 150px',
+            height: '40px',
+            fontSize: '1rem',
+            borderRadius: '6px',
+          }}
+        />
       </div>
 
-      <div className="d-flex gap-3 mb-4" style={{ width: '100%' }}>
+      <div style={{
+        display: 'flex',
+        gap: '1rem',
+        marginBottom: '1.5rem',
+      }}>
         <div style={{
           flex: 1,
-          background: '#fff',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px #0001',
-          padding: '1rem'
+          background: '#f9f9f9',
+          borderRadius: '6px',
+          padding: '1rem',
+          boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
         }}>
           <strong style={{ color: '#1976d2' }}>Disponíveis</strong>
-          <ul className="list-group mt-2" style={{ maxHeight: '400px', overflowY: 'auto', minHeight: '300px', fontSize: '0.95rem' }}>
+          <ul style={{
+            marginTop: '1rem',
+            maxHeight: '300px',
+            overflowY: 'auto',
+            listStyle: 'none',
+            padding: 0,
+          }}>
             {gruposDisponiveis.map((g, idx) => (
-              <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
-                {g.codigo} - {g.descricao}
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => adicionarGrupo(g)}>»</button>
+              <li key={idx} style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.5rem',
+                borderBottom: '1px solid #eee',
+              }}>
+                <span>{g.codigo} - {g.descricao}</span>
+                <button
+                  type="button"
+                  onClick={() => adicionarGrupo(g)}
+                  style={{
+                    background: '#1976d2',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    padding: '0.3rem 0.6rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  »
+                </button>
               </li>
             ))}
             {gruposDisponiveis.length === 0 && (
-              <li className="list-group-item text-muted">Nenhum grupo disponível</li>
+              <li style={{ color: '#999', textAlign: 'center', padding: '0.5rem' }}>
+                Nenhum grupo disponível
+              </li>
             )}
           </ul>
         </div>
 
         <div style={{
           flex: 1,
-          background: '#fff',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px #0001',
-          padding: '1rem'
+          background: '#f9f9f9',
+          borderRadius: '6px',
+          padding: '1rem',
+          boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
         }}>
           <strong style={{ color: '#1976d2' }}>Selecionados</strong>
-          <ul className="list-group mt-2" style={{ maxHeight: '400px', overflowY: 'auto', minHeight: '300px', fontSize: '0.95rem' }}>
+          <ul style={{
+            marginTop: '1rem',
+            maxHeight: '300px',
+            overflowY: 'auto',
+            listStyle: 'none',
+            padding: 0,
+          }}>
             {gruposSelecionados.map((g, idx) => (
-              <li key={idx} className="list-group-item d-flex justify-content-between align-items-center">
-                {g.codigo} - {g.descricao}
-                <button type="button" className="btn btn-sm btn-secondary" onClick={() => removerGrupo(g)}>«</button>
+              <li key={idx} style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.5rem',
+                borderBottom: '1px solid #eee',
+              }}>
+                <span>{g.codigo} - {g.descricao}</span>
+                <button
+                  type="button"
+                  onClick={() => removerGrupo(g)}
+                  style={{
+                    background: '#999',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '4px',
+                    padding: '0.3rem 0.6rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  «
+                </button>
               </li>
             ))}
             {gruposSelecionados.length === 0 && (
-              <li className="list-group-item text-muted">Nenhum grupo selecionado</li>
+              <li style={{ color: '#999', textAlign: 'center', padding: '0.5rem' }}>
+                Nenhum grupo selecionado
+              </li>
             )}
           </ul>
         </div>
       </div>
 
-      <div className="d-flex justify-content-end">
+      <div style={{ textAlign: 'right' }}>
         <BotaoPadrao
           label="Salvar"
           type="submit"
-          onClick={undefined}
           style={{
-            minWidth: '90px',
-            height: '32px',
-            fontSize: '0.95rem',
-            padding: '0 12px',
-            borderRadius: '6px'
+            background: '#1976d2',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px',
+            padding: '0.5rem 1rem',
+            cursor: 'pointer',
           }}
         />
       </div>
     </form>
+
     {/* Modais de seleção */}
     {showModalEmpresa && (
       <SelectModal
         title="Selecionar Empresa"
-        url="http://159.65.242.223:8003/api/v1/empresa/"
+        url="http://209.97.151.222:8003/api/v1/empresa/"
         displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
         onSelect={(empresa: Empresa) => {
           setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -287,7 +369,7 @@ export default function CadAmarracao() {
     {showModalFilial && (
       <SelectModal
         title="Selecionar Filial"
-        url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+        url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
         displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
         onSelect={(filial: Filial) => {
           setForm({ ...form, filial: filial.codigo });

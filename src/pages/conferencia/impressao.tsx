@@ -191,7 +191,7 @@ export default function ImpressaoEtiquetas() {
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm(f => ({ ...f, empresa: empresa.codigo, filial: "" }));
@@ -203,7 +203,7 @@ export default function ImpressaoEtiquetas() {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm(f => ({ ...f, filial: filial.codigo }));

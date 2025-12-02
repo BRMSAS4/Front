@@ -14,7 +14,13 @@ import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';  
 import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
+import React from 'react';
+import dynamic from 'next/dynamic';
+import {apiClient } from '@/services/api/apiClient';
+import addNotification from '@/components/Notificacao/notification';
 
+// Carregar o componente Chart dinamicamente para evitar problemas com SSR
+const ChartApex = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 interface Dado {
   codigo: string;
@@ -69,7 +75,8 @@ export default function RelRec(): JSX.Element {
 
   const [form, setForm] = useState({
     empresa: empresaSelecionada,
-    filial: filialSelecionada
+    filial: filialSelecionada,
+    nota_fiscal: ''
   });
 
   const nomesColunas: { [key: string]: string } = {
@@ -88,7 +95,7 @@ export default function RelRec(): JSX.Element {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('danger', 'Sessão expirada', 'Faça login novamente.');
         router.push('/');
       }
     };
@@ -100,6 +107,7 @@ export default function RelRec(): JSX.Element {
     setForm({
       empresa: empresaSelecionada,
       filial: filialSelecionada,
+      nota_fiscal: form.nota_fiscal,
     });
   }, [empresaSelecionada, filialSelecionada]);
 
@@ -116,7 +124,7 @@ export default function RelRec(): JSX.Element {
       if (form.empresa && form.filial) {
         handleConsulta(false); 
       }
-    }, 10000);
+    }, 100000);//ajustar time
 
     return () => clearInterval(intervalo);
   }, [form.empresa, form.filial, notaFiscal, produto]);
@@ -139,12 +147,12 @@ export default function RelRec(): JSX.Element {
   const handleConsulta = async (mostrarAlert: boolean = true) => {
   const filtros = { empresa: form.empresa, filial: form.filial, notaFiscal, produto };
     if (mostrarAlert) {
-      alert(`🔍 Consultando com os filtros:\n${JSON.stringify(filtros, null, 2)}`);
+      //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(filtros, null, 2)}`);
     }
 
     try {
       const token = localStorage.getItem('accessToken');
-      const url = `http://159.65.242.223:8003/api/v1/recebimento/?empresa=${form.empresa}&filial=${form.filial}`;
+      const url = `http://209.97.151.222:8003/api/v1/recebimento/?empresa=${form.empresa}&filial=${form.filial}`;
 
       const response = await fetch(url, {
         method: 'GET',
@@ -155,14 +163,18 @@ export default function RelRec(): JSX.Element {
       });
 
       if (!response.ok) {
-        if (mostrarAlert) alert(`Erro na consulta: ${response.status}`);
+        if (mostrarAlert) {
+          addNotification('danger', 'Erro na consulta', `Erro na consulta: ${response.status}`);
+        }
         return;
       }
 
       const json = await response.json();
 
       if (!Array.isArray(json.results)) {
-        if (mostrarAlert) alert('A resposta da API não contém um array válido em "results".');
+        if (mostrarAlert) {
+          addNotification('danger', 'Erro', 'A resposta da API não contém um array válido em "results".');
+        }
         console.error('Resposta inesperada:', json);
         return;
       }
@@ -173,7 +185,7 @@ export default function RelRec(): JSX.Element {
           nota_fiscal: item.nota_fiscal,
           status: item.status,
           tipo: item.tipo,
-          data_insert: item.data_insert,
+          data_insert: formatarData(item.data_insert), // Formata a data no retorno da API
           produto: it.produto,
           quantidade_a_receber: it.quantidade_a_receber,
           quantidade_recebida: it.quantidade_recebida,
@@ -190,17 +202,106 @@ export default function RelRec(): JSX.Element {
       setDados(dadosFiltrados);
 
       console.log('🔎 Resultado formatado:', dadosFormatados);
-      if (mostrarAlert) alert('Consulta feita com sucesso!');
+      if (mostrarAlert) {
+        addNotification('success', 'Consulta', 'Consulta feita com sucesso!');
+      }
     } catch (error) {
       console.error('Erro ao consultar API:', error);
-      if (mostrarAlert) alert('Erro ao consultar API. Veja o console para detalhes.');
+      if (mostrarAlert) {
+        addNotification('warning', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
+      }
+    }
+  };
+
+  const validarCamposObrigatorios = (): boolean => {
+    if (!form.empresa) {
+      addNotification('warning', 'Atenção', 'O campo Empresa é obrigatório.');
+      return false;
+    }
+
+    if (!form.filial) {
+      addNotification('warning', 'Atenção', 'O campo Filial é obrigatório.');
+      return false;
+    }
+
+    return true;
+  };
+
+  const finalizarRecebimento = async () => {
+    if (!validarCamposObrigatorios()) {
+      return;
+    }
+
+    if (!notaFiscal) {
+      addNotification('warning', 'Atenção', 'Por favor, preencha a nota fiscal para a finalização do Recebimento!');
+      return;
+    }
+
+    try {
+      const response = await apiClient.patch(
+        `/recebimento/${notaFiscal}/?empresa=${form.empresa}&filial=${form.filial}`,
+        {
+          status: "Finalizado",
+        }
+      );
+
+      if (response.success) {
+        addNotification('success', 'Sucesso', 'Finalização do recebimento realizada com sucesso!');
+        try {
+          const consultaResponse = await apiClient.get(
+            `/recebimento/?empresa=${form.empresa}&filial=${form.filial}`
+          );
+
+          if (consultaResponse.success) {
+            const json = consultaResponse.data;
+
+            if (Array.isArray(json.results)) {
+              const dadosAtualizados: Dado[] = json.results.flatMap((item: any) =>
+                item.itens.map((it: any) => ({
+                  codigo: item.codigo,
+                  nota_fiscal: item.nota_fiscal,
+                  status: item.status,
+                  tipo: item.tipo,
+                  data_insert: formatarData(item.data_insert),
+                  produto: it.produto,
+                  quantidade_a_receber: it.quantidade_a_receber,
+                  quantidade_recebida: it.quantidade_recebida,
+                  uz: it.uz,
+                }))
+              );
+
+              setDados(dadosAtualizados);
+              addNotification('success', 'Sucesso', 'Status atualizado com sucesso!');
+            } else {
+              addNotification('danger', 'Erro', 'Erro ao atualizar status: Resposta inesperada da API.');
+            }
+          } else {
+            addNotification('danger', 'Erro', `Erro ao atualizar status: ${consultaResponse.error || 'Erro desconhecido'}`);
+          }
+        } catch (error) {
+          console.error('Erro ao atualizar status:', error);
+          addNotification('danger', 'Erro', 'Erro ao atualizar status. Veja o console para detalhes.');
+        }
+      } else {
+        addNotification('danger', 'Erro', `Erro na finalização: ${response.error || 'Erro desconhecido'}`);
+      }
+    } catch (error) {
+      console.error('Erro ao finalizar recebimento:', error);
+      addNotification('danger', 'Erro', 'Erro ao finalizar recebimento. Veja o console para detalhes.');
     }
   };
 
   const formatarData = (data: string): string => {
-    const parsedDate = new Date(data);
-    if (isNaN(parsedDate.getTime())) return data;
-    return format(parsedDate, 'dd/MM/yyyy HH:mm');
+    try {
+      const parsedDate = new Date(data);
+      if (isNaN(parsedDate.getTime())) return data; // Retorna o valor original se não for uma data válida
+
+      // Ajusta o fuso horário para garantir a exibição correta
+      const localDate = new Date(parsedDate.getTime() - parsedDate.getTimezoneOffset() * 60000);
+      return format(localDate, 'dd/MM/yyyy HH:mm');//HH:mm
+    } catch {
+      return data; // Retorna o valor original em caso de erro
+    }
   };
 
   const exportarParaExcel = () => {
@@ -234,8 +335,49 @@ export default function RelRec(): JSX.Element {
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    handleConsulta();
+    if (validarCamposObrigatorios()) {
+      handleConsulta();
+    }
   };
+
+  function ChartApexWrapper({ totalRecebidoReal, restanteReal }: { totalRecebidoReal: number; restanteReal: number }) {
+    const themeColorRgb = (getComputedStyle(document.body).getPropertyValue('--bs-app-theme-rgb')).trim();
+    const themeFont = (getComputedStyle(document.body).getPropertyValue('--bs-body-font-family')).trim();
+    const indigoRgb = (getComputedStyle(document.body).getPropertyValue('--bs-pink-rgb')).trim();
+    const pinkRgb = (getComputedStyle(document.body).getPropertyValue('--bs-indigo-rgb')).trim();
+    const orangeRgb = (getComputedStyle(document.body).getPropertyValue('--bs-warning-rgb')).trim();
+    const bodyColor = (getComputedStyle(document.body).getPropertyValue('--bs-body-color')).trim();
+
+    const pieChartOptions = {
+      dataLabels: { dropShadow: { enabled: false, top: 1, left: 1, blur: 1, opacity: 1 } },
+      stroke: { show: false },
+      colors: [
+        `rgba(${pinkRgb}, .75)`,
+        `rgba(${orangeRgb}, .75)`,
+        `rgba(${themeColorRgb}, .75)`,
+        `rgba(${indigoRgb}, .75)`
+      ],
+      labels: ['Recebido', 'Pendente'],
+      legend: { fontFamily: themeFont, labels: { colors: bodyColor } },
+      title: {
+        text: 'Recebimento',
+        style: { fontSize: '14px', fontWeight: 'bold', fontFamily: themeFont, color: bodyColor }
+      }
+    };
+
+    const pieChartData = [totalRecebidoReal, restanteReal];
+
+    return (
+      <div>
+        <ChartApex type="pie" options={pieChartOptions} series={pieChartData} />
+      </div>
+    );
+  }
+
+  // Lógica de paginação
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const itensPorPagina = 20; // Alterado para exibir 20 itens por página
+  const totalPaginas = Math.ceil(dados.length / itensPorPagina);
 
   return (
     <form
@@ -284,21 +426,20 @@ export default function RelRec(): JSX.Element {
           alignItems: 'center'
         }}>
           <InputForm
-            label="Empresa"
+            label={<span style={{ fontWeight: 'bold' }}>Empresa <span style={{ color: 'red' }}>*</span></span>}
             name="empresa"
             value={form.empresa}
             onChange={handleChange}
             maxLength={2}
             onSearch={() => setShowModalEmpresa(true)}
-            flex={undefined}
-          />
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {/*{limites.empresa && (
             <p className="text-red-600 text-sm">Limite de 2 caracteres atingido!</p>
           )}*/}
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="http://159.65.242.223:8003/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresa: Empresa) => {
                 setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -309,21 +450,20 @@ export default function RelRec(): JSX.Element {
           )}
 
           <InputForm
-            label="Filial"
+            label={<span style={{ fontWeight: 'bold' }}>Filial <span style={{ color: 'red' }}>*</span></span>}
             name="filial"
             value={form.filial}
             onChange={handleChange}
             maxLength={4}
             onSearch={() => {
-              if (!form.empresa) return alert('Selecione primeiro uma empresa!');
+              if (!form.empresa) return addNotification('warning', 'Atenção', 'Selecione primeiro uma empresa!');
               setShowModalFilial(true);
-            }}
-            flex={undefined}
-          />
+            } }
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
               displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filial: Filial) => {
                 setForm({ ...form, filial: filial.codigo });
@@ -337,25 +477,19 @@ export default function RelRec(): JSX.Element {
             label="Nota Fiscal"
             name="notaFiscal"
             value={notaFiscal}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setNotaFiscal(e.target.value)
-            }
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotaFiscal(e.target.value)}
             flex={undefined}
             onSearch={undefined}
-            maxLength={undefined}
-          />
+            maxLength={20} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
 
           <InputForm
             label="Produto"
             name="produto"
             value={produto}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              setProduto(e.target.value)
-            }
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setProduto(e.target.value)}
             flex={undefined}
             onSearch={undefined}
-            maxLength={undefined}
-          />
+            maxLength={20} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
 
           {/* Botões */}
           <div
@@ -372,33 +506,26 @@ export default function RelRec(): JSX.Element {
           >
             <BotaoPadrao type="submit" label="Consultar" onClick={undefined} tipo='verde' />
             <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
-            <Link href="/cadastro/consulped">
-              <Button type="button" className="btn btn-danger">
-                Finaliza Pedido
-              </Button>
-            </Link>
+            <BotaoPadrao type="button" label="Finalizar Reccebimento" onClick={finalizarRecebimento} tipo='vermelho' />
+
           </div>
         </div>
         {/* Gráfico de Pizza à direita */}
-        <div style={{
-          width: '250px',
-          minWidth: '250px',
-          marginTop: 0, // remove o deslocamento vertical
-          background: '#fff',
-          borderRadius: '12px',
-          boxShadow: '0 2px 12px #0001',
-          padding: '1.5rem',
-          display: 'flex',
-          alignItems: 'flex-start', // topo
-          justifyContent: 'center'
-        }}>
-          <PieChart
-            data={pieData}
-            label={({ dataEntry }) => `${dataEntry.title}: ${Math.round(dataEntry.percentage)}%`}
-            labelStyle={{ fontSize: '5px', fontFamily: 'sans-serif' }}
-            radius={42}
-            segmentsShift={(index) => (index === 0 ? 5 : 0)}
-          />
+        <div
+          style={{
+            width: '150',
+            minWidth: '150',
+            marginTop: 0,
+            background: '#fff',
+            borderRadius: '12px',
+            boxShadow: '0 2px 12px #0001',
+            padding: '1.5rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center'
+          }}
+        >
+          <ChartApexWrapper totalRecebidoReal={totalRecebidoReal} restanteReal={restanteReal} />
         </div>
       </div>
       {/* Tabela de dados */}
@@ -416,19 +543,57 @@ export default function RelRec(): JSX.Element {
             { chave: 'nota_fiscal', titulo: 'Nota Fiscal' },
             { chave: 'status', titulo: 'Status' },
             { chave: 'tipo', titulo: 'Tipo' },
-            { chave: 'data_insert', titulo: 'Data' },
+            { chave: 'data_insert', titulo: 'Data', render: (valor) => formatarData(valor) },
             { chave: 'produto', titulo: 'Produto' },
             { chave: 'quantidade_a_receber', titulo: 'Quantidade a Receber' },
             { chave: 'quantidade_recebida', titulo: 'Quantidade Recebida' },
             { chave: 'uz', titulo: 'Uz' },
           ]}
-          dados={dados.length > 0 ? dados : [{ codigo: '', nota_fiscal: '', status: '', tipo: '', data_insert: '', produto: '', quantidade_a_receber: '', quantidade_recebida: '', uz: '' }]}
-          onEditar={() => {}}
-          onDeletar={() => {}}
+          dados={dados.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina)} // Paginação aplicada aqui
+          onEditar={() => { } }
+          onDeletar={() => { } }
           desativarEdicao={true}
           desativarExclusao={true}
-          camposNaoEditaveis={['codigo', 'nota_fiscal']}
+          camposNaoEditaveis={['codigo', 'nota_fiscal']} apiEndpoint={''}        
         />
+
+        {/* Paginação Bootstrap */}
+        <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
+	<ul className="pagination">
+		{/* "Anterior" visível até a quinta página */}
+		<li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
+			<button
+				className="page-link"
+				onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
+			>
+				Anterior
+			</button>
+		</li>
+		{/* Mostra apenas as primeiras 5 páginas */}
+		{Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+			const pagina = i + 1;
+			return (
+				<li key={pagina} className={`page-item${paginaAtual === pagina ? ' active' : ''}`}>
+					<button
+						className="page-link"
+						onClick={() => setPaginaAtual(pagina)}
+					>
+						{pagina}
+					</button>
+				</li>
+			);
+		})}
+		{/* "Próximo" para navegar após a quinta página */}
+		<li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
+			<button
+				className="page-link"
+				onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
+			>
+				Próximo
+			</button>
+		</li>
+	</ul>
+</nav>
       </div>
     </form>
   );

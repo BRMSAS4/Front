@@ -1,7 +1,6 @@
 .container {
   max-width: 1400px;        /* Largura máxima do container, impede que fique muito largo em telas grandes */
   margin: 16px 0 40px 32px; /* Espaçamento externo: topo, direita, baixo, esquerda. Deixa o container afastado do topo e encostado à esquerda */
-  background: #f5f6fa;  /* Cor de fundo suave para destacar o formulário (comentado, pode ativar se quiser) */
   padding: 32px 24px;       /* Espaçamento interno: topo/baixo 32px, laterais 24px */
   border-radius: 16px;      /* Bordas arredondadas para visual moderno */
   box-shadow: 0 2px 16px rgba(0,0,0,0.08); /* Sombra leve para destacar o container do fundo */
@@ -48,13 +47,14 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 24px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Ajusta dinamicamente o número de colunas */
+  gap: 12px 16px; /* Reduzido o espaçamento entre linhas e colunas */
+  margin-bottom: 16px; /* Reduzido o espaço inferior */
 }
 .grid > div {
   display: flex;
   flex-direction: column;
+  gap: 4px; /* Reduzido o espaço entre o label e o campo */
 }
 
 /* Alinha label e checkbox lado a lado para campos do tipo checkbox */
@@ -72,24 +72,41 @@
   color: #333;
 }
 .input {
-  padding: 8px;
+  padding: 6px; /* Reduzido o padding interno do campo */
   border: 1px solid #ccc;
-  border-radius: 6px;
+  border-radius: 4px; /* Bordas mais suaves */
   background: #f5f6fa;
-  font-size: 1rem;
+  font-size: 0.9rem; /* Reduzido o tamanho da fonte */
 }
 .input:focus {
   outline: 2px solid #1976d2;
+}
+.botoes {
+  display: flex;
+  gap: 8px; /* Reduzido o espaço entre os botões */
+  justify-content: flex-end; /* Alinha os botões à direita */
+  margin-top: 16px; /* Reduzido o espaço superior */
 }
 @media (max-width: 700px) {
   .container {
     padding: 16px 4px;
   }
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr; /* Uma coluna em telas menores */
+    gap: 10px; /* Ajustado o espaçamento para telas pequenas */
   }
   .botoes {
-    flex-direction: column;
+    flex-direction: column; /* Botões empilhados em telas menores */
     gap: 10px;
   }
+}
+
+.containerRelatorio {
+  background: #f5f6fa; /* Cor de fundo padrão para relatórios */
+  border: 2px solid #000000;
+}
+
+.containerCadastro {
+  background: #f5f6fa; /* Cor de fundo vermelho claro para cadastros */
+  border: 2px solid #ff4d4d; /* Borda vermelha para destacar */
 }

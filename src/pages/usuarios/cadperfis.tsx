@@ -10,6 +10,7 @@ import { useUserContext } from '@/contexts/UserContext';
 import Link from 'next/link';
 import FormCad from '@/components/Form/FormCad';
 import SelectModal from '@/components/GetApi/ModalGet';
+import ButtonPadrao from '@/components/Button/BotaoPadrao';
 
 type FormState = {
   empresa: string;
@@ -102,22 +103,32 @@ export default function CadastroPerfis(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: (
+        <span>
+          <strong>Empresa</strong> <span style={{ color: 'red' }}>*</span>
+        </span>
+      ),
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
-      onSearch: () => setShowModalEmpresa(true)
+      onSearch: () => setShowModalEmpresa(true),
+      isRequired: true,
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: (
+        <span>
+          <strong>Filial</strong> <span style={{ color: 'red' }}>*</span>
+        </span>
+      ),
       value: form.filial,
       onChange: handleChange,
       type: 'text',
-      onSearch: () => setShowModalFilial(true)
+      onSearch: () => setShowModalFilial(true),
+      isRequired: true,
     },
-    { name: 'codigo', label: 'Código', value: form.codigo || '', onChange: handleChange, type: 'text' },
-    { name: 'descricao', label: 'Descrição', value: form.descricao || '', onChange: handleChange, type: 'text' },
+    { name: 'codigo', label: <strong>Código</strong>, value: form.codigo || '', onChange: handleChange, type: 'text' },
+    { name: 'descricao', label: <strong>Descrição</strong>, value: form.descricao || '', onChange: handleChange, type: 'text' },
   ];
 
   return (
@@ -125,18 +136,18 @@ export default function CadastroPerfis(): JSX.Element {
       <FormCad
         fields={fields}
         onSubmit={handleSubmit}
-        caminho="cadastro > grupo"
+        caminho="cadastro > perfil"
       >
-        <button type="button" onClick={() => router.back()}>Cancelar</button>
-        <button type="submit">Salvar</button>
+        <ButtonPadrao type="ButtonPadrao" label="Cancelar" onClick={() => router.back()} tipo='vermelho' />
+        <ButtonPadrao type="submit" label="Salvar" color="primary" tipo='verde'/>
         <Link href="/menupage/cadperfil">
-          <button type="button">Cadastrar Perfis</button>
+          <ButtonPadrao type="ButtonPadrao" label="Cadastrar Perfis" onClick={undefined} />
         </Link>
       </FormCad>
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm(prev => ({
@@ -152,7 +163,7 @@ export default function CadastroPerfis(): JSX.Element {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm(prev => ({

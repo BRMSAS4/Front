@@ -2,10 +2,12 @@
 import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/contexts/ThemeContext';
-import { format } from 'date-fns';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
+import { ReactNotifications } from 'react-notifications-component';
+import addNotification from '@/components/Notificacao/notification';
+
 import { Button } from 'react-bootstrap';
 
 import * as XLSX from 'xlsx';
@@ -26,7 +28,7 @@ interface Filial {
   nome_fantasia: string;
 }
 
-interface Dado {
+interface Dado { 
     selecionado?: boolean; // PARA O CHECKBOX
     cliente: string;
     armazem: string;
@@ -43,6 +45,10 @@ interface FormData {
   pedido: string;
   armazem: string;
   cliente: string;
+  analise?: boolean;
+  status?: string; // Novo filtro
+  data?: string;   // Novo filtro
+  codigo?: string; // Novo filtro
 }
 
 
@@ -66,6 +72,7 @@ export default function LibPed() {
   });
 
     const [dados, setDados] = useState<Dado[]>([]);
+    const [analiseData, setAnaliseData] = useState<any[]>([]); // Inicializar como array vazio
 
     const ordemColunas: (keyof Dado)[] = [
     'selecionado',
@@ -99,19 +106,19 @@ export default function LibPed() {
     }));
   }, [empresaSelecionada, filialSelecionada]);
 
-  // Dispara a consulta automaticamente quando empresa e filial estão preenchidos
+  {/*} Dispara a consulta automaticamente quando empresa e filial estão preenchidos
   useEffect(() => {
     if (form.empresa && form.filial) {
       handleConsulta();
     }
-  }, [form.empresa, form.filial]);
+  }, [form.empresa, form.filial]);*/}
 
   // Valida token uma vez ao carregar a página
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('danger', 'Sessão expirada', 'Faça login novamente.');
         router.push('/');
       }
     };
@@ -126,22 +133,28 @@ export default function LibPed() {
     }));
   };
   
+  const handleCheckboxChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, checked } = e.target; // Usar "checked" para checkboxes
+    setForm((prev) => ({
+      ...prev,
+      [name]: checked, // Atualizar o estado com o valor booleano
+    }));
+  };
+
   const handleConsulta = async () => {
     try {
-      const { empresa, filial, pedido , armazem} = form;
+      const { empresa, filial, pedido, armazem, status, data, codigo } = form;
 
-      if (!empresa || !filial) {
-        alert('Selecione empresa e filial antes de consultar.');
+      if (!empresa || !filial || !armazem) {
+        addNotification('warning', 'Erro', 'Selecione empresa, filial e armazém antes de consultar.');
         return;
       }
-
-      //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
 
       const endpoint = `/pedido/?empresa=${empresa}&filial=${filial}&tipo=${pedido}`;
       const resultado = await apiClient.get(endpoint);
 
       if (!resultado.success) {
-        alert(`❌ Erro na consulta: ${resultado.error}`);
+        addNotification('danger', 'Erro na consulta', resultado.error);
         console.error('Detalhe do erro:', resultado.detail);
         return;
       }
@@ -149,7 +162,7 @@ export default function LibPed() {
       const json = resultado.data.results;
 
       if (!Array.isArray(json)) {
-        alert('A resposta da API não é um array.');
+        addNotification('danger', 'Erro', 'A resposta da API não é um array.');
         console.error('Resposta inesperada da API:', json);
         return;
       }
@@ -174,47 +187,36 @@ export default function LibPed() {
       setDados(dadosFiltrados);
     } catch (error) {
       console.error('Erro ao consultar API:', error);
-      alert('Erro ao consultar API. Veja o console para detalhes.');
+      addNotification('danger', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
     }
   }; // ← fechamento final aqui
 
   const finalizarPedido = async () => {
     const selecionados = dados.filter(d => d.selecionado);
-    //const [logPedidosBloqueados, setLogPedidosBloqueados] = useState<{ [codigo: string]: string }>({});
-
-    //const { empresa, filial, pedido } = form;
-    //console.log(selecionados,  'selecionados')
 
     const dadosfinais = {
-      //armazem: selecionados.map(d => d.armazem),
       ...form,
       pedido: selecionados.map(d => d.codigo),
     };
 
-    console.log(dadosfinais, 'dados finais')
-
-
     if (selecionados.length === 0) {
-      alert('Selecione pelo menos um pedido para liberar.');
+      addNotification('warning', 'Erro', 'Selecione pelo menos um pedido para liberar.');
       return;
     }
 
     try {
       const respostaLog = await apiClient.post('/pedido/liberacao/', dadosfinais);
-      console.log(dadosfinais, 'dados enviados')
       if (respostaLog?.data?.pedidos_bloqueados) {
         setLogPedidosBloqueados(respostaLog.data.pedidos_bloqueados);
       } else {
         setLogPedidosBloqueados({});
       }
 
-      console.log('Resposta da API:', respostaLog);
-
-      alert('Liberação feita com sucesso!');
+      addNotification('success', 'Sucesso', 'Liberação feita com sucesso!');
       await handleConsulta();
     } catch (error) {
       console.error('Erro ao consultar API:', error);
-      alert('Erro ao consultar API. Veja o console para detalhes.');
+      addNotification('danger', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
     }
   };
 
@@ -248,6 +250,27 @@ export default function LibPed() {
     e.preventDefault();
     handleConsulta();
   };
+
+  const fetchAnaliseData = async () => {
+    try {
+      const response = await apiClient.get('/analise/data'); // Substituir pelo endpoint correto
+      setAnaliseData(response.data);
+    } catch (error) {
+      console.error('Erro ao buscar dados de análise:', error);
+    }
+  };
+
+  // Buscar dados de análise quando o checkbox for marcado
+  useEffect(() => {
+    if (form.analise) {
+      fetchAnaliseData();
+    }
+  }, [form.analise]);
+
+  // Lógica de paginação
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const itensPorPagina = 20; // Alterado para exibir 20 itens por página
+  const totalPaginas = Math.ceil(dados.length / itensPorPagina);
 
 return (
     <form
@@ -288,15 +311,19 @@ return (
             alignItems: 'center'
           }}>
             {/* Empresa */}
-            <InputForm
-              label="Empresa"
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Empresa <span style={{ color: 'red' }}>*</span>
+              </label>
+              <InputForm
+              label=""
               name="empresa"
               value={form.empresa}
               onChange={handleChange}
               maxLength={2}
               onSearch={() => setShowModalEmpresa(true)}
-              flex={undefined}
-            />
+              flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
+            </div>
             {showModalEmpresa && (
               <SelectModal
                 title="Selecionar Empresa"
@@ -311,18 +338,22 @@ return (
             )}
 
             {/* Filial */}
-            <InputForm
-              label="Filial"
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Filial <span style={{ color: 'red' }}>*</span>
+              </label>
+              <InputForm
+              label=""
               name="filial"
               value={form.filial}
               onChange={handleChange}
               maxLength={4}
               onSearch={() => {
-                if (!form.empresa) return alert('Selecione primeiro uma empresa!');
+                if (!form.empresa) return addNotification({ title: 'Atenção', message: 'Selecione primeiro uma empresa!', type: 'warning' });
                 setShowModalFilial(true);
-              }}
-              flex={undefined}
-            />
+              } }
+              flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
+            </div>
             {showModalFilial && (
               <SelectModal
                 title="Selecionar Filial"
@@ -336,36 +367,101 @@ return (
               />
             )}
 
-            {/* Tipo Pedido */}
-            <InputForm
-              label="Tipo Pedido:"
-              name="pedido"
-              value={form.pedido}
-              onChange={handleChange}
-              flex={undefined}
-              maxLength={undefined}
-              onSearch={undefined}
-            />
-
-            <InputForm
-              label="Armazem:"
+            {/* Armazém */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Armazém <span style={{ color: 'red' }}>*</span>
+              </label>
+              <InputForm
+              label=""
               name="armazem"
               value={form.armazem}
               onChange={handleChange}
               flex={undefined}
-              maxLength={undefined}
-              onSearch={undefined}
-            />
+              maxLength={5}
+              onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
+            </div>
+
+            {/* Tipo Pedido */}
+            <InputForm
+            label="Tipo Pedido:"
+            name="pedido"
+            value={form.pedido}
+            onChange={handleChange}
+            flex={undefined}
+            maxLength={5}
+            onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
 
             <InputForm
-              label="Cliente:"
-              name="cliente"
-              value={form.cliente}
+            label="Cliente:"
+            name="cliente"
+            value={form.cliente}
+            onChange={handleChange}
+            flex={undefined}
+            maxLength={6}
+            onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
+
+            {/* Novo campo: Status */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Status:
+              </label>
+              <select
+                name="status"
+                value={form.status || ''}
+                onChange={handleChange}
+                style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc' }}
+              >
+                <option value="">Todos</option>
+                <option value="liberado">Liberado</option>
+                <option value="pendente">Pendente</option>
+                <option value="bloqueado">Bloqueado</option>
+              </select>
+            </div>
+
+            {/* Novo campo: Data */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Data:
+              </label>
+              <InputForm
+              label=""
+              name="data"
+              type="date"
+              value={form.data || ''}
               onChange={handleChange}
               flex={undefined}
               maxLength={undefined}
-              onSearch={undefined}
-            />
+              onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
+            </div>
+
+            {/* Novo campo: Código */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Código:
+              </label>
+              <InputForm
+              label=""
+              name="codigo"
+              value={form.codigo || ''}
+              onChange={handleChange}
+              flex={undefined}
+              maxLength={6}
+              onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
+            </div>
+            
+            <label style={{ fontWeight: 'bold', color: '#000' }}>
+              Análise:
+            </label>
+            <InputForm
+            label=""
+            name="analise"
+            value={form.analise}
+            type="checkbox"
+            onChange={handleCheckboxChange} // Usar a função corrigida
+            flex={undefined}
+            maxLength={undefined}
+            onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
 
             {/* Botões */}
             <div
@@ -401,7 +497,11 @@ return (
                 onClick={async () => {
                   const selecionados = dados.filter(d => d.selecionado && d.status === 'BLOQUEADO');
                   if (selecionados.length === 0) {
-                    alert('Selecione pelo menos um pedido com status BLOQUEADO para desbloquear.');
+                    addNotification(
+                      'warning',
+                      'Atenção',
+                      'Selecione pelo menos um pedido com status BLOQUEADO para desbloquear.'
+                    );
                     return;
                   }
                   try {
@@ -413,10 +513,14 @@ return (
                       const resposta = await apiClient.patch(endpoint, payload);
                       console.log('Desbloqueio:', endpoint, payload, resposta);
                     }
-                    alert('Pedidos desbloqueados com sucesso!');
+                    addNotification('success', 'Sucesso', 'Pedidos desbloqueados com sucesso!');
                     await handleConsulta();
                   } catch (error) {
-                    alert('Erro ao desbloquear pedidos. Veja o console para detalhes.');
+                 addNotification(
+                      'warning',
+                      'Atenção',
+                      'Erro ao desbloquear pedidos. Veja o console para detalhes.'
+                    );
                     console.error('Erro PATCH:', error);
                   }
                 }}
@@ -465,7 +569,7 @@ return (
                       key={index}
                       style={{
                         padding: '0.5rem',
-                        backgroundColor: '#b7e5ff',
+                        backgroundColor: '#bee3f8',
                         border: '1px solid #000',
                         color: '#000',
                       }}
@@ -487,7 +591,7 @@ return (
                 </tr>
               </thead>
               <tbody>
-                {dados.map((item, index) => (
+                {dados.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina).map((item, index) => (
                   <tr
                     key={index}
                     style={{
@@ -525,9 +629,59 @@ return (
               </tbody>
             </table>
           </div>
+
+          {/* Paginação Bootstrap */}
+          <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
+            <ul className="pagination">
+              <li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
+                <button
+                  className="page-link"
+                  onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
+                >
+                  Anterior
+                </button>
+              </li>
+              {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+                const pagina = i + 1 + Math.max(0, Math.min(totalPaginas - 5, paginaAtual - 3));
+                return (
+                  <li key={pagina} className={`page-item${paginaAtual === pagina ? ' active' : ''}`}>
+                    <button
+                      className="page-link"
+                      onClick={() => setPaginaAtual(pagina)}
+                    >
+                      {pagina}
+                    </button>
+                  </li>
+                );
+              })}
+              {totalPaginas > 5 && paginaAtual < totalPaginas - 2 && (
+                <>
+                  <li className="page-item disabled">
+                    <span className="page-link">...</span>
+                  </li>
+                  <li className={`page-item${paginaAtual === totalPaginas ? ' active' : ''}`}>
+                    <button
+                      className="page-link"
+                      onClick={() => setPaginaAtual(totalPaginas)}
+                    >
+                      {totalPaginas}
+                    </button>
+                  </li>
+                </>
+              )}
+              <li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
+                <button
+                  className="page-link"
+                  onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
+                >
+                  Próximo
+                </button>
+              </li>
+            </ul>
+          </nav>
         </div>
 
-        {/* Pedidos Bloqueados - log, à direita da principal */}
+        {/* Seção condicional: Pedidos Bloqueados ou Análise */}
         <div
           className="col-xl-4"
           style={{
@@ -536,45 +690,88 @@ return (
             boxShadow: '0 2px 12px #0001',
             padding: '1.5rem',
             minWidth: 0,
-            flex: 1, // ocupa menos espaço
+            flex: 1,
             marginLeft: '0',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-start',
-            alignSelf: 'flex-start', // garante topo
+            alignSelf: 'flex-start',
           }}
         >
-          <h2 style={{
-            fontSize: '1.1rem',
-            color: '#000000',
-            fontWeight: 700,
-            marginBottom: '1rem'
-          }}>Pedidos Bloqueados:</h2>
-          <div style={{ overflowX: 'auto', borderRadius: '5px', border: '1px solid #1976d2' }}>
-            <table className="tabela-liberacao" style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Pedido</th>
-                  <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Motivo</th>
-                </tr>
-              </thead>
-              <tbody>
-                  {Object.entries(logPedidosBloqueados).map(([pedido, motivo], index) => (
-                    <tr key={index}>
-                      <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{pedido}</td>
-                      <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{motivo}</td>
-                    </tr>
-                  ))}
-                  {Object.keys(logPedidosBloqueados).length === 0 && (
+          {form.analise ? (
+            <>
+              <h2 style={{
+                fontSize: '1.1rem',
+                color: '#000000',
+                fontWeight: 700,
+                marginBottom: '1rem'
+              }}>
+                Análise
+              </h2>
+              <div style={{ overflowX: 'auto', borderRadius: '5px', border: '1px solid #1976d2' }}>
+                <table className="tabela-analise" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
                     <tr>
-                      <td colSpan={2} style={{ padding: '0.5rem', border: '1px solid #ccc', textAlign: 'center' }}>
-                        Nenhum log de pedido bloqueado.
-                      </td>
+                      <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Campo</th>
+                      <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Valor</th>
                     </tr>
-                  )}
-                </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {Array.isArray(analiseData) && analiseData.length > 0 ? ( // Verificar se é um array e se possui itens
+                      analiseData.map((item, index) => (
+                        <tr key={index}>
+                          <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{item.campo}</td>
+                          <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{item.valor}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={2} style={{ padding: '0.5rem', border: '1px solid #ccc', textAlign: 'center' }}>
+                          Nenhum dado de análise disponível.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 style={{
+                fontSize: '1.1rem',
+                color: '#000000',
+                fontWeight: 700,
+                marginBottom: '1rem'
+              }}>
+                Pedidos Bloqueados
+              </h2>
+              <div style={{ overflowX: 'auto', borderRadius: '5px', border: '1px solid #1976d2' }}>
+                <table className="tabela-liberacao" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr>
+                      <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Pedido</th>
+                      <th style={{ padding: '0.5rem', backgroundColor: '#b7e5ff', border: '1px solid #000' }}>Motivo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(logPedidosBloqueados).map(([pedido, motivo], index) => (
+                      <tr key={index}>
+                        <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{pedido}</td>
+                        <td style={{ padding: '0.5rem', border: '1px solid #ccc' }}>{motivo}</td>
+                      </tr>
+                    ))}
+                    {Object.keys(logPedidosBloqueados).length === 0 && (
+                      <tr>
+                        <td colSpan={2} style={{ padding: '0.5rem', border: '1px solid #ccc', textAlign: 'center' }}>
+                          Nenhum log de pedido bloqueado.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </form>

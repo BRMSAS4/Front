@@ -13,7 +13,6 @@ import CadastroUsuario from '../usuarios/CadastroUsuario';
 import CadastroArmazem from '../estoque/cadarm';
 import CadastroTransportadora from '../cadastros/cadtra';
 import RelUz from '../estoque/RelUz';
-import RelEnd from '../estoque/RelEnd';
 import RelRec  from '../recebimento/RelRec';
 import RelUser from '../relgerais/RelUsers';
 import RelCli from  '../relgerais/RelCli';
@@ -24,7 +23,8 @@ import RelConf from '../missoes/RelConf';
 import RelOs from '../os/RelOs';
 import RelOsItens from '../os/RelOsItens';
 import RelMissoes from '../missoes/RelMissoes';
-//import RelUser from '../usuarios/RelUsers';
+import RelKardex from '../relgerais/RelKardex';
+import RelPallet from '../relgerais/RelPallet';
 import ConsultaProduto from '../relgerais/RelPro';
 import CadastroEmpresa from '../cadastros/cademp';
 import CadastroFilial from '../cadastros/cadfil';
@@ -36,28 +36,38 @@ import CadastroEndereco from '../estoque/cadend';
 import CadastroPerfil from '../usuarios/cadperfil';
 import CadastroPerfis from '../usuarios/cadperfis';
 import CadAmarracao from '../usuarios/cadgpuse';
-import CadTeste from '../recebimento/consulped';
 import CadastroUz from '../estoque/caduz';
 import CadastroPedido from '../recebimento/cadpedi';
-//import CadastroVariacao from '../cadastro/cadvar';
 import CadastroCliente from '../cadastros/cadcli';
 import CadPerfil from '../usuarios/cadgpperf';
 import CadZona from '../estoque/cadzona';
 import CadTpZona from '../estoque/cadtpzona';
 import CadPicking from '../estoque/cadpicking';
 import CadImpressaoEtiquetas from '../conferencia/cadimp';
-import CadastroEtiqueta from '../conferencia/cadetiq';
+
 import HelperImpConsulta from '../conferencia/helperimp';
-import LibPed from '../recebimento/libped';
+import LibPed from '../missoes/libped';
 import LibMissoes from '../missoes/LibMissoes';
-//import TesteLogin from '../cadastro/testelogin';
 import ImpressaoEtiquetas from '../conferencia/impressao';
 import UsuarioXEtiqueta from '../usuarios/usuarioxetiqueta';
+import CadPalete from '../estoque/cadpalete';
 import BotaoOffcanvas from '@/components/Button/BotaoOffcanvas';
 import  SidebarMenu  from '@/components/SidebarMenu/SidebarMenu';
+import RelExpedicao from '../expedicao/consulexped';
+import ConsultaImpressora from '../impressao/consimp';
+import CadastroGrupoUsuario from '../usuarios/perfilgroup';
+import RelZona from '../relgerais/RelZona';
+import CadastroEtiqueta from '../conferencia/cadetiq';
+import AmarraEtiqueta from '../impressao/amarraetiq';
+import RelatorioOrdemProd from '../recebimento/relop';
+import ImportarInventario from '../inventario/impinventario';
+import RelEnd from '../estoque/RelEnd';
+import Apa from '../estoque/teste';
+//import { addNotification } from '@/components/Notificacao/notification';
+//import RelTeste from '../relatorios/RelTeste'; // Certifique-se de que o caminho está correto
 
 type Pagina =
-  | ''
+  | 'teste'
   | 'reluz'
   | 'relend'
   | 'relrec'
@@ -102,7 +112,18 @@ type Pagina =
   | 'cadgpperf'
   | 'libped'
   | 'helperimp'
-  | 'usuarioxetiqueta';
+  | 'usuarioxetiqueta'
+  | 'consimp'
+  | 'consulexped'
+  | 'perfilgroup'
+  | 'relzona'
+  | 'cadpalete'
+  | 'amarraetiq'
+  | 'relop'
+  | 'notification'
+  | 'impinventario'
+  | 'relpallet'
+  | 'relkardex';
 
 export default function PainelPrincipal() {
   const [paginaAtual, setPaginaAtual] = useState<Pagina>('');
@@ -147,7 +168,6 @@ export default function PainelPrincipal() {
   const renderConteudo = () => {
     switch (paginaAtual) {
       case 'reluz': return <RelUz />;
-      case 'relend': return <RelEnd />;
       case 'relrec': return <RelRec />;
       case 'consulta': return <ConsultaProduto />;
       case 'caduser': return <CadastroUsuario />;
@@ -163,10 +183,9 @@ export default function PainelPrincipal() {
       case 'cadperfil': return <CadastroPerfil />;
       case 'cadperfis': return <CadastroPerfis />;
       case 'cadgpuse': return <CadAmarracao />;
-      case 'consulped': return <CadTeste />;
+      case 'consulped': return <LibPed />;
       case 'cadpedi': return <CadastroPedido />;
       case 'caduz': return <CadastroUz />;
-      //case 'cadvar': return <CadastroVariacao />;
       case 'cadcli': return <CadastroCliente />;
       case 'cadperf': return <CadPerfil />;
       case 'cadzona': return <CadZona />;
@@ -185,15 +204,24 @@ export default function PainelPrincipal() {
       case 'cadped': return <CadastroPedido />;
       case 'relrec': return <RelRec />;
       case 'libped': return <LibPed />;
-      //case 'cadped': return <LibPed />;
       case 'libmissoes': return <LibMissoes />;
-      //case 'testelogin': return <TesteLogin />;
       case 'impressao': return <ImpressaoEtiquetas />;
       case 'cadetiq': return <CadastroEtiqueta />;
       case 'cadgpperf': return <CadPerfil />;
       case 'helperimp': return <HelperImpConsulta />;
       case 'usuarioxetiqueta': return <UsuarioXEtiqueta />;
-      default: return <p>Selecione uma opção no menu.</p>;
+      case 'teste': return <Apa />;
+      case 'amarraetiq': return <AmarraEtiqueta />;
+      case 'perfilgroup': return <CadastroGrupoUsuario />;
+      case 'consulexped': return <RelExpedicao />;
+      case 'relop': return <RelatorioOrdemProd />;
+      case 'cadpalete': return <CadPalete />;
+      case 'impinventario': return <ImportarInventario />;
+      case 'relzona': return <RelZona />;
+      case 'relkardex': return <RelKardex />;
+      case 'relpallet': return <RelPallet />;
+      case 'relend': return <RelEnd />;
+      default: {undefined};
     }
   };
   

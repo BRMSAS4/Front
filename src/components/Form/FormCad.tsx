@@ -21,15 +21,30 @@ export interface FormCadProps {
   children?: ReactNode;
   autoComplete?: string;
   caminho?: string;
+  titulo?: string; // Novo campo opcional
+  tipoUso?: 'relatorio' | 'cadastro'; // Novo campo para definir o tipo de uso
 }
 
-const FormCad: React.FC<FormCadProps> = ({ fields, onSubmit, mensagem, tipoMsg, children, autoComplete, caminho }) => {
+const FormCad: React.FC<FormCadProps> = ({ fields, onSubmit, mensagem, tipoMsg, children, autoComplete, caminho, titulo, tipoUso = 'relatorio' }) => {
+  // Define a classe de fundo com base no tipo de uso
+  const containerClass = tipoUso === 'cadastro' ? styles.containerCadastro : styles.containerRelatorio;
+
+  const formatarData = (data: string) => {
+    if (!data) return '';
+    const [ano, mes, dia] = data.split('-');
+    return `${dia}/${mes}/${ano}`;
+  };
+
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${containerClass}`}>
       {caminho && (
         <div className={styles.caminho}>{caminho}</div>
       )}
-      <h2 className={styles.titulo}>Cadastro</h2>
+      {titulo !== undefined ? (
+        <h2 className={styles.titulo}>{titulo}</h2>
+      ) : (
+        <h2 className={styles.titulo}>Cadastro</h2>
+      )}
       <div className={styles.card}>
         {mensagem && (
           <div className={tipoMsg === 'sucesso' ? styles.sucesso : styles.erro}>{mensagem}</div>
@@ -52,11 +67,10 @@ const FormCad: React.FC<FormCadProps> = ({ fields, onSubmit, mensagem, tipoMsg, 
               ) : (
                 <div key={field.name}>
                   {/* Renderiza InputForm para campos de texto */}
-                  {/* ...existing code... */}
                   <InputForm
                     label={field.label}
                     name={field.name}
-                    value={field.value}
+                    value={field.type === 'date' ? formatarData(field.value as string) : field.value}
                     onChange={field.onChange}
                     type={field.type || 'text'}
                     maxLength={(field as any).maxLength}

@@ -1,6 +1,6 @@
 // src/services/apiClient.ts
 
-const BASE_URL = 'http://159.65.242.223:8003/api/v1';
+const BASE_URL = 'http://209.97.151.222:8003/api/v1';
 
 function getToken() {
   return localStorage.getItem('accessToken');
@@ -41,8 +41,13 @@ async function request(endpoint: string, method = 'GET', data?: any) {
 
 // Exportando métodos padrão
 export const apiClient = {
-  get: (endpoint: string) => request(endpoint, 'GET'),
-  post: (endpoint: string, data?: any) => request(endpoint, 'POST', data),
+  get: (endpoint: string, p0?: { params: { empresa: string; filial: string; }; }) => request(endpoint, 'GET'),
+  post: (endpoint: string, data?: any, p0?: {
+  headers: {
+    'Content-Type': string; Authorization //159.65.242.223:8003/api/v1';
+      : string;
+  };
+}) => request(endpoint, 'POST', data),
   patch: (endpoint: string, data?: any) => request(endpoint, 'PATCH', data),
   delete: (endpoint: string, data?: any) => request(endpoint, 'DELETE', data),
 };

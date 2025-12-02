@@ -1,0 +1,9 @@
+{
+  "entryPoints": ["src/pages/recebimento/cadpedi.tsx"],
+  "out": "docs",
+  "tsconfig": "tsconfig.json",
+  "includeVersion": true,
+  "excludeExternals": true,
+  "excludePrivate": true,
+  "excludeProtected": true
+}

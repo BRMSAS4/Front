@@ -5,13 +5,15 @@ import { refreshTokenIfNeeded } from '@/services/auth';
 import { apiGet } from '@/services/api/apiGet';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
+import { addNotification } from '@/components/Notificacao/notification';
 
 import SelectModal from '@/components/GetApi/ModalGet';
 import Head from 'next/head';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import FormCad from '@/components/Form/FormCad';
-
+import TabelaGenerica from '@/components/TabelaGenerica/TabelaGenerica';
+import React from 'react';
 
 interface Empresa {
   id: number;
@@ -33,8 +35,23 @@ interface FormZona {
     final: string;
     codigo: string;
     descricao: string;
-    status: string;
+    status: boolean;
 }
+
+// Definir o tipo Coluna
+interface Coluna {
+  chave: string;
+  titulo: string;
+}
+
+const colunasRelatorio: Coluna[] = [
+  { chave: 'empresa', titulo: 'Empresa' },
+  { chave: 'filial', titulo: 'Filial' },
+  { chave: 'codigo', titulo: 'Código' },
+  { chave: 'descricao', titulo: 'Descrição' },
+  { chave: 'ativo', titulo: 'Ativo' },
+  { chave: 'fixo', titulo: 'Fixo' },
+];
 
 export default function CadZona() {
   const router = useRouter();
@@ -77,15 +94,15 @@ export default function CadZona() {
     final: '',
     codigo: '',
     descricao: '',
-    status: '',
+    status: true,
   });
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, value, maxLength } = e.target;
+    const { name, value, type, checked, maxLength } = e.target;
 
     setForm(prev => ({
       ...prev,
-      [name]: value,
+      [name]: type === 'checkbox' ? checked : value,
     }));
 
     setLimiteAtingido(prev => ({
@@ -97,25 +114,41 @@ export default function CadZona() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
+    // Validação obrigatória para todos os campos exceto status
+    if (
+      !form.empresa ||
+      !form.filial ||
+      !form.armazem ||
+      !form.inicio ||
+      !form.final ||
+      !form.codigo ||
+      !form.descricao
+    ) {
+      addNotification('warning', 'Campos obrigatórios', 'Todos os campos são obrigatórios!');
+      return;
+    }
+
     const token = localStorage.getItem('accessToken');
     const headers = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     };
 
-      console.log(form)
-
-      //const dadosParaEnvio = {form};
+    try {
       const resultado = await apiClient.post('/endereco-zona/', form);
 
       if (resultado.success) {
-        alert('✅ Zona cadastrada com sucesso!');
+        addNotification('success', 'Sucesso', 'Zona cadastrada com sucesso!');
         console.log('Resposta da API:', resultado.data);
       } else {
-        alert(`❌ Erro ao cadastrar Zona: ${resultado.error}`);
+        addNotification('danger', 'Erro', `Erro ao cadastrar Zona: ${resultado.error}`);
         console.error('Detalhe do erro:', resultado.detail);
       }
-    };
+    } catch (error) {
+      console.error('Erro ao enviar os dados:', error);
+      addNotification('danger', 'Erro', 'Erro ao enviar os dados. Verifique o console para mais detalhes.');
+    }
+  };
 
 
   // Função para limpar o formulário
@@ -128,7 +161,7 @@ export default function CadZona() {
       final: '',
       codigo: '',
       descricao: '',
-      status: '',
+      status: true,
     });
   }
 
@@ -136,7 +169,12 @@ export default function CadZona() {
   const fields = [
     {
       name: 'empresa',
-      label: 'Empresa',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -146,7 +184,12 @@ export default function CadZona() {
     },
     {
       name: 'filial',
-      label: 'Filial',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -162,7 +205,12 @@ export default function CadZona() {
     },
     {
       name: 'armazem',
-      label: 'Armazém',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Armazém</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.armazem,
       onChange: handleChange,
       type: 'text',
@@ -170,7 +218,12 @@ export default function CadZona() {
     },
     {
       name: 'inicio',
-      label: 'Inicio',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Início</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.inicio,
       onChange: handleChange,
       type: 'text',
@@ -186,7 +239,12 @@ export default function CadZona() {
     },
     {
       name: 'codigo',
-      label: 'Código',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Código</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.codigo,
       onChange: handleChange,
       type: 'text',
@@ -194,7 +252,12 @@ export default function CadZona() {
     },
     {
       name: 'descricao',
-      label: 'Descrição',
+      label: (
+        <>
+          <span style={{ fontWeight: 'bold', color: '#000' }}>Descrição</span>{' '}
+          <span style={{ color: 'red' }}>*</span>
+        </>
+      ),
       value: form.descricao,
       onChange: handleChange,
       type: 'text',
@@ -205,10 +268,41 @@ export default function CadZona() {
       label: 'Status',
       value: form.status,
       onChange: handleChange,
-      type: 'text',
-      autoComplete: 'off',
+      type: 'checkbox',
     },
   ];
+
+  // Corrigir a função renderCampo para atender ao tipo esperado
+  const renderCampo = (coluna: Coluna, valor: any, item?: any): string | JSX.Element => {
+    if (coluna.chave === 'ativo' || coluna.chave === 'fixo') {
+      return valor ? 'Sim' : 'Não';
+    }
+    return valor;
+  };
+
+  // Definir o estado e a função carregarRelatorio
+  const [dadosRelatorio, setDadosRelatorio] = useState<any[]>([]);
+
+  const carregarRelatorio = async () => {
+    try {
+      const query = new URLSearchParams();
+      if (form.empresa) query.append('empresa', form.empresa);
+      if (form.filial) query.append('filial', form.filial);
+
+      const resultado = await apiClient.get(
+        `/endereco-zona/?${query.toString()}`
+      );
+
+      if (resultado.success && resultado.data.results) {
+        setDadosRelatorio(resultado.data.results);
+      } else {
+        addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar relatório:', error);
+      addNotification('danger', 'Erro', 'Erro ao carregar relatório de zonas.');
+    }
+  };
 
   return (
     <>
@@ -218,27 +312,53 @@ export default function CadZona() {
       <FormCad
         fields={fields}
         onSubmit={handleSubmit}
+        titulo="Cadastro da Zona"
         caminho="cadastro > cadastro zona"
       >
-        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end',marginTop: '1rem'  }}>
-        <BotaoPadrao
-          label="Cancelar"
-          onClick={handleCancelar}
-          tipo="vermelho"
-        />
-        <BotaoPadrao
-          label="Salvar"
-          type="submit"
-          onClick={undefined}
-          tipo="verde"
-        />
+        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
+          <BotaoPadrao
+            label="Cancelar"
+            onClick={handleCancelar}
+            tipo="vermelho"
+          />
+          <BotaoPadrao
+            label="Salvar"
+            type="submit"
+            onClick={undefined}
+            tipo="verde"
+          />
         </div>
       </FormCad>
+      {/* Botão de consulta */}
+      <div style={{ marginTop: '1rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <BotaoPadrao
+            label="Filtrar"
+            onClick={carregarRelatorio}
+            tipo="verde"
+          />
+        </div>
+      </div>
+      
+      {/* Relatório de tipos de endereço */}
+      <div style={{ marginTop: '1rem' }}>
+        <h2 style={{ marginBottom: '0.5rem', fontSize: '1.2rem' }}>Relatório de Tipos de Endereço</h2>
+        <TabelaGenerica
+          colunas={colunasRelatorio}
+          dados={dadosRelatorio.length > 0 ? dadosRelatorio : [Object.fromEntries(colunasRelatorio.map(col => [col.chave, '']))]}
+          desativarEdicao={true}
+          desativarExclusao={true}
+          apiEndpoint={''}
+          onEditar={() => {}}
+          onDeletar={() => {}}
+          renderCampo={renderCampo}
+        />
+      </div>
       {/* Modais de seleção fora do FormCad para não quebrar o layout */}
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
-          url="http://159.65.242.223:8003/api/v1/empresa/"
+          url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: Empresa) => {
             setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -250,7 +370,7 @@ export default function CadZona() {
       {showModalFilial && (
         <SelectModal
           title="Selecionar Filial"
-          url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+          url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
           displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(filial: Filial) => {
             setForm({ ...form, filial: filial.codigo });

@@ -1,8 +1,11 @@
 'use client';
-import { useState } from "react";
+//import { useState } from "react";
+import React, { useEffect, useState } from 'react';
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Html, Head, Main, NextScript } from 'next/document';
+import { addNotification } from '@/components/Notificacao/notification';
+
 export default function LoginPage() {
   const [email, setEmail] = useState<string>("");
   const [senha, setSenha] = useState<string>("");
@@ -16,8 +19,8 @@ export default function LoginPage() {
     e.preventDefault();
 
     try {
-      const response = await fetch("http://159.65.242.223:8003/api/v1/accounts/login/", {
-        method: "POST",//http://159.65.242.223:8003/api/v1/
+      const response = await fetch("http://209.97.151.222:8003/api/v1/accounts/login/", {
+        method: "POST",//http://209.97.151.222:8003/api/v1/
         headers: {
           "Content-Type": "application/json",
         },
@@ -32,15 +35,16 @@ export default function LoginPage() {
       if (response.ok) {
         localStorage.setItem("accessToken", accessToken);
         localStorage.setItem("refreshToken", refreshToken);
+        localStorage.setItem("UserName", data.data.username);
         localStorage.setItem("loginTimestamp", Date.now().toString());
 
-        alert("✅ Login bem-sucedido! " + (data.message || ""));
+        addNotification('success', 'Login bem-sucedido', data.message || '');
         router.push('/menupage/menupage');
       } else {
-        alert("❌ Erro no login: " + (data.message || "Verifique os dados."));
+        addNotification('danger', 'Erro no login', data.message || 'Verifique os dados.');
       }
     } catch (err: any) {
-      alert("❌ Erro na requisição: " + err.message);
+      addNotification('danger', 'Erro na requisição', err.message);
     }
   };
 
@@ -228,7 +232,7 @@ export default function LoginPage() {
             bottom: "1rem",
             fontSize: "1rem",
             fontWeight: "bold",
-            color: "#22223b",
+            color: "white",
             letterSpacing: 1,
             textShadow: "0 2px 8px #22223b22"
           }}
@@ -252,9 +256,11 @@ export default function LoginPage() {
             cursor: "pointer",
             fontSize: "1.05rem",
             boxShadow: "0 2px 8px #22223b22",
+            zIndex: 2, // Garante que o botão fique acima de outros elementos
           }}
         >
           {/*isEscuro ? "🌞 Claro" : "🌙 Escuro"*/}
+          
         </button>
       </div>
     </div>

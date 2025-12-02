@@ -1,9 +1,8 @@
 'use client';
-import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, FormEvent, ChangeEvent, SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
-import { format } from 'date-fns'
+import { addNotification } from '@/components/Notificacao/notification';
 import { useUserContext } from '@/contexts/UserContext';
 import { JSX } from 'react/jsx-runtime';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -80,7 +79,7 @@ export default function RelFor(): JSX.Element {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
       if (!token) {
-        alert('Sessão expirada. Faça login novamente.');
+        addNotification('warning', 'Atenção', 'Sessão expirada. Faça login novamente.');
         router.push('/');
       }
     };
@@ -118,13 +117,17 @@ export default function RelFor(): JSX.Element {
 
   const handleConsulta = async (pagina: number = 1) => {
     const { empresa, filial } = form;
-    //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(form, null, 2)}`);
+
+    if (!empresa || !filial) {
+      addNotification('warning', 'Atenção', 'Os campos Empresa e Filial são obrigatórios.');
+      return;
+    }
 
     const endpoint = `/fornecedor/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
     const resultado = await apiClient.get(endpoint);
 
     if (!resultado.success) {
-      alert(`❌ Erro na consulta: ${resultado.error}`);
+      addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
       return;
     }
@@ -132,7 +135,7 @@ export default function RelFor(): JSX.Element {
     const json: any[] = resultado.data.results;
 
     if (!Array.isArray(json)) {
-      alert('A resposta da API não é um array.');
+      addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
       console.error('Resposta inesperada da API:', json);
       return;
     }
@@ -177,7 +180,7 @@ export default function RelFor(): JSX.Element {
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      alert('Nenhum dado disponível para exportar.');
+      addNotification('warning', 'Atenção', 'Nenhum dado disponível para exportar.');
       return;
     }
 
@@ -257,18 +260,22 @@ export default function RelFor(): JSX.Element {
       }}>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <InputForm
-            label="Empresa"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="empresa"
             value={form.empresa}
             onChange={handleChange}
             maxLength={2}
             onSearch={() => setShowModalEmpresa(true)}
-            flex={undefined}
-          />
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="http://159.65.242.223:8003/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresa: Empresa) => {
                 setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -281,7 +288,12 @@ export default function RelFor(): JSX.Element {
 
           {/* Filial */}
           <InputForm
-            label="Filial"
+            label={
+              <>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>
+            }
             name="filial"
             value={form.filial}
             onChange={handleChange}
@@ -289,13 +301,12 @@ export default function RelFor(): JSX.Element {
             onSearch={() => {
               if (!form.empresa) return alert('Selecione primeiro uma empresa!');
               setShowModalFilial(true);
-            }}
-            flex={undefined}
-          />
+            } }
+            flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}          />
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`http://159.65.242.223:8003/api/v1/filial/?empresa=${form.empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
               displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filial: Filial) => {
                 setForm({ ...form, filial: filial.codigo });
@@ -309,7 +320,7 @@ export default function RelFor(): JSX.Element {
             label="Fornecedor"
             name="filtroFornecedor"
             value={filtroFornecedor}
-            onChange={e => setFiltroFornecedor(e.target.value)}
+            onChange={(e: { target: { value: SetStateAction<string>; }; }) => setFiltroFornecedor(e.target.value)}
             maxLength={32}
             flex={undefined}
             onSearch={undefined}
@@ -319,8 +330,7 @@ export default function RelFor(): JSX.Element {
               border: '1px solid #b0bec5',
               fontSize: '1rem',
               width: 140
-            }}
-          />
+            }} placeholder={undefined} estiloColunas={undefined}          />
         </div>
         <div style={{
           display: 'flex',
@@ -344,6 +354,8 @@ export default function RelFor(): JSX.Element {
           dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
           onEditar={() => {}}
           onDeletar={() => {}}
+                    desativarEdicao={true}
+          desativarExclusao={true} apiEndpoint={''}        
           camposNaoEditaveis={['for_empresa', 'for_filial', 'for_codigo']}
           linhaStyle={{ fontSize: '0.90rem', padding: '0.2rem 0.5rem', height: '26px' }}
         />
@@ -360,7 +372,7 @@ export default function RelFor(): JSX.Element {
             </li>
             <li className="page-item">
               <span className="page-link">
-                Página {paginaAtual} de {totalPaginas}
+                 {paginaAtual} {/*de {totalPaginas}*/}
               </span>
             </li>
             <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
