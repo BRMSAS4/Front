@@ -40,11 +40,18 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
   const { empresaSelecionada, filialSelecionada } = useUserContext(); // Obtém empresa e filial do contexto
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
+  const [showModalArmazem, setShowModalArmazem] = useState(false);
+  const [showModalRua, setShowModalRua] = useState(false);
+  const [showModalBloco, setShowModalBloco] = useState(false);
+  const [showModalNivel, setShowModalNivel] = useState(false);  
+  const [showModalTipo, setShowModalTipo] = useState(false);
+  const [showModalBloqueio, setShowModalBloqueio] = useState(false);
   const [filtrosConsulta, setFiltrosConsulta] = useState<any>(null);
   const [dados, setDados] = useState<any[]>([]);
   const [consultado, setConsultado] = useState(false);
   const [paginaAtual, setPaginaAtual] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const [form, setForm] = useState<any>({
     empresa: empresaSelecionada, // Preenche com a empresa do contexto
@@ -79,18 +86,31 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
 
   // Função principal de consulta
   const consultarComFiltros = async (filtros: any, pagina = 1) => {
-    const { empresa, filial, tipo, codigo } = filtros;
+    const { empresa, filial, tipo, rua, bloco, nivel, fixo, bloqueio, uz, sku, codigo } = filtros;
     if (!empresa || !filial) {
       addNotification('warning', 'Atenção', 'Preencha os campos obrigatórios: Empresa e Filial.');
       return;
     }
 
+    setLoading(true); // Indica que o carregamento começou
+
     try {
       const limit = 20; // Define o limite de itens por página
       const offset = (pagina - 1) * limit; // Calcula o offset com base na página atual
-      const endpointUrl = `/relatorio_estoque/saldo_estoque/?empresa=${empresa}&filial=${filial}`;
+      const queryParams = new URLSearchParams({
+        empresa,
+        filial,
+        ...Object.fromEntries(
+          Object.entries({ tipo, rua, bloco, nivel, fixo, bloqueio, uz, sku, codigo })
+            .filter(([_, value]) => value) // Inclui apenas campos preenchidos
+        ),
+        limit: String(limit),
+        offset: String(offset),
+      });
 
-      console.log("🔍 Consultando:", endpointUrl);
+      const endpointUrl = `/relatorio_estoque/saldo_estoque/?${queryParams.toString()}`;
+
+      //("🔍 Consultando:", endpointUrl);
 
       // Chamada da API usando apiClient
       const resultado = await apiClient.get(endpointUrl);
@@ -110,35 +130,44 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
       }
 
       // Processar os dados do retorno
-      const dadosProcessados = json.results.map((item: any) => ({
-        empresa: item.empresa,
-        filial: item.filial,
-        armazem: item.armazem,
-        identificador: item.identificador,
-        tipo: item.tipo,
-        rua: item.rua,
-        bloco: item.bloco,
-        nivel: item.nivel,
-        codigo: item.codigo,
-        fixo: item.fixo ? "Sim" : "Não",
-        capacidade_max: item.capacidade_max,
-        capacidade_min: item.capacidade_min,
-        bloqueio: item.bloqueio,
-        uz: item.uz,
-        sku: item.sku,
-        descricao: item.descricao,
-        qtd: item.qtd,
-        ocupacao: item.ocupacao,
-      }));
+      const dadosProcessados = json.results.map((item: any) => {
+        const picking = `${item.tipo}${item.rua}${item.bloco}${item.nivel}${item.codigo}`;
+        return {
+          empresa: item.empresa,
+          filial: item.filial,
+          armazem: item.armazem,
+          identificador: item.identificador,
+          tipo: item.tipo,
+          rua: item.rua,
+          bloco: item.bloco,
+          nivel: item.nivel,
+          codigo: item.codigo,
+          fixo: item.fixo ? "Sim" : "Não",
+          capacidade_max: item.capacidade_max,
+          capacidade_min: item.capacidade_min,
+          bloqueio: item.bloqueio,
+          uz: item.uz,
+          sku: item.sku,
+          descricao: item.descricao,
+          qtd: item.qtd,
+          ocupacao: item.ocupacao, // Arredonda na segunda casa decimal no retorno da API
+          reservas: item.reservas, // Adiciona o campo "Reservas"
+          metodo: item.tipo === 'PCKG' ? 'picking' : 'endereco',
+          picking: item.tipo === 'PCKG' ? picking : undefined,
+          endereco: `${item.tipo}${item.rua}${item.bloco}${item.nivel}${item.codigo}`,
+        };
+      });
 
       setDados(dadosProcessados);
       setTotalCount(json.count || 0);
       setConsultado(true);
 
-      console.log(`✅ Consulta realizada com sucesso! Página ${pagina} carregada (${json.results.length} registros).`);
+      //(`✅ Consulta realizada com sucesso! Página ${pagina} carregada (${json.results.length} registros).`);
     } catch (error) {
       console.error("Erro ao consultar API:", error);
       addNotification('danger', 'Erro ao consultar API', 'Verifique o console para mais detalhes.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -162,11 +191,6 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
       const canvas = document.getElementById('ocupacaoChart') as HTMLCanvasElement;
       if (!canvas) return; // Verifica se o elemento do canvas existe antes de inicializar o gráfico
 
-      const themeColor = (getComputedStyle(document.body).getPropertyValue('--bs-theme')).trim();
-      const themeColorRgb = (getComputedStyle(document.body).getPropertyValue('--bs-success-bg-subtle')).trim();
-      const gray900 = (getComputedStyle(document.body).getPropertyValue('--bs-gray-900')).trim();
-      const inverse = (getComputedStyle(document.body).getPropertyValue('--bs-inverse')).trim();
-      const inverseRgb = (getComputedStyle(document.body).getPropertyValue('--bs-info-bg-subtle')).trim();
       const themeGreenHex = '#20c997'; // Verde
       const themeRedHex = '#dc3545'; // Vermelho
 
@@ -176,7 +200,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
       chartInstance = new Chart(canvas, {
         type: 'doughnut',
         data: {
-          labels: ['Ocupado (%)', 'Disponível (%)'],
+          labels: [ocupacao + '% Ocupado', (100 - ocupacao) + '% Disponível'],
           datasets: [{
             data: [ocupacao, 100 - ocupacao],
             backgroundColor: [
@@ -184,7 +208,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
               themeGreenHex // Disponível em verde
             ],
             hoverBackgroundColor: [
-              themeRedHex, // Ocupado em vermelho mais forte
+              themeRedHex, // Ocupado em vermelho mais foEmpresarte
               themeGreenHex // Disponível em verde mais forte
             ],
             borderWidth: 0
@@ -209,24 +233,76 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
   }
 
   const handleEditar = async (registro: any) => {
-    const { empresa, filial, armazem, rua, bloco, nivel, codigo } = registro;
+    const { empresa, filial, armazem, rua, bloco, nivel, codigo, tipo, capacidade_max, capacidade_min, bloqueio, fixo, sku } = registro;
 
     if (!empresa || !filial || !armazem || !rua || !bloco || !nivel || !codigo) {
       addNotification('warning', 'Atenção', 'Todos os campos são obrigatórios para edição.');
       return;
     }
 
+    // Validação: Capacidade máxima não pode ser menor que a capacidade mínima
+    if (capacidade_max < capacidade_min) {
+      addNotification('danger', 'Erro de Validação', 'A capacidade máxima não pode ser menor que a capacidade mínima.');
+      return;
+    }
+
+    if (fixo === "Sim" && !sku) {
+      addNotification(
+        'warning',
+        'Atenção',
+        'O código do produto (SKU) é obrigatório quando o campo "Fixo" está marcado como "Sim".'
+      );
+      return; // impede que continue sem SKU
+    }
+
+    if (fixo === "Sim" && sku) {
+      try {
+        const vincularPayload = {
+          empresa,
+          filial,
+          armazem,
+          produto: sku,
+        };
+
+        const pickingvinculo = `${registro.tipo}${registro.rua}${registro.bloco}${registro.nivel}${registro.codigo}`;
+
+        const vincularEndpoint = `/picking/${pickingvinculo}/vincular/`;
+        const vincularResponse = await apiClient.post(vincularEndpoint, vincularPayload);
+
+        if (vincularResponse.success) {
+          addNotification('success', 'Sucesso', 'Produto vinculado com sucesso!');
+        } else {
+          addNotification('danger', 'Erro', `Erro ao vincular produto: ${vincularResponse.detail}`);
+        }
+
+      } catch (error) {
+        console.error('Erro ao vincular produto:', error);
+        addNotification(
+          'danger',
+          'Erro',
+          'Erro ao vincular produto. Verifique o console para mais detalhes.'
+        );
+      }
+    }
+
+
+    //("Registro recebido para edição:", registro); // Adicionado // para depuração
+
     try {
-      const payload = {
-        tipo_bloqueio: registro.bloqueio, // Usa o valor digitado no campo registro.bloqueio
-      };
+      let payload: any;
+      let endpoint: string;
 
-      console.log("🛠️ Editando registro com payload:", payload);
+      if (tipo === 'PCKG') {
+        payload = { capacidade_max, capacidade_min, tipo_bloqueio: bloqueio }; // Incluído o campo SKU
+        endpoint = `/picking/${codigo}/?empresa=${empresa}&filial=${filial}&armazem=${armazem}&rua=${rua}&bloco=${bloco}&nivel=${nivel}`;
+      } else {
+        payload = { capacidade_max, capacidade_min, tipo_bloqueio: bloqueio}; // Incluído o campo SKU
+        endpoint = `/endereco/${codigo}/?empresa=${empresa}&filial=${filial}&armazem=${armazem}&rua=${rua}&bloco=${bloco}&nivel=${nivel}`;
+      }
 
-      const endpoint = `/endereco/${codigo}/?empresa=${empresa}&filial=${filial}&armazem=${armazem}&rua=${rua}&bloco=${bloco}&nivel=${nivel}`;
       const resultado = await apiClient.patch(endpoint, payload);
 
-      console.log("🔄 Editando registro:", endpoint, payload);
+      ////("🔄 Editando registro:", endpoint, payload);
 
       if (resultado.success) {
         addNotification('success', 'Sucesso', 'Registro atualizado com sucesso!');
@@ -262,6 +338,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           Relatório de Saldo em Estoque
         </h5>
 
+
         <form
           onSubmit={handleSubmit}
           style={{
@@ -271,9 +348,13 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
             alignItems: "center", // Alinha os campos verticalmente
           }}
         >
-          {/* Corrigir as propriedades do InputForm */}
           <InputForm
-            label="Empresa"
+            label={
+              <>
+                <span style={{ fontWeight: "bold" }}>Empresa</span>{" "}
+                <span style={{ color: "red" }}>*</span>
+              </>
+            }
             name="empresa"
             placeholder="Selecione a empresa"
             value={form.empresa}
@@ -287,7 +368,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
-              url="/api/v1/empresa/"
+              url="http://209.97.151.222:8003/api/v1/empresa/"
               displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(empresa: Empresa) => {
                 setForm((prev: any) => ({ ...prev, empresa: empresa.codigo, filial: "" }));
@@ -298,7 +379,12 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           )}
 
           <InputForm
-            label="Filial"
+            label={
+              <>
+                <span style={{ fontWeight: "bold" }}>Filial</span>{" "}
+                <span style={{ color: "red" }}>*</span>
+              </>
+            }
             name="filial"
             placeholder="Selecione a filial"
             value={form.filial}
@@ -318,7 +404,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
-              url={`/api/v1/filial/?empresa=${form.empresa}`}
+              url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
               displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
               onSelect={(filial: Filial) => {
                 setForm((prev: any) => ({ ...prev, filial: filial.codigo }));
@@ -331,20 +417,148 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           <InputForm
             label="Tipo"
             name="tipo"
-            placeholder="Digite o tipo"
+            placeholder="Selecione o tipo"
             value={form.tipo}
             onChange={handleChange}
-            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} // Definido largura fixa
-            flex={undefined} maxLength={undefined} onSearch={undefined} estiloColunas={undefined}          />
-            <InputForm
+            onSearch={() => setShowModalTipo(true)} // Abre o modal de seleção de tipo
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }}
+            flex={undefined}
+            maxLength={undefined}
+            estiloColunas={undefined}
+          />
+          {showModalTipo && (
+            <SelectModal
+              title="Selecionar Tipo"
+              url={`http://209.97.151.222:8003/api/v1/endereco-tipo/?empresa=${form.empresa}&filial=${form.filial}`}
+              displayField={(item: any) => `${item.codigo} - ${item.descricao}`}
+              onSelect={(tipo: { codigo: string; descricao: string }) => {
+                setForm((prev: any) => ({ ...prev, tipo: tipo.codigo }));
+                setShowModalTipo(false);
+              }}
+              onClose={() => setShowModalTipo(false)}
+            />
+          )}
+
+          <InputForm
             label="Código"
             name="codigo"
             placeholder="Digite o código"
             value={form.codigo}
             onChange={handleChange}
-            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} // Definido largura fixa
-            flex={undefined} maxLength={undefined} onSearch={undefined} estiloColunas={undefined}            />
-            <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }}
+            flex={undefined}
+            maxLength={undefined}
+            estiloColunas={undefined}
+            onSearch={undefined}
+          />
+
+          {/* Campos adicionais para os novos filtros */}
+          <InputForm
+            label="Rua"
+            name="rua"
+            placeholder="Digite a rua"
+            value={form.rua}
+            onChange={handleChange}
+            onSearch={() => setShowModalRua(true)}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} 
+            flex={undefined} 
+            maxLength={undefined} 
+            estiloColunas={undefined}        
+             />
+            {showModalRua && (
+                  <SelectModal
+                    title="Selecionar Rua"
+                    url={`http://209.97.151.222:8003/api/v1/endereco-rua/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}`}
+                    displayField={(item: any) => `${item.codigo} - ${item.descricao}`}
+                    onSelect={(item: any) => {
+                      setForm((prev: any) => ({ ...prev, rua: item.codigo, bloco: "" }));
+                      setShowModalRua(false);
+                    }}
+                    onClose={() => setShowModalRua(false)}
+                  />
+              )}
+
+          <InputForm
+            label="Bloco"
+            name="bloco"
+            placeholder="Digite o bloco"
+            value={form.bloco}
+            onChange={handleChange}
+            onSearch={() => setShowModalBloco(true)}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} flex={undefined} maxLength={undefined} estiloColunas={undefined}          
+            />
+            {showModalBloco && (
+                <SelectModal
+                  title="Selecionar Bloco"
+                  url={`http://209.97.151.222:8003/api/v1/endereco-bloco/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}&rua=${form.rua}`}
+                  displayField={(item: any) => `${item.codigo} - ${item.descricao}`}
+                  onSelect={(item: any) => {
+                    setForm((prev: any) => ({ ...prev, bloco: item.codigo }));
+                    setShowModalBloco(false);
+                  }}
+                  onClose={() => setShowModalBloco(false)}
+                />
+            )}
+          <InputForm
+            label="Nível"
+            name="nivel"
+            placeholder="Digite o nível"
+            value={form.nivel}
+            onChange={handleChange}
+            onSearch={() => setShowModalNivel(true)}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} 
+            flex={undefined} 
+            maxLength={undefined} 
+            estiloColunas={undefined}        
+            />
+            {/* Modal para selecionar nível */}
+            {showModalNivel && (
+              <SelectModal
+                title="Selecionar Nível"
+                url={`http://209.97.151.222:8003/api/v1/endereco-nivel/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}&rua=${form.rua}&bloco=${form.bloco}`}
+                displayField={(item) => `${(item as { codigo: string; descricao: string }).codigo} - ${(item as { codigo: string; descricao: string }).descricao}`}
+                onSelect={(nivel: { codigo: string; descricao: string }) => {
+                  setForm((prev: any) => ({ ...prev, nivel: nivel.codigo }));
+                  setShowModalNivel(false);
+                }}
+                onClose={() => setShowModalNivel(false)}
+              />
+            )}
+            
+          <InputForm
+            label="Fixo"
+            name="fixo"
+            placeholder="Sim/Não"
+            value={form.fixo}
+            onChange={handleChange}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }}
+            flex={undefined} 
+            maxLength={undefined} 
+            estiloColunas={undefined} 
+            onSearch={undefined}          />
+          <InputForm
+            label="Bloqueio"
+            name="bloqueio"
+            placeholder="Digite o bloqueio"
+            value={form.bloqueio}
+            onChange={handleChange}
+            onSearch={() => setShowModalBloqueio(true)}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} flex={undefined} maxLength={undefined} estiloColunas={undefined} onSearch={undefined}          />
+          <InputForm
+            label="UZ"
+            name="uz"
+            placeholder="Digite a UZ"
+            value={form.uz}
+            onChange={handleChange}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} flex={undefined} maxLength={undefined} estiloColunas={undefined} onSearch={undefined}          />
+          <InputForm
+            label="SKU"
+            name="sku"
+            placeholder="Digite o SKU"
+            value={form.sku}
+            onChange={handleChange}
+            style={{ fontSize: "0.8rem", padding: "4px", width: "150px" }} flex={undefined} maxLength={undefined} estiloColunas={undefined} onSearch={undefined}          />
+          <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
             <BotaoPadrao
               type="button"
               label="Exportar Excel"
@@ -385,12 +599,18 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
           </div>
 
           <form>   
-              <OcupacaoChart ocupacao={dados.reduce((sum, item) => sum + (item.ocupacao || 0), 0) / dados.length} />          
+              <OcupacaoChart ocupacao={parseFloat((dados.reduce((sum, item) => sum + (item.ocupacao || 0), 0) / (dados.length || 1)).toFixed(2))} />          
           </form>
 
           </form>
       </div>
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {consultado && (
         <div
           style={{
@@ -422,7 +642,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
                   { chave: "bloco", titulo: "Bloco", largura: "80px" },
                   { chave: "nivel", titulo: "Nível", largura: "80px" },
                   { chave: "codigo", titulo: "Código", largura: "100px" },
-                  { chave: "fixo", titulo: "Fixo", largura: "80px", render: (valor: any) => (valor ? "Sim" : "Não") as unknown as string },
+                  { chave: "fixo", titulo: "Fixo", largura: "80px" },
                   { chave: "capacidade_max", titulo: "Cap. Máx.", largura: "100px" },
                   { chave: "capacidade_min", titulo: "Cap. Mín.", largura: "100px" },
                   { chave: "bloqueio", titulo: "Bloqueio", largura: "80px" },
@@ -430,13 +650,16 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
                   { chave: "sku", titulo: "SKU", largura: "100px" },
                   { chave: "descricao", titulo: "Descrição", largura: "150px" },
                   { chave: "qtd", titulo: "Qtd", largura: "80px" },
-                  { chave: "ocupacao", titulo: "Ocupação (%)", largura: "100px" },
+                  { chave: "reservas", titulo: "Reservas", largura: "80px" }, // Adicionado campo "Reservas"
+                  { chave: "ocupacao", titulo: "Ocupação (%)", largura: "100px", render: (valor: any) => `${valor}%` },
                 ]}
                 dados={dados}
                 desativarEdicao={false}
                 desativarExclusao
                 onEditar={handleEditar}
-                camposNaoEditaveis={['identificador', 'empresa', 'filial', '', 'rua', 'bloco', 'nivel', 'codigo', 'fixo', 'capacidade_max', 'capacidade_min', '', 'uz', 'sku', 'descricao', 'qtd', 'ocupacao']}
+                habilitarImpressao={true}
+                apiEndpoint="/endereco/"
+                camposNaoEditaveis={['identificador', 'empresa', 'filial', '', 'rua', 'bloco', 'nivel', 'codigo', 'uz', 'descricao', 'qtd', 'ocupacao', 'armazem']}
               />
             </>
           )}
@@ -448,7 +671,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
               style={{ marginTop: "0.8rem", display: "flex", justifyContent: "center" }}
             >
               <ul className="pagination">
-                {/* "Previous" visível até a quinta página */}
+                {/* "Previous" */}
                 <li className={`page-item${paginaAtual === 1 ? " disabled" : ""}`}>
                   <button
                     className="page-link"
@@ -459,9 +682,11 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
                     Previous
                   </button>
                 </li>
-                {/* Mostra apenas as primeiras 5 páginas */}
+                {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
                 {Array.from({ length: Math.min(5, Math.ceil(totalCount / 20)) }, (_, i) => {
-                  const page = i + 1;
+                  const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+                  const page = startPage + i;
+                  if (page > Math.ceil(totalCount / 20)) return null; // Não exibe páginas além do total
                   return (
                     <li
                       key={page}
@@ -477,7 +702,7 @@ export default function ConsultaComPaginacao({ endpoint }: Props) {
                     </li>
                   );
                 })}
-                {/* "Next" para navegar após a quinta página */}
+                {/* "Next" */}
                 <li
                   className={`page-item${
                     paginaAtual === Math.ceil(totalCount / 20) ? " disabled" : ""

@@ -57,6 +57,7 @@ export default function RelRec(): JSX.Element {
   const [notaFiscal, setNotaFiscal] = useState<string>('');
   const [produto, setProduto] = useState<string>('');
   const [dados, setDados] = useState<Dado[]>([]);
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
@@ -146,71 +147,72 @@ export default function RelRec(): JSX.Element {
     
   const handleConsulta = async (mostrarAlert: boolean = true) => {
   const filtros = { empresa: form.empresa, filial: form.filial, notaFiscal, produto };
+
+  setLoading(true); // Indica que o carregamento começou
+
+  try {
+    const token = localStorage.getItem('accessToken');
+    const url = `http://209.97.151.222:8003/api/v1/recebimento/?empresa=${form.empresa}&filial=${form.filial}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+      },
+    });
+
+    if (!response.ok) {
+      if (mostrarAlert) {
+        addNotification('danger', 'Erro na consulta', `Erro na consulta: ${response.status}`);
+      }
+      return;
+    }
+
+    const json = await response.json();
+
+    if (!Array.isArray(json.results)) {
+      if (mostrarAlert) {
+        addNotification('danger', 'Erro', 'A resposta da API não contém um array válido em "results".');
+      }
+      console.error('Resposta inesperada:', json);
+      return;
+    }
+
+    const dadosFormatados: Dado[] = json.results.flatMap((item: any) =>
+      item.itens.map((it: any) => ({
+        codigo: item.codigo,
+        nota_fiscal: item.nota_fiscal,
+        status: item.status,
+        tipo: item.tipo,
+        data_insert: formatarData(item.data_insert),
+        produto: it.produto,
+        quantidade_a_receber: it.quantidade_a_receber,
+        quantidade_recebida: it.quantidade_recebida,
+        uz: it.uz,
+      }))
+    );
+
+    const dadosFiltrados = dadosFormatados.filter((dado) => {
+      const filtroNF = notaFiscal.trim() === '' || dado.nota_fiscal.includes(notaFiscal.trim());
+      const filtroProduto = produto.trim() === '' || dado.produto.toLowerCase().includes(produto.trim().toLowerCase());
+      return filtroNF && filtroProduto;
+    });
+
+    setDados(dadosFiltrados);
+
+    //('🔎 Resultado formatado:', dadosFormatados);
     if (mostrarAlert) {
-      //alert(`🔍 Consultando com os filtros:\n${JSON.stringify(filtros, null, 2)}`);
+      addNotification('success', 'Consulta', 'Consulta feita com sucesso!');
     }
-
-    try {
-      const token = localStorage.getItem('accessToken');
-      const url = `http://209.97.151.222:8003/api/v1/recebimento/?empresa=${form.empresa}&filial=${form.filial}`;
-
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: token ? `Bearer ${token}` : '',
-        },
-      });
-
-      if (!response.ok) {
-        if (mostrarAlert) {
-          addNotification('danger', 'Erro na consulta', `Erro na consulta: ${response.status}`);
-        }
-        return;
-      }
-
-      const json = await response.json();
-
-      if (!Array.isArray(json.results)) {
-        if (mostrarAlert) {
-          addNotification('danger', 'Erro', 'A resposta da API não contém um array válido em "results".');
-        }
-        console.error('Resposta inesperada:', json);
-        return;
-      }
-
-      const dadosFormatados: Dado[] = json.results.flatMap((item: any) =>
-        item.itens.map((it: any) => ({
-          codigo: item.codigo,
-          nota_fiscal: item.nota_fiscal,
-          status: item.status,
-          tipo: item.tipo,
-          data_insert: formatarData(item.data_insert), // Formata a data no retorno da API
-          produto: it.produto,
-          quantidade_a_receber: it.quantidade_a_receber,
-          quantidade_recebida: it.quantidade_recebida,
-          uz: it.uz,
-        }))
-      );
-
-      const dadosFiltrados = dadosFormatados.filter((dado) => {
-        const filtroNF = notaFiscal.trim() === '' || dado.nota_fiscal.includes(notaFiscal.trim());
-        const filtroProduto = produto.trim() === '' || dado.produto.toLowerCase().includes(produto.trim().toLowerCase());
-        return filtroNF && filtroProduto;
-      });
-
-      setDados(dadosFiltrados);
-
-      console.log('🔎 Resultado formatado:', dadosFormatados);
-      if (mostrarAlert) {
-        addNotification('success', 'Consulta', 'Consulta feita com sucesso!');
-      }
-    } catch (error) {
-      console.error('Erro ao consultar API:', error);
-      if (mostrarAlert) {
-        addNotification('warning', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
-      }
+  } catch (error) {
+    console.error('Erro ao consultar API:', error);
+    if (mostrarAlert) {
+      addNotification('warning', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
     }
+  } finally {
+    setLoading(false); // Finaliza o carregamento
+  }
   };
 
   const validarCamposObrigatorios = (): boolean => {
@@ -506,7 +508,7 @@ export default function RelRec(): JSX.Element {
           >
             <BotaoPadrao type="submit" label="Consultar" onClick={undefined} tipo='verde' />
             <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
-            <BotaoPadrao type="button" label="Finalizar Reccebimento" onClick={finalizarRecebimento} tipo='vermelho' />
+            <BotaoPadrao type="button" label="Finalizar Recebimento" onClick={finalizarRecebimento} tipo='vermelho' />
 
           </div>
         </div>
@@ -528,6 +530,13 @@ export default function RelRec(): JSX.Element {
           <ChartApexWrapper totalRecebidoReal={totalRecebidoReal} restanteReal={restanteReal} />
         </div>
       </div>
+      {loading && (
+          <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+            <div className="spinner-border" role="status">
+              <span className="sr-only">Loading...</span>
+            </div>
+          </div>
+      )}
       {/* Tabela de dados */}
       <div style={{
         marginTop: '2rem',
@@ -559,41 +568,43 @@ export default function RelRec(): JSX.Element {
 
         {/* Paginação Bootstrap */}
         <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
-	<ul className="pagination">
-		{/* "Anterior" visível até a quinta página */}
-		<li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
-			<button
-				className="page-link"
-				onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
-			>
-				Anterior
-			</button>
-		</li>
-		{/* Mostra apenas as primeiras 5 páginas */}
-		{Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
-			const pagina = i + 1;
-			return (
-				<li key={pagina} className={`page-item${paginaAtual === pagina ? ' active' : ''}`}>
-					<button
-						className="page-link"
-						onClick={() => setPaginaAtual(pagina)}
-					>
-						{pagina}
-					</button>
-				</li>
-			);
-		})}
-		{/* "Próximo" para navegar após a quinta página */}
-		<li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
-			<button
-				className="page-link"
-				onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
-			>
-				Próximo
-			</button>
-		</li>
-	</ul>
-</nav>
+          <ul className="pagination">
+            {/* "Previous" */}
+            <li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
+              <button
+                className="page-link"
+                onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
+              >
+                Previous
+              </button>
+            </li>
+            {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+            {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+              const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+              const pagina = startPage + i;
+              if (pagina > totalPaginas) return null; // Não exibe páginas além do total
+              return (
+                <li key={pagina} className={`page-item${paginaAtual === pagina ? ' active' : ''}`}>
+                  <button
+                    className="page-link"
+                    onClick={() => setPaginaAtual(pagina)}
+                  >
+                    {pagina}
+                  </button>
+                </li>
+              );
+            })}
+            {/* "Next" */}
+            <li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
+              <button
+                className="page-link"
+                onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
+              >
+                Next
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </form>
   );

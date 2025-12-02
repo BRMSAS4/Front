@@ -2,16 +2,13 @@
 import { useState, ChangeEvent, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/services/api/apiClient';
-import { refreshTokenIfNeeded } from '@/services/auth';
 import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
 import { useUserContext } from '@/contexts/UserContext';
 import { addNotification } from '@/components/Notificacao/notification';
 
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import SelectModal from '@/components/GetApi/ModalGet';
 import FormCad from '@/components/Form/FormCad';
-import InputLimitado from '@/components/InputLimitado/InputLimitado';
-import InputForm from '@/components/Form/InputForm';
-import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 interface UsuarioForm {
   empresa: string;
@@ -89,12 +86,7 @@ export default function CadastroUsuario() {
   const fields = [
     {
       name: 'empresa',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Empresa *',
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -102,12 +94,7 @@ export default function CadastroUsuario() {
     },
     {
       name: 'filial',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Filial *',
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -115,82 +102,42 @@ export default function CadastroUsuario() {
     },
     {
       name: 'nameuser',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Nome de Usuário</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Nome de Usuário *',
       value: form.nameuser,
       onChange: handleChange,
       type: 'text',
     },
     {
       name: 'first_name',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Primeiro Nome</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Primeiro Nome *',
       value: form.first_name,
       onChange: handleChange,
       type: 'text',
     },
     {
       name: 'last_name',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Sobrenome</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Sobrenome *',
       value: form.last_name,
       onChange: handleChange,
       type: 'text',
     },
     {
       name: 'email',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>E-mail</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'E-mail *',
       value: form.email,
       onChange: handleChange,
       type: 'email',
     },
     {
       name: 'cnpj',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>CNPJ</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'CNPJ *',
       value: form.cnpj,
       onChange: handleChange,
-      type: 'custom',
-      render: () => (
-        <InputLimitado
-          label="CNPJ"
-          name="cnpj"
-          value={form.cnpj}
-          onChange={handleChange}
-          maxDigits={14}
-          placeholder="Digite o CNPJ"
-        />
-      ),
+      type: 'cnpj',
     },
     {
       name: 'password',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Senha</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Senha *',
       value: form.password,
       onChange: handleChange,
       type: 'password',
@@ -209,10 +156,26 @@ export default function CadastroUsuario() {
           <BotaoPadrao
             type="button"
             label="Cancelar"
-            tipo='vermelho'
-            onClick={() => setForm({ empresa: '', filial: '', nameuser: '', email: '', cnpj: '', first_name: '', last_name: '', password: '' })}
+            tipo="vermelho"
+            onClick={() =>
+              setForm((prev) => ({
+                empresa: prev.empresa,
+                filial: prev.filial,
+                nameuser: '',
+                email: '',
+                cnpj: '',
+                first_name: '',
+                last_name: '',
+                password: '',
+              }))
+            }
           />
-          <BotaoPadrao type="submit" label="Salvar" onClick={() => {handleSubmit}} tipo='verde' />
+          <BotaoPadrao
+            type="submit"
+            label="Salvar"
+            onClick={handleSubmit}
+            tipo="verde"
+          />
         </div>
       </FormCad>
 
@@ -222,7 +185,7 @@ export default function CadastroUsuario() {
           url="http://209.97.151.222:8003/api/v1/empresa/"
           displayField={(item: { codigo: string; nome_fantasia: string }) => `${item.codigo} - ${item.nome_fantasia}`}
           onSelect={(empresa: { codigo: string }) => {
-            setForm((prev) => ({ ...prev, empresa: empresa.codigo, filial: '' }));
+            setForm((prev) => ({ ...prev, empresa: empresa.codigo }));
             setShowModalEmpresa(false);
           }}
           onClose={() => setShowModalEmpresa(false)}

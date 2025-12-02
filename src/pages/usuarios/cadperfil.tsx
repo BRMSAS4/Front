@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
@@ -13,12 +12,11 @@ import ButtonPadrao from '@/components/Button/BotaoPadrao';
 
 
 export default function CadastroPerfil(): JSX.Element {
+  const router = useRouter();
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
-  const { tema } = useTheme();
-  const router = useRouter();
   const { empresaSelecionada, filialSelecionada } = useUserContext();
-
+  
   useEffect(() => {
       setForm((prev) => ({
         ...prev,
@@ -233,7 +231,7 @@ export default function CadastroPerfil(): JSX.Element {
         {limites.descricao && (<p style={{ color: '#e43e33', fontSize: 12 }}>Limite de 50 caracteres atingido!</p>)}
         <div style={{ display: 'flex',  gap: '0.5rem', marginTop: '1rem' }}>
           <ButtonPadrao
-            type="button"
+            tipo="vermelho"
             onClick={handleCancelar}
             style={{ fontSize: 12 }}
             label="Cancelar"

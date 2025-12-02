@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/router';
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -43,7 +42,6 @@ interface Filial {
 }
 
 export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: Props) {
-  const { tema } = useTheme();
   const router = useRouter();
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
@@ -113,7 +111,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
     if (resultado.success) {
       alert('✅ Pedido cadastrado com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Pedido: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -138,7 +136,7 @@ export default function CadastroPedido({ pedidoSelecionado = null, onVoltar }: P
 
       if (response.ok) {
         alert('✅ Pedido finalizado com sucesso!');
-        console.log('Finalização:', data);
+        //('Finalização:', data);
       } else {
         alert(`❌ Erro ao finalizar Pedido: ${data.message || 'Verifique o código.'}`);
       }

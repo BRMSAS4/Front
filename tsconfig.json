@@ -33,7 +33,7 @@
     "**/*.tsx",
     "next-env.d.ts",
     "src/components/InputLimitado/InputLimitado.jsx",
-    "src/contexts/auth.ts",
+    "src/components/Auth/auth.ts",
     "src/pages/app/login/components/cadlogin.tsx",
     "src/pages/app/login/pageteste.tsx",
     "src/pages/cadlogin.tsx",

@@ -1,8 +1,7 @@
 'use client';
-import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
-import { format } from 'date-fns';
+
 import * as XLSX from 'xlsx';
 
 import { useUserContext } from '@/contexts/UserContext';
@@ -53,7 +52,6 @@ interface FormData {
 }
 
 export default function RelRec() {
-  const { tema } = useTheme();
   const router = useRouter();
 
   const { empresaSelecionada, filialSelecionada } = useUserContext();
@@ -627,7 +625,7 @@ export default function RelRec() {
                 className="page-link"
                 onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
               >
-                Anterior
+                Previous
               </button>
             </li>
             {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => i + 1).map((pagina) => (
@@ -660,7 +658,7 @@ export default function RelRec() {
                 className="page-link"
                 onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
               >
-                Próximo
+                Next
               </button>
             </li>
           </ul>

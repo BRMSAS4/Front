@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { useRouter } from 'next/router';
 import { apiClient } from '@/services/api/apiClient';
@@ -38,16 +37,13 @@ interface FormData {
 }
 
 export default function CadastroUz() {
-  const { tema } = useTheme();
-  //const isEscuro = tema === 'escuro';
   const router = useRouter();
-  const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
-  const [showModalUz, setShowModalUz] = useState(false);
 
   const [form, setForm] = useState<FormData>({
     empresa: empresaSelecionada,
@@ -58,6 +54,9 @@ export default function CadastroUz() {
   const [uzCriados, setUzCriados] = useState<number[]>([]);
   // Estado para armazenar os dados do relatório
   const [dadosRelatorio, setDadosRelatorio] = useState<any[]>([]);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const itensPorPagina = 20;
 
   useEffect(() => {
     const validarToken = async () => {
@@ -129,7 +128,7 @@ export default function CadastroUz() {
 
         if (numeroUz) {
           try {
-            console.log('Iniciando POST de impressão para o UZ:', numeroUz); // Log para depuração
+            //('Iniciando POST de impressão para o UZ:', numeroUz); // Log para depuração
             const impuz = await fetch("http://209.97.151.222:8003/api/v1/setup-printer/printing/uz/", {
               method: 'POST',
               headers: {
@@ -146,7 +145,7 @@ export default function CadastroUz() {
 
             if (impuz.ok) {
               const responseData = await impuz.json();
-              console.log('Resposta do POST de impressão:', responseData); // Log para depuração
+              //('Resposta do POST de impressão:', responseData); // Log para depuração
               addNotification('info', 'Impressão realizada', 'Etiqueta do UZ impressa com sucesso.');
             } else {
               console.error('Erro na resposta do POST de impressão:', impuz.status, impuz.statusText);
@@ -197,15 +196,19 @@ export default function CadastroUz() {
     }
   };
 
-  // Função para carregar os dados do relatório
-  const carregarRelatorio = async () => {
+  // Função para carregar os dados do relatório com paginação
+  const carregarRelatorio = async (pagina = 1) => {
+    setLoading(true); // Indica que o carregamento começou
+
     try {
       const query = new URLSearchParams();
       if (form.empresa) query.append('empresa', form.empresa);
       if (form.filial) query.append('filial', form.filial);
+      query.append('limit', itensPorPagina.toString());
+      query.append('offset', ((pagina - 1) * itensPorPagina).toString());
 
       const resultado = await fetch(
-        `http://209.97.151.222:8003/api/v1/unitizador/?empresa=${form.empresa}&filial=${form.filial}`,
+        `http://209.97.151.222:8003/api/v1/unitizador/?${query.toString()}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
@@ -216,12 +219,16 @@ export default function CadastroUz() {
       if (resultado.ok) {
         const data = await resultado.json();
         setDadosRelatorio(data.results || []);
+        setTotalPaginas(Math.ceil(data.count / itensPorPagina));
+        setPaginaAtual(pagina);
       } else {
         addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
       }
     } catch (error) {
       console.error('Erro ao carregar relatório:', error);
       addNotification('danger', 'Erro', 'Erro ao carregar relatório de unitizadores.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -341,7 +348,13 @@ export default function CadastroUz() {
           </div>
         </div>
       </FormCad>
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {/* Botão de consulta */}
       <div style={{ marginTop: '1rem' }}>
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -392,6 +405,60 @@ export default function CadastroUz() {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Navegação de páginas */}
+      <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+        <nav aria-label="Page navigation example">
+          <ul className="pagination">
+            {/* "Previous" */}
+            <li className={`page-item${paginaAtual === 1 ? " disabled" : ""}`}>
+              <button
+                className="page-link"
+                type="button"
+                disabled={paginaAtual === 1}
+                onClick={() => carregarRelatorio(Math.max(paginaAtual - 1, 1))}
+              >
+                Previous
+              </button>
+            </li>
+            {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+            {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+              const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+              const page = startPage + i;
+              if (page > totalPaginas) return null; // Não exibe páginas além do total
+              return (
+                <li
+                  key={page}
+                  className={`page-item${paginaAtual === page ? " active" : ""}`}
+                >
+                  <button
+                    className="page-link"
+                    type="button"
+                    onClick={() => carregarRelatorio(page)}
+                  >
+                    {page}
+                  </button>
+                </li>
+              );
+            })}
+            {/* "Next" */}
+            <li
+              className={`page-item${
+                paginaAtual === totalPaginas ? " disabled" : ""
+              }`}
+            >
+              <button
+                className="page-link"
+                type="button"
+                disabled={paginaAtual === totalPaginas}
+                onClick={() => carregarRelatorio(paginaAtual + 1)}
+              >
+                Next
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </>
   );

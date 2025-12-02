@@ -29,7 +29,9 @@ export default function CadastroEtiqueta() {
     estrutura: "",
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
@@ -79,7 +81,7 @@ eJxjYBgJQOJPnb18H4RtAWL3Q9gVYHYDmP0BRDAfALMfgAhGJDYU4GUjq4eyGYhgj9o1+O0SABHQtAFM
         estrutura: form.estrutura || estruturaPadrao,
       });
 
-      if (response?.status === 201 || response?.success) {
+      if (response?.success) {
         addNotification("success", "Sucesso", "✅ Etiqueta cadastrada com sucesso!");
         setForm({
           empresa: empresaSelecionada || "",
@@ -135,12 +137,10 @@ eJxjYBgJQOJPnb18H4RtAWL3Q9gVYHYDmP0BRDAfALMfgAhGJDYU4GUjq4eyGYhgj9o1+O0SABHQtAFM
         <form onSubmit={handleSubmit}>
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <InputForm
-              label={
-                <>
-                  <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
-                  <span style={{ color: 'red' }}>*</span>
-                </>
-              }
+              label={<>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>}
               name="empresa"
               value={form.empresa}
               onChange={handleChange}
@@ -151,15 +151,12 @@ eJxjYBgJQOJPnb18H4RtAWL3Q9gVYHYDmP0BRDAfALMfgAhGJDYU4GUjq4eyGYhgj9o1+O0SABHQtAFM
                 borderRadius: "6px",
                 border: "1px solid #b0bec5",
                 fontSize: "1rem",
-              }}
-            />
+              }} placeholder={undefined} flex={undefined} estiloColunas={undefined}            />
             <InputForm
-              label={
-                <>
-                  <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
-                  <span style={{ color: 'red' }}>*</span>
-                </>
-              }
+              label={<>
+                <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+                <span style={{ color: 'red' }}>*</span>
+              </>}
               name="filial"
               value={form.filial}
               onChange={handleChange}
@@ -170,8 +167,7 @@ eJxjYBgJQOJPnb18H4RtAWL3Q9gVYHYDmP0BRDAfALMfgAhGJDYU4GUjq4eyGYhgj9o1+O0SABHQtAFM
                 borderRadius: "6px",
                 border: "1px solid #b0bec5",
                 fontSize: "1rem",
-              }}
-            />
+              }} placeholder={undefined} flex={undefined} estiloColunas={undefined}            />
             <div>
               <label style={{ fontWeight: 'bold', color: '#000', display: 'block' }}>
                 Função <span style={{ color: 'red' }}>*</span>
@@ -229,26 +225,12 @@ eJxjYBgJQOJPnb18H4RtAWL3Q9gVYHYDmP0BRDAfALMfgAhGJDYU4GUjq4eyGYhgj9o1+O0SABHQtAFM
                 })
               }
               tipo="vermelho"
-              style={{
-                minWidth: "80px",
-                height: "32px",
-                fontSize: "0.95rem",
-                padding: "0 12px",
-                borderRadius: "6px",
-              }}
             />
             <BotaoPadrao
               label="Salvar"
               type="submit"
               onClick={undefined}
               tipo="verde"
-              style={{
-                minWidth: "90px",
-                height: "32px",
-                fontSize: "0.95rem",
-                padding: "0 12px",
-                borderRadius: "6px",
-              }}
             />
           </div>
         </form>

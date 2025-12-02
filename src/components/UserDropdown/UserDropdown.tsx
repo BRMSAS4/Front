@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useUserContext } from '@/contexts/UserContext';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
 
-import DropdownNotification from '@/components/Notificacoes/notifications';
+import DropdownNotification from '@/components/DropdownNotification/notifications';
 import SelectModal from '@/components/GetApi/ModalGet';
 import styles from '@/styles/UserDropdown.module.css';
 import Head from 'next/head';
@@ -29,7 +28,6 @@ export default function UserDropdown() {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [username, setUsername] = useState('');
-  const { tema } = useTheme();
   const dropdownClassName = styles.dropdown;
   const buttonClassName = styles.button;
   //const valor = localStorage.getItem("UserName");
@@ -88,28 +86,25 @@ export default function UserDropdown() {
           },
         });
 
-        if (!response.ok) {
+        if (!response.success) {
           console.error('Erro ao buscar dados do usuário:', response.error);
           return;
         }
 
-        const responseData = await response.json();
-        const data = responseData.data; // Acessa o objeto "data" do retorno
+        const data = response.data; // Acessa o objeto "data" do retorno
         const email = data.email; // Obtém o campo 'email'
         if (email && email !== username) {
           setUsername(email); // Atualiza o estado com o email do usuário
           localStorage.setItem('username', email); // Armazena o email no localStorage
         }
 
-        // Posicionar na primeira empresa e filial retornadas
-        if (data.empresas && data.empresas.length > 0) {
-          const primeiraEmpresa = data.empresas[0];
-          handleEmpresaChange(primeiraEmpresa.codigo);
+        // Se empresa/filial não estão definidos, busca do retorno da API
+        if (!empresaSelecionada && data.empresa) {
+          setEmpresaSelecionada(data.empresa);
         }
 
-        if (data.filiais && data.filiais.length > 0) {
-          const primeiraFilial = data.filiais[0];
-          handleFilialChange(primeiraFilial.codigo);
+        if (!filialSelecionada && data.filial) {
+          setFilialSelecionada(data.filial);
         }
       } catch (error) {
         console.error('Erro ao buscar dados do usuário:', error);
@@ -119,85 +114,63 @@ export default function UserDropdown() {
     fetchUserData();
   }, [empresaSelecionada, filialSelecionada, username]);
 
-  const [empresaDescricao, setEmpresaDescricao] = useState('');
-  const [filialDescricao, setFilialDescricao] = useState('');
-
-  useEffect(() => {
-    const fetchEmpresaDescricao = async () => {
-      if (!empresaSelecionada) return;
-
-      try {
-        const response = await apiClient.get(`/empresa/${empresaSelecionada}/`);
-        if (response.success) {
-          setEmpresaDescricao(response.data.nome_fantasia);
-        } else {
-          console.error('Erro ao buscar descrição da empresa:', response.error);
-        }
-      } catch (error) {
-        console.error('Erro ao buscar descrição da empresa:', error);
-      }
-    };
-
-    const fetchFilialDescricao = async () => {
-      if (!empresaSelecionada || !filialSelecionada) return;
-
-      try {
-        const response = await apiClient.get(`/filial/${filialSelecionada}/?empresa=${empresaSelecionada}`);
-        if (response.success) {
-          setFilialDescricao(response.data.nome_fantasia);
-        } else {
-          console.error('Erro ao buscar descrição da filial:', response.error);
-        }
-      } catch (error) {
-        console.error('Erro ao buscar descrição da filial:', error);
-      }
-    };
-
-    fetchEmpresaDescricao();
-    fetchFilialDescricao();
-  }, [empresaSelecionada, filialSelecionada]);
-
   return (
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </Head>
+       {/* 🏢 Resumo Empresa + Filial */}
+        {(empresaSelecionada || filialSelecionada) && (
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-start',
+              alignItems: 'center',
+              background: '#f8f9fa',
+              borderRadius: 6,
+              padding: '0.10rem 0.75rem',
+              marginBottom: '0.15rem',
+              gap: '1.5rem',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              fontSize: '0.875rem',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+              }}
+            >
+              <strong style={{ color: '#333', fontSize: '0.875rem' }}>Empresa:</strong>
+              <span style={{ color: '#555' }}>
+                {localStorage.empresaSelecionada === "03"
+                  ? "03 Br Motorsport"
+                  : empresaSelecionada || '-'}
+              </span>
+            </div>
 
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+              }}
+            >
+              <strong style={{ color: '#333', fontSize: '0.875rem' }}>Filial:</strong>
+              <span style={{ color: '#555' }}>
+                {localStorage.filialSelecionada === "0101"
+                  ? "0101 Fábrica"
+                  : filialSelecionada || '-'}
+              </span>
+            </div>
+          </div>
+        )}
       <div ref={wrapperRef} className={styles.container}>
-        {/* Empresa e Filial */}
+        {/* Empresa */}
         <div className={styles.infoBox}>
-          <h1
-            style={{
-              textAlign: 'left', // Alinhado à esquerda
-              fontSize: '1.1rem', // Tamanho da fonte ajustado
-              fontWeight: 'bold',
-              fontStyle: 'italic', // Texto em itálico
-              margin: '0.5rem 0',
-              color: '#2c3e50', // Cor mais amigável
-              backgroundColor: '#ecf0f1', // Fundo suave para destaque
-              padding: '0.5rem', // Espaçamento interno
-              borderRadius: '8px', // Bordas arredondadas
-              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)', // Sombra leve
-            }}
-          >
-              Empresa: <span style={{ color: '#2980b9' }}>{empresaSelecionada || 'N/A'}</span> - {empresaDescricao || 'Descrição não encontrada'}
-          </h1>
-          <h1
-            style={{
-              textAlign: 'left', // Alinhado à esquerda
-              fontSize: '1.1rem', // Tamanho da fonte ajustado
-              fontWeight: 'bold',
-              fontStyle: 'italic', // Texto em itálico
-              margin: '0.5rem 0',
-              color: '#2c3e50', // Cor mais amigável
-              backgroundColor: '#ecf0f1', // Fundo suave para destaque
-              padding: '0.5rem', // Espaçamento interno
-              borderRadius: '8px', // Bordas arredondadas
-              boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)', // Sombra leve
-            }}
-          >
-            Filial: <span style={{ color: '#27ae60' }}>{filialSelecionada || 'N/A'}</span> - {filialDescricao || 'Descrição não encontrada'}
-          </h1>
           <span className={styles.label}>Empresa:</span>
           <div className={styles.valueBox} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span>{ready ? (empresaSelecionada || '0') : '0'}</span>
@@ -221,7 +194,10 @@ export default function UserDropdown() {
           >
             🔍
           </button>
+        </div>
 
+        {/* Filial */}
+        <div className={styles.infoBox}>
           <span className={styles.label}>Filial:</span>
           <div className={styles.valueBox} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span>{filialSelecionada || '0'}</span>
@@ -246,7 +222,7 @@ export default function UserDropdown() {
             🔍
           </button>
         </div>
-
+        
         {/* Notificações */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <i className="bi bi-bell"></i>

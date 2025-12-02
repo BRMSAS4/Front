@@ -26,7 +26,7 @@ interface Filial {
 
 export default function RelZona() {
     const [dados, setDados] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [filtroCodigo, setFiltroCodigo] = useState('');
     const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
     const [paginaAtual, setPaginaAtual] = useState(1);
@@ -131,6 +131,8 @@ const [form, setForm] = useState({
       return;
     }
 
+    setLoading(true); // Indica que o carregamento começou
+
     const offset = (pagina - 1) * registrosPorPagina;
 
     const endpoint = tipoPedido
@@ -193,10 +195,12 @@ const [form, setForm] = useState({
       setPaginaAtual(pagina);
       setTotalPaginas(Math.ceil((count ?? 0) / registrosPorPagina));
       setColunasAtuais(colunasDinamicas); // Define as colunas dinamicamente
-      console.log('🔎 Resultado da API:', dadosFormatados);
+      //('🔎 Resultado da API:', dadosFormatados);
     } catch (error) {
       addNotification('warning', 'Atenção', '❌ Ocorreu um erro ao consultar os dados.');
       console.error('Erro ao consultar a API:', error);
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -342,7 +346,7 @@ const [form, setForm] = useState({
                           }} placeholder={undefined} flex={undefined} maxLength={undefined} estiloColunas={undefined} onSearch={undefined}            />
             
             <BotaoPadrao label="Consultar" onClick={handleFiltrar} tipo="verde" />
-            <BotaoPadrao label="Exportar Excel" onClick={exportarParaExcel} tipo="azul" />
+            <BotaoPadrao label="Exportar Excel" onClick={exportarParaExcel} />
           </div>
         </div>
         <div
@@ -355,7 +359,13 @@ const [form, setForm] = useState({
             padding: '1rem',
           }}
         >
-          
+          {loading && (
+            <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+              <div className="spinner-border" role="status">
+                <span className="sr-only">Loading...</span>
+              </div>
+            </div>
+          )}
             <TabelaGenerica
               colunas={colunasAtuais} // Usa as colunas dinâmicas
               dados={dados.length > 0 ? dados : [Object.fromEntries(colunasAtuais.map((col) => [col.chave, '']))]}
@@ -372,7 +382,7 @@ const [form, setForm] = useState({
             <ul className="pagination">
               <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
                 <button className="page-link" onClick={handlePaginaAnterior} disabled={paginaAtual === 1}>
-                  Anterior
+                  Previous
                 </button>
               </li>
               <li className="page-item">

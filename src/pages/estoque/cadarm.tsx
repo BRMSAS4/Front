@@ -5,13 +5,12 @@ import { useUserContext } from '@/contexts/UserContext';
 import { ReactNotifications } from 'react-notifications-component';
 import { addNotification } from '@/components/Notificacao/notification';
 import { apiClient } from '@/services/api/apiClient';
+import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
 
 import 'react-notifications-component/dist/theme.css';
 import FormCad from '@/components/Form/FormCad';
 import SelectModal from '@/components/GetApi/ModalGet';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import InputForm from '@/components/Form/InputForm';
-import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
 
 interface Empresa {
   id: number;
@@ -39,6 +38,9 @@ export default function CadastroArmazem() {
   const [showModalFilial, setShowModalFilial] = useState(false);
   const [filtros, setFiltros] = useState({ empresa: '', filial: '' });
   const [dadosRelatorio, setDadosRelatorio] = useState<Record<string, any>[]>([]);
+  const [offset, setOffset] = useState(0);
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
+  const itensPorPagina = 20;
 
   const colunasRelatorio: Coluna[] = [
     { chave: 'empresa_codigo', titulo: 'Empresa' },
@@ -81,7 +83,7 @@ export default function CadastroArmazem() {
         return;
       }
 
-      //console.log('Enviando dados:', form);
+      ////('Enviando dados:', form);
 
       const response = await apiClient.post('/armazem/', form);
 
@@ -118,22 +120,30 @@ export default function CadastroArmazem() {
     }
   };
 
-  const carregarRelatorio = async () => {
+  // Atualizar a função de carregar relatório para incluir paginação
+  const carregarRelatorio = async (novoOffset = 0) => {
+    setLoading(true); // Indica que o carregamento começou
+
     try {
       const query = new URLSearchParams();
+      query.append('limit', itensPorPagina.toString());
+      query.append('offset', novoOffset.toString());
 
       const resultado = await apiClient.get(
-        `/armazem/?empresa=${empresaSelecionada}&filial=${filialSelecionada}`
+        `/armazem/?empresa=${empresaSelecionada}&filial=${filialSelecionada}&${query.toString()}`
       );
 
       if (resultado.success && resultado.data.results) {
         setDadosRelatorio(resultado.data.results);
+        setOffset(novoOffset);
       } else {
         addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
       }
     } catch (error) {
       console.error('Erro ao carregar relatório:', error);
       addNotification('danger', 'Erro', 'Erro ao carregar relatório de armazéns.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -286,9 +296,15 @@ export default function CadastroArmazem() {
 
       {/* Filtros para o relatório */}
       <div style={{ marginTop: '1rem' }}>
-
+        {/* Loader enquanto os dados estão sendo carregados */}
+        {loading && (
+          <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+            <div className="spinner-border" role="status">
+              <span className="sr-only">Loading...</span>
+            </div>
+          </div>
+        )}
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-        
           <BotaoPadrao
             label="Filtrar"
             onClick={carregarRelatorio}
@@ -296,11 +312,9 @@ export default function CadastroArmazem() {
           />
         </div>
       </div>
-
       {/* Relatório de armazéns */}
       <div style={{ marginTop: '1rem' }}>
         <h2 style={{ marginBottom: '0.5rem', fontSize: '1.2rem' }}>Relatório de Armazéns</h2>
-        
         <TabelaGenerica
           colunas={colunasRelatorio}
           dados={dadosRelatorio.length > 0 ? dadosRelatorio : [Object.fromEntries(colunasRelatorio.map(col => [col.chave, '']))]}
@@ -310,6 +324,58 @@ export default function CadastroArmazem() {
           onEditar={() => {}}
           onDeletar={() => {}}
         />
+
+        {/* Navegação de páginas */}
+        <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+          <nav aria-label="Page navigation example">
+            <ul className="pagination">
+              {/* "Previous" visível até a primeira página */}
+              <li className={`page-item${offset === 0 ? " disabled" : ""}`}>
+                <button
+                  className="page-link"
+                  type="button"
+                  disabled={offset === 0}
+                  onClick={() => carregarRelatorio(Math.max(offset - itensPorPagina, 0))}
+                >
+                  Previous
+                </button>
+              </li>
+              {/* Mostra apenas as primeiras 5 páginas */}
+              {Array.from({ length: Math.min(5, Math.ceil(dadosRelatorio.length / itensPorPagina)) }, (_, i) => {
+                const page = i + 1;
+                return (
+                  <li
+                    key={page}
+                    className={`page-item${offset / itensPorPagina + 1 === page ? " active" : ""}`}
+                  >
+                    <button
+                      className="page-link"
+                      type="button"
+                      onClick={() => carregarRelatorio((page - 1) * itensPorPagina)}
+                    >
+                      {page}
+                    </button>
+                  </li>
+                );
+              })}
+              {/* "Next" para navegar após a última página */}
+              <li
+                className={`page-item${
+                  offset / itensPorPagina + 1 === Math.ceil(dadosRelatorio.length / itensPorPagina) ? " disabled" : ""
+                }`}
+              >
+                <button
+                  className="page-link"
+                  type="button"
+                  disabled={offset / itensPorPagina + 1 === Math.ceil(dadosRelatorio.length / itensPorPagina)}
+                  onClick={() => carregarRelatorio(offset + itensPorPagina)}
+                >
+                  Next
+                </button>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
     </>
   );

@@ -31,6 +31,7 @@ export default function CadImpressaoEtiquetas() {
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
   const [etiquetaUrl, setEtiquetaUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   // Filtro para consulta do relatório
   const [filtro, setFiltro] = useState({
@@ -76,7 +77,7 @@ export default function CadImpressaoEtiquetas() {
 
       const response = await apiClient.post("/setup-printer/printer/", form);
 
-      if (response?.success || response?.status === 200) {
+      if (response?.success) {
         addNotification('success', 'Sucesso', '✅ Impressora cadastrada com sucesso!');
         setForm({
           empresa: empresaSelecionada,
@@ -169,6 +170,7 @@ eJxjYBjMoIaBgfl/AwM/EMsxNDBYAIXQsQ0QywExfwNQ7QMg4wcQ24EEgJgdKMh4ACs2AMrZ/2dgkP9D
       setDadosRelatorio([]);
       alert('Erro ao consultar relatório.');
     }
+    //setLoading(true); // Ativa o estado de carregamento
     setCarregandoRelatorio(false);
   };
 
@@ -333,26 +335,12 @@ eJxjYBjMoIaBgfl/AwM/EMsxNDBYAIXQsQ0QywExfwNQ7QMg4wcQ24EEgJgdKMh4ACs2AMrZ/2dgkP9D
                 })
               }
               tipo="vermelho"
-              style={{
-                minWidth: "80px",
-                height: "32px",
-                fontSize: "0.95rem",
-                padding: "0 12px",
-                borderRadius: "6px",
-              }}
             />
             <BotaoPadrao
               label="Salvar"
               type="submit"
               onClick={undefined}
               tipo="verde"
-              style={{
-                minWidth: "90px",
-                height: "32px",
-                fontSize: "0.95rem",
-                padding: "0 12px",
-                borderRadius: "6px",
-              }}
             />
           </div>
         </form>
@@ -410,20 +398,12 @@ eJxjYBjMoIaBgfl/AwM/EMsxNDBYAIXQsQ0QywExfwNQ7QMg4wcQ24EEgJgdKMh4ACs2AMrZ/2dgkP9D
           <BotaoPadrao
             label={carregandoRelatorio ? "Consultando..." : "Consultar"}
             type="button"
+            tipo='verde'
             onClick={consultarRelatorio}
-            style={{
-              minWidth: '110px',
-              height: '32px',
-              fontSize: '0.95rem',
-              padding: '0 12px',
-              borderRadius: '6px'
-            }}
-            disabled={carregandoRelatorio}
           />
           <BotaoPadrao
             label="Exportar Excel"
             type="button"
-            tipo='verde'
             onClick={() => {
               if (dadosRelatorio.length === 0) {
                 alert("Nenhum dado disponível para exportar.");
@@ -443,13 +423,6 @@ eJxjYBjMoIaBgfl/AwM/EMsxNDBYAIXQsQ0QywExfwNQ7QMg4wcQ24EEgJgdKMh4ACs2AMrZ/2dgkP9D
               const workbook = XLSX.utils.book_new();
               XLSX.utils.book_append_sheet(workbook, worksheet, "Relatório de Impressoras");
               XLSX.writeFile(workbook, "Relatorio_Impressoras.xlsx");
-            }}
-            style={{
-              minWidth: '110px',
-              height: '32px',
-              fontSize: '0.95rem',
-              padding: '0 12px',
-              borderRadius: '6px'
             }}
           />
         </div>

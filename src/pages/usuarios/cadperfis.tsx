@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
@@ -86,14 +85,14 @@ export default function CadastroPerfis(): JSX.Element {
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
 
-    console.log(form)
+    //(form)
 
     //const dadosParaEnvio = {form};
     const resultado = await apiClient.post('/perfil-group/', form);
 
     if (resultado.success) {
       alert('✅ Grupo cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Grupo: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -103,11 +102,7 @@ export default function CadastroPerfis(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: (
-        <span>
-          <strong>Empresa</strong> <span style={{ color: 'red' }}>*</span>
-        </span>
-      ),
+      label: 'Empresa *',
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -116,19 +111,15 @@ export default function CadastroPerfis(): JSX.Element {
     },
     {
       name: 'filial',
-      label: (
-        <span>
-          <strong>Filial</strong> <span style={{ color: 'red' }}>*</span>
-        </span>
-      ),
+      label: 'Filial *',
       value: form.filial,
       onChange: handleChange,
       type: 'text',
       onSearch: () => setShowModalFilial(true),
       isRequired: true,
     },
-    { name: 'codigo', label: <strong>Código</strong>, value: form.codigo || '', onChange: handleChange, type: 'text' },
-    { name: 'descricao', label: <strong>Descrição</strong>, value: form.descricao || '', onChange: handleChange, type: 'text' },
+    { name: 'codigo', label: 'Código', value: form.codigo || '', onChange: handleChange, type: 'text' },
+    { name: 'descricao', label: 'Descrição', value: form.descricao || '', onChange: handleChange, type: 'text' },
   ];
 
   return (
@@ -139,7 +130,7 @@ export default function CadastroPerfis(): JSX.Element {
         caminho="cadastro > perfil"
       >
         <ButtonPadrao type="ButtonPadrao" label="Cancelar" onClick={() => router.back()} tipo='vermelho' />
-        <ButtonPadrao type="submit" label="Salvar" color="primary" tipo='verde'/>
+        <ButtonPadrao type="submit" label="Salvar" tipo='verde' onClick={undefined}/>
         <Link href="/menupage/cadperfil">
           <ButtonPadrao type="ButtonPadrao" label="Cadastrar Perfis" onClick={undefined} />
         </Link>

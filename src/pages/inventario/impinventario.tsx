@@ -108,7 +108,7 @@ export default function ImportarInventario() {
       formData.append('tipo_bloqueio', form.tipo_bloqueio || '');
       formData.append('criar_estoque', String(form.criaEstoque));
 
-      console.log('📦 FormData enviado:', [...formData.entries()]);
+      //('📦 FormData enviado:', [...formData.entries()]);
 
       // 🚀 Faz o upload diretamente com fetch
       const response = await fetch('http://209.97.151.222:8003/api/v1/inventario/upload/', {
@@ -121,7 +121,7 @@ export default function ImportarInventario() {
       });
 
       const data = await response.json();
-      console.log('✅ Resposta do servidor:', data);
+      //('✅ Resposta do servidor:', data);
 
       if (response.ok && data?.success) {
         addNotification('success', 'Importação Realizada', 'Planilha importada com sucesso!');
@@ -266,7 +266,7 @@ export default function ImportarInventario() {
                 formData.append('tipo_bloqueio', form.tipo_bloqueio || '');
                 formData.append('criar_estoque', String(form.criaEstoque));
 
-                console.log('📦 FormData enviado:', [...formData.entries()]);
+                //('📦 FormData enviado:', [...formData.entries()]);
 
                 // Atualiza o estado com o arquivo selecionado
                 setForm((prev) => ({ ...prev, arquivo: file }));
@@ -315,18 +315,9 @@ export default function ImportarInventario() {
                 <div style={{ marginTop: '1rem' }}>
         <BotaoPadrao
           label="Exportar Retorno"
-          onClick={exportToExcel} // Função para exportar para Excel
-          tipo="azul"
-          style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: '#4caf50',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)', // Adiciona sombra ao botão
-          }}
+          onClick={exportToExcel} 
         />
+
       </div>
         </FormCad>
       </div>

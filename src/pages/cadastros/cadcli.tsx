@@ -1,17 +1,13 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { apiGet } from '@/services/api/apiGet';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
 
 import SelectModal from '@/components/GetApi/ModalGet';
-import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import CheckboxForm from '@/components/Form/CheckboxForm';
-import LimiteAviso from '@/components/LimiteAlert/LimiteAlert';
 import FormCad from '@/components/Form/FormCad';
 
 interface Empresa {
@@ -76,7 +72,7 @@ export default function CadastroCliente() {
     });
     setLimiteAtingido({});
   };
-  const { tema } = useTheme();
+  
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
@@ -193,7 +189,7 @@ const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
 
     if (resultado.success) {
       alert('✅ Cliente cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Cliente: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -202,32 +198,32 @@ const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
 
 
   const fields = [
-    { name: 'empresa', label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>, value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2, onSearch: () => setShowModalEmpresa(true) },
-    { name: 'filial', label: <span>Filial<span style={{ color: 'red' }}>*</span></span>, value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4, onSearch: () => {
+    { name: 'empresa', label: 'Empresa', required: true, value: form.empresa, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 2, onSearch: () => setShowModalEmpresa(true) },
+    { name: 'filial', label: 'Filial', required: true, value: form.filial, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 4, onSearch: () => {
       if (!form.empresa) {
         alert('Selecione primeiro uma empresa!');
         return;
       }
       setShowModalFilial(true);
     } },
-    { name: 'codigo', label: <span>Código<span style={{ color: 'red' }}>*</span></span>, value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'loja', label: <span>Loja<span style={{ color: 'red' }}>*</span></span>, value: form.loja, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'tipo', label: <span>Tipo<span style={{ color: 'red' }}>*</span></span>, value: form.tipo, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'razao_social', label: <span>Razão Social<span style={{ color: 'red' }}>*</span></span>, value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'nome_fantasia', label: <span>Nome Fantasia<span style={{ color: 'red' }}>*</span></span>, value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'cnpj', label: <span>CNPJ<span style={{ color: 'red' }}>*</span></span>, value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'inscricao_estadual', label: <span>Inscrição Estadual<span style={{ color: 'red' }}>*</span></span>, value: form.inscricao_estadual, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'endereco', label: <span>Endereço<span style={{ color: 'red' }}>*</span></span>, value: form.endereco, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'numero', label: <span>Número<span style={{ color: 'red' }}>*</span></span>, value: form.numero, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'complemento', label: <span>Complemento<span style={{ color: 'red' }}>*</span></span>, value: form.complemento, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'cep', label: <span>CEP<span style={{ color: 'red' }}>*</span></span>, value: form.cep, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'bairro', label: <span>Bairro<span style={{ color: 'red' }}>*</span></span>, value: form.bairro, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'municipio', label: <span>Município<span style={{ color: 'red' }}>*</span></span>, value: form.municipio, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'estado', label: <span>Estado<span style={{ color: 'red' }}>*</span></span>, value: form.estado, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'email', label: <span>Email<span style={{ color: 'red' }}>*</span></span>, value: form.email, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'telefone', label: <span>Telefone<span style={{ color: 'red' }}>*</span></span>, value: form.telefone, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'observacao', label: <span>Observações<span style={{ color: 'red' }}>*</span></span>, value: form.observacao, onChange: handleChange, type: 'text', autoComplete: 'off' },
-    { name: 'ativo', label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>, value: form.ativo, onChange: handleChange, type: 'checkbox' },
+    { name: 'codigo', label: 'Código', required: true, value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'loja', label: 'Loja', required: true, value: form.loja, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'tipo', label: 'Tipo', required: true, value: form.tipo, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'razao_social', label: 'Razão Social', required: true, value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'nome_fantasia', label: 'Nome Fantasia', required: true, value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'cnpj', label: 'CNPJ', required: true, value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'inscricao_estadual', label: 'Inscrição Estadual', required: true, value: form.inscricao_estadual, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'endereco', label: 'Endereço', required: true, value: form.endereco, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'numero', label: 'Número', required: true, value: form.numero, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'complemento', label: 'Complemento', required: true, value: form.complemento, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'cep', label: 'CEP', required: true, value: form.cep, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'bairro', label: 'Bairro', required: true, value: form.bairro, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'municipio', label: 'Município', required: true, value: form.municipio, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'estado', label: 'Estado', required: true, value: form.estado, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'email', label: 'Email', required: true, value: form.email, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'telefone', label: 'Telefone', required: true, value: form.telefone, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'observacao', label: 'Observações', required: true, value: form.observacao, onChange: handleChange, type: 'text', autoComplete: 'off' },
+    { name: 'ativo', label: 'Ativo', required: true, value: form.ativo, onChange: handleChange, type: 'checkbox' },
   ];
 
   return (

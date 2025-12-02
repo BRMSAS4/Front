@@ -66,9 +66,13 @@ export default function HelperImpUnico() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  function handleSelectChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    console.log("Dados enviados:", form);
+    //("Dados enviados:", form);
     alert("Cadastro realizado com sucesso!");
   }
 
@@ -105,18 +109,19 @@ export default function HelperImpUnico() {
                     {funcaoSelecionada.tipo && (
                       <div>
                         <label style={{ fontWeight: 'bold', marginBottom: 4 }}>Tipo</label>
-                        <input
-                          type="text"
+                        <select
                           name="tipo"
                           value={form.tipo || funcaoSelecionada.tipo}
-                          onChange={handleFormChange}
+                          onChange={handleSelectChange}
                           style={{
                             width: '100%',
                             padding: '0.5rem',
                             borderRadius: '6px',
                             border: '1px solid #ccc',
                           }}
-                        />
+                        >
+                          <option value={funcaoSelecionada.tipo}>{funcaoSelecionada.tipo}</option>
+                        </select>
                       </div>
                     )}
 
@@ -127,7 +132,7 @@ export default function HelperImpUnico() {
                         <select
                           name="fixo"
                           value={form.fixo || ''}
-                          onChange={handleFormChange}
+                          onChange={handleSelectChange}
                           style={{
                             width: '100%',
                             padding: '0.5rem',

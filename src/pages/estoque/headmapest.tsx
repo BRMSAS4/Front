@@ -35,7 +35,7 @@ const Apa = () => {
   useEffect(() => {
     const loadInitialData = async () => {
       try {
-        console.log("Carregando dados iniciais com empresa e filial padrão...");
+        //("Carregando dados iniciais com empresa e filial padrão...");
         await loadEstoqueData();
       } catch (error) {
         console.error("Erro ao carregar dados iniciais:", error);
@@ -150,7 +150,7 @@ const Apa = () => {
   };
 
   const loadEstoqueData = async () => {
-    console.log("Iniciando requisição de dados de estoque...");
+    //("Iniciando requisição de dados de estoque...");
     try {
       const response = await apiClient.get(
         "/relatorio_estoque/saldo_estoque/?empresa=03&filial=0101"
@@ -158,10 +158,10 @@ const Apa = () => {
 
       const data = response.data.results || [];
       const processedData = processEstoqueData(data);
-      console.log("Dados processados:", processedData);
+      //("Dados processados:", processedData);
       setHeatmapData(processedData);
       initChart(processedData);
-      console.log("Dados processados e heatmap atualizado.");
+      //("Dados processados e heatmap atualizado.");
     } catch (error) {
       console.error("Erro ao carregar dados de estoque:", error);
     }

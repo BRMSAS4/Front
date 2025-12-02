@@ -30,8 +30,8 @@ export async function refreshTokenIfNeeded(): Promise<string | null> {
       body: JSON.stringify({ refresh: refreshToken }),
     });
 
-    console.log("Status da resposta:", response.status);
-    console.log("Cabeçalhos da resposta:", response.headers);
+    //("Status da resposta:", response.status);
+    //("Cabeçalhos da resposta:", response.headers);
 
     if (response.status >= 300 && response.status < 400) {
       console.error("Redirecionamento detectado. Verifique a URL do endpoint.");
@@ -53,7 +53,7 @@ export async function refreshTokenIfNeeded(): Promise<string | null> {
     }
 
     const data = await response.json();
-    console.log("Dados recebidos:", data);
+    //("Dados recebidos:", data);
 
     if (response.ok && data.access) {
       localStorage.setItem("accessToken", data.access);

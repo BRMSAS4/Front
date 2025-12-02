@@ -1,16 +1,12 @@
 'use client';
-//import { useState } from "react";
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from "next/navigation";
-import { useTheme } from "@/contexts/ThemeContext";
-import { Html, Head, Main, NextScript } from 'next/document';
 import { addNotification } from '@/components/Notificacao/notification';
+import Head from 'next/head';
 
 export default function LoginPage() {
   const [email, setEmail] = useState<string>("");
   const [senha, setSenha] = useState<string>("");
-  const [lembrar, setLembrar] = useState(false);
-  const { tema, alternarTema } = useTheme();
   const router = useRouter();
 
   
@@ -50,8 +46,11 @@ export default function LoginPage() {
 
 
   return (
-    
-    <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
+    <>
+      <Head>
+        <title>Login WMS</title>
+      </Head>
+      <div style={{ position: "relative", minHeight: "100vh", overflow: "hidden" }}>
         
       {/* Fundo com brilho reduzido */}
       <div
@@ -163,7 +162,7 @@ export default function LoginPage() {
                 required
               />
               <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
-                <input
+               {/* <input
                   type="checkbox"
                   checked={lembrar}
                   onChange={() => setLembrar(!lembrar)}
@@ -173,7 +172,7 @@ export default function LoginPage() {
                     height: 18,
                   }}
                 />
-                <label style={{ fontSize: "1rem", color: "#22223b" }}>Lembrar-me</label>
+                <label style={{ fontSize: "1rem", color: "#22223b" }}>Lembrar-me</label>*/}
               </div>
               <button
                 type="submit"
@@ -193,7 +192,11 @@ export default function LoginPage() {
                 Entrar
               </button>
               <a
-                href="/"
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  addNotification('info', 'Resetar Senha', 'Contate o administrador do sistema ou o departamento de TI.');
+                }}
                 style={{
                   fontSize: "0.95rem",
                   textDecoration: "underline",
@@ -239,30 +242,8 @@ export default function LoginPage() {
         >
           BRMS
         </div>
-
-        {/* Botão tema claro/escuro */}
-        <button
-          onClick={alternarTema}
-          style={{
-            position: "fixed",
-            bottom: "20px",
-            right: "20px",
-            background: "#22223b",
-            color: "#fff",
-            padding: "0.7rem 1.4rem",
-            borderRadius: "9999px",
-            border: "none",
-            fontWeight: "bold",
-            cursor: "pointer",
-            fontSize: "1.05rem",
-            boxShadow: "0 2px 8px #22223b22",
-            zIndex: 2, // Garante que o botão fique acima de outros elementos
-          }}
-        >
-          {/*isEscuro ? "🌞 Claro" : "🌙 Escuro"*/}
-          
-        </button>
       </div>
     </div>
+    </>
   );
 }

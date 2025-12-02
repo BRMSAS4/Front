@@ -9,7 +9,6 @@ import * as XLSX from 'xlsx';
 import { addNotification } from '@/components/Notificacao/notification';
 
 interface OSCabecalho {
-  
   id: number;
   empresa_codigo: string;
   filial_codigo: string;
@@ -19,6 +18,7 @@ interface OSCabecalho {
   ativo: boolean;
   data_insert: string;
   data_update: string;
+  pallet: string; // Adicionado o campo pallet
 }
 
 interface OSItem {
@@ -30,6 +30,7 @@ interface OSItem {
   saldo_OS: number;
   status_OS: string;
   ativo: boolean;
+  pallet: string; // Adicionado o campo pallet
 }
 
 interface Empresa {
@@ -43,8 +44,6 @@ interface Filial {
 }
 export default function RelOsItens() {
   const { empresaSelecionada, filialSelecionada } = useUserContext();
-
-  // Inicializa empresa/filial do contexto
   const [empresa, setEmpresa] = useState(empresaSelecionada || '');
   const [filial, setFilial] = useState(filialSelecionada || '');
   const [codigoOS, setCodigoOS] = useState('');
@@ -55,6 +54,7 @@ export default function RelOsItens() {
   const [showModalFilial, setShowModalFilial] = useState(false);
   const [selecionados, setSelecionados] = useState<number[]>([]);
   const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
   // Adicionar paginação do Bootstrap para os cabeçalhos
   const [paginaAtual, setPaginaAtual] = useState(1);
   const itensPorPagina = 20;
@@ -75,6 +75,8 @@ export default function RelOsItens() {
   }, [empresa, filial]);
 
   const consultarCabecalhos = async () => {
+    setLoading(true); // Indica que o carregamento começou
+
     let endpoint = '/ordem-separacao/';
     if (codigoOS) {
       endpoint += `${codigoOS}/?empresa=${empresa}&filial=${filial}`;
@@ -84,18 +86,52 @@ export default function RelOsItens() {
     if (status) {
       endpoint += `&status=${status}`;
     }
-    const resultado = await apiClient.get(endpoint);
-    if (!resultado.success) {
-      addNotification('danger', 'Erro', 'Erro ao consultar OS: ' + resultado.error);
-      return;
+
+    try {
+      const resultado = await apiClient.get(endpoint);
+      if (!resultado.success) {
+        addNotification('danger', 'Erro', 'Erro ao consultar OS: ' + resultado.error);
+        return;
+      }
+      if (codigoOS) {
+        setCabecalhos([
+          {
+            id: resultado.data.id || 0,
+            empresa_codigo: resultado.data.empresa_codigo || '',
+            filial_codigo: resultado.data.filial_codigo || '',
+            armazem_codigo: resultado.data.armazem_codigo || '',
+            codigo: resultado.data.codigo || 'N/A',
+            status: resultado.data.status || '',
+            ativo: resultado.data.ativo || false,
+            data_insert: resultado.data.data_insert || '',
+            data_update: resultado.data.data_update || '',
+            pallet: resultado.data.pallet || '-', // Mantém o campo pallet no cabeçalho, mas não será exibido
+          },
+        ]);
+      } else {
+        setCabecalhos(
+          (resultado.data.results || []).map((item: any) => ({
+            id: item.id || 0,
+            empresa_codigo: item.empresa_codigo || '',
+            filial_codigo: item.filial_codigo || '',
+            armazem_codigo: item.armazem_codigo || '',
+            codigo: item.codigo || 'N/A',
+            status: item.status || '',
+            ativo: item.ativo || false,
+            data_insert: item.data_insert || '',
+            data_update: item.data_update || '',
+            pallet: item.pallet || '-', // Mantém o campo pallet no cabeçalho, mas não será exibido
+          }))
+        );
+      }
+      setItens([]);
+      setCabecalhoSelecionado(null);
+    } catch (error) {
+      console.error('Erro ao consultar OS:', error);
+      addNotification('danger', 'Erro', 'Erro ao consultar OS.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
-    if (codigoOS) {
-      setCabecalhos([resultado.data]);
-    } else {
-      setCabecalhos(resultado.data.results || []);
-    }
-    setItens([]);
-    setCabecalhoSelecionado(null);
   };
 
   // Quando clicar em "Ver Itens", mostra só a OS selecionada
@@ -106,7 +142,19 @@ export default function RelOsItens() {
       addNotification('danger', 'Erro', 'Erro ao consultar itens: ' + resultado.error);
       return;
     }
-    setItens(resultado.data.reservas || []);
+    setItens(
+      (resultado.data.reservas || []).map((item: any) => ({
+        id: item.id,
+        produto_codigo: item.produto_codigo,
+        produto_descricao: item.produto_descricao,
+        picking_codigo: item.picking_codigo,
+        quantidade: item.quantidade,
+        saldo_OS: item.saldo_OS,
+        status_OS: item.status_OS,
+        ativo: item.ativo,
+        pallet: resultado.data.pallet || '-', // Captura o campo pallet do cabeçalho
+      }))
+    );
     setCabecalhoSelecionado(cabecalho);
     // Se não for consulta por código específico, mostra só a OS selecionada
     if (!codigoOS) {
@@ -215,13 +263,23 @@ export default function RelOsItens() {
   };
 
   // Função para cancelar OS selecionadas
-  const cancelarOs = async (cabecalho: OSCabecalho) => {
+  //(cabecalhoSelecionado,'ViDO LUCAS')
+
+
+  const cancelarOs = async () => {
+    if (!codigoOS) {
+      addNotification('warning', 'Atenção', 'Por favor, preencha o campo Código OS antes de cancelar.');
+      return;
+    }
+
     try {
-      let endpoint = `/ordem-separacao/${cabecalho.codigo}/?empresa=${cabecalho.empresa_codigo}&filial=${cabecalho.filial_codigo}`;
+      const endpoint = `/ordem-separacao/${codigoOS}/alterar_status/`; // Usa a variável codigoOS
       const payload = {
         status: 'CANCELADO',
+        empresa: empresa, // Usa o valor de empresa do formulário
+        filial: filial,   // Usa o valor de filial do formulário
       };
-      const resposta = await apiClient.patch(endpoint, payload);
+      const resposta = await apiClient.post(endpoint, payload); // Altera o método para POST
       if (resposta.success) {
         addNotification('success', 'Sucesso', 'Alteração enviada com sucesso!');
       } else {
@@ -230,6 +288,50 @@ export default function RelOsItens() {
     } catch (err) {
       console.error('Erro inesperado ao enviar alteração:', err);
       addNotification('danger', 'Erro', 'Erro inesperado ao enviar alteração.');
+    }
+  };
+
+  const cancelarComCorte = async () => {
+    if (!codigoOS) {
+        addNotification('warning', 'Atenção', 'Por favor, preencha o campo Código OS antes de cancelar.');
+        return;
+    }
+
+    try {
+        const endpoint = `/ordem-separacao/${codigoOS}/alterar_status/`;
+        const payload = {
+            empresa: empresa,
+            filial: filial,
+            status: 'CORTE',
+        };
+        const resposta = await apiClient.post(endpoint, payload);
+        if (resposta.success) {
+            addNotification('success', 'Sucesso', 'Alteração enviada com sucesso!');
+        } else {
+            addNotification('danger', 'Erro', 'Erro ao enviar alteração: ' + (resposta?.error || 'Erro desconhecido'));
+        }
+    } catch (err) {
+        console.error('Erro inesperado ao enviar alteração:', err);
+        addNotification('danger', 'Erro', 'Erro inesperado ao enviar alteração.');
+    }
+};
+
+  // Navegação de páginas
+  const handlePaginaAnterior = () => {
+    if (paginaAtual > 1) {
+      setPaginaAtual(paginaAtual - 1);
+    }
+  };
+
+  const handleProximaPagina = () => {
+    if (paginaAtual < totalPaginas) {
+      setPaginaAtual(paginaAtual + 1);
+    }
+  };
+
+  const handlePaginaEspecifica = (pagina: number) => {
+    if (pagina >= 1 && pagina <= totalPaginas) {
+      setPaginaAtual(pagina);
     }
   };
 
@@ -270,7 +372,11 @@ export default function RelOsItens() {
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmpresa(e.target.value)}
           maxLength={2}
           flex={undefined}
-          onSearch={() => setShowModalEmpresa(true)} placeholder={undefined} estiloColunas={undefined}        />
+          onSearch={() => setShowModalEmpresa(true)}
+          placeholder={undefined}
+          estiloColunas={undefined}
+          style={{}} // Adiciona a propriedade style para corrigir o erro de lint
+        />
         {/* O SelectModal precisa estar fora do InputForm e renderizado no final do JSX */}
         <InputForm
           label={<><strong>Filial</strong> <span style={{ color: 'red' }}>*</span></>}
@@ -285,7 +391,12 @@ export default function RelOsItens() {
               return;
             }
             setShowModalFilial(true);
-          } } placeholder={undefined} estiloColunas={undefined}        />
+          }}
+          placeholder={undefined}
+          estiloColunas={undefined}
+          style={{}} // Adiciona a propriedade style para corrigir o erro de lint
+        />
+        
         <InputForm label={<strong>Código OS</strong>} name="codigoOS" value={codigoOS} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCodigoOS(e.target.value)} maxLength={10} flex={undefined} onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined} />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 140 }}>
           <label style={{ fontWeight: 500, marginBottom: 4 }}>Status</label>
@@ -306,14 +417,25 @@ export default function RelOsItens() {
             <option value="pendente">Pendente</option>
             <option value="concluido">Concluído</option>
             <option value="cancelado">Cancelado</option>
+            <option value="falta">Falta</option> {/* Adicionado o status "FALTA" */}
           </select>
         </div>
         
         <BotaoPadrao type="button" label="Consultar OS" onClick={consultarCabecalhos} tipo='verde'/>
         <BotaoPadrao type="button" label="Exportar Para Excel" onClick={exportarParaExcel} />
         <BotaoPadrao type="button" label="Cancelar OS" onClick={cancelarOs} tipo='vermelho' />
+        <BotaoPadrao type="button" label="Finalizar com Corte" onClick={cancelarComCorte} tipo='vermelho' />
      
       </div>
+
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
+
       {/* Tabela de cabeçalhos */}
       {cabecalhos.length > 0 && (
         <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: '1rem', marginBottom: '2rem' }}>
@@ -348,7 +470,7 @@ export default function RelOsItens() {
                     transition: 'background 0.2s',
                   }}
                 >
-                  <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{/*textAlign: 'center'*/}
+                  <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>
                     <input
                       type="checkbox"
                       checked={selecionados.includes(cab.id)}
@@ -374,78 +496,77 @@ export default function RelOsItens() {
       )}
 
       {/* Navegação de páginas */}
-      {totalPaginas > 1 && (
-        <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
-          <ul className="pagination">
-            <li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
-              <button
-                className="page-link"
-                type="button"
-                disabled={paginaAtual === 1}
-                onClick={() => setPaginaAtual(paginaAtual - 1)}
-              >
-                Previous
-              </button>
-            </li>
-            {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
-              const page = i + 1;
-              return (
-                <li key={page} className={`page-item${paginaAtual === page ? ' active' : ''}`}>
-                  <button
-                    className="page-link"
-                    type="button"
-                    onClick={() => setPaginaAtual(page)}
-                  >
-                    {page}
-                  </button>
-                </li>
-              );
-            })}
-            {totalPaginas > 5 && paginaAtual < totalPaginas - 2 && (
-              <>
-                <li className="page-item disabled">
-                  <span className="page-link">...</span>
-                </li>
-                <li className={`page-item${paginaAtual === totalPaginas ? ' active' : ''}`}>
-                  <button
-                    className="page-link"
-                    type="button"
-                    onClick={() => setPaginaAtual(totalPaginas)}
-                  >
-                    {totalPaginas}
-                  </button>
-                </li>
-              </>
-            )}
-            <li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
-              <button
-                className="page-link"
-                type="button"
-                disabled={paginaAtual === totalPaginas}
-                onClick={() => setPaginaAtual(paginaAtual + 1)}
-              >
-                Next
-              </button>
-            </li>
-          </ul>
-        </nav>
+      <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+        <ul className="pagination">
+          {/* "Previous" sempre visível */}
+          <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+            <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
+          </li>
+
+          {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+          {Array.from({ length: Math.min(5, totalPaginas) }, (_, index) => {
+            const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+            const page = startPage + index;
+            if (page > totalPaginas) return null; // Não exibe páginas além do total
+            return (
+              <li key={page} className={`page-item ${paginaAtual === page ? 'active' : ''}`}>
+                <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>{page}</button>
+              </li>
+            );
+          })}
+
+          {/* "Next" sempre visível */}
+          <li className={`page-item ${paginaAtual === totalPaginas || cabecalhos.length === 0 ? 'disabled' : ''}`}>
+            <button className="page-link" onClick={handleProximaPagina}>Next</button>
+          </li>
+        </ul>
+      </nav>
+
+      {/* Mensagem "Nenhum dado encontrado" sempre visível */}
+      {cabecalhos.length === 0 && (
+        <div style={{ textAlign: 'center', marginTop: '1rem', color: '#757575' }}>
+          Nenhum dado encontrado.
+        </div>
       )}
 
       {/* Tabela de itens abaixo da tabela principal, não como modal */}
       {cabecalhoSelecionado && (
-        <div id="tabela-itens-os" style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: '1rem', marginBottom: '2rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontWeight: 'bold', marginBottom: '1rem', color: '#1976d2', fontSize: '1.2rem' }}>
-              Itens da OS- {cabecalhoSelecionado.codigo}
+        <div
+          id="tabela-itens-os"
+          style={{
+            background: '#fff',
+            borderRadius: 8,
+            boxShadow: '0 2px 8px #0001',
+            padding: '1rem',
+            marginBottom: '2rem',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <h2
+              style={{
+                fontWeight: 'bold',
+                marginBottom: '1rem',
+                color: '#1976d2',
+                fontSize: '1.2rem',
+              }}
+            >
+              Itens da OS - {cabecalhoSelecionado.codigo}
             </h2>
-            <BotaoPadrao
-              type="button"
-              label="X"
-              onClick={fecharItens}
-              tipo="vermelho"
-            />
+            <BotaoPadrao type="button" label="X" onClick={fecharItens} tipo="vermelho" />
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '1rem' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              fontSize: '1rem',
+            }}
+          >
             <thead>
               <tr style={{ background: '#e3f2fd' }}>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Código OS</th>
@@ -454,8 +575,9 @@ export default function RelOsItens() {
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Picking</th>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Quantidade</th>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Saldo OS</th>
+                <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Pallet</th> {/* Nova coluna Pallet */}
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Status OS</th>
-                <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Ativo</th>
+                <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -467,8 +589,23 @@ export default function RelOsItens() {
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.picking_codigo}</td>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.quantidade}</td>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.saldo_OS}</td>
+                  <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.pallet}</td> {/* Exibe o campo Pallet */}
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.status_OS}</td>
-                  <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.ativo ? 'Sim' : 'Não'}</td>
+                  <td style={{ padding: '8px', border: '1px solid #b0bec5', textAlign: 'center' }}>
+                    <button
+                      style={{
+                        padding: '0.4rem 0.8rem',
+                        borderRadius: '4px',
+                        background: item.status_OS === 'FALTA' ? '#1976d2' : '#ccc',
+                        color: '#fff',
+                        border: 'none',
+                        cursor: item.status_OS === 'FALTA' ? 'pointer' : 'not-allowed',
+                      }}
+                      disabled={item.status_OS !== 'FALTA'}
+                    >
+                      Ação
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

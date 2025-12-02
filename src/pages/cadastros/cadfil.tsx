@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
 import { useRouter } from 'next/navigation';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -10,7 +9,7 @@ import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import { formatarCNPJ, limparCNPJ } from '@/utils/cnpj';
 
 export default function CadastroFilial() {
-  const { tema } = useTheme();
+
   //const isEscuro = tema === 'escuro';
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
@@ -79,7 +78,7 @@ export default function CadastroFilial() {
 
     if (resultado.success) {
       alert('✅ Filial cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Filial: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);

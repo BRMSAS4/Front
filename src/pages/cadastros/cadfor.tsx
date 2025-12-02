@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/router';
 import { apiGet } from '@/services/api/apiGet';
 import { apiClient } from '@/services/api/apiClient';
@@ -9,8 +8,6 @@ import { refreshTokenIfNeeded } from '@/services/auth';
 import { useUserContext } from '@/contexts/UserContext';
 
 import SelectModal from '@/components/GetApi/ModalGet';
-import InputForm from '@/components/Form/InputForm';
-import InputLimitado from '@/components/InputLimitado/InputLimitado';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import FormCad from '@/components/Form/FormCad';
 
@@ -37,7 +34,6 @@ interface FornecedorForm {
 }
 
 export default function CadastroFornecedor() {
-  const { tema } = useTheme();
 
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
@@ -110,7 +106,7 @@ export default function CadastroFornecedor() {
   const fields = [
     {
       name: 'empresa',
-      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Empresa*',
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -120,7 +116,7 @@ export default function CadastroFornecedor() {
     },
     {
       name: 'filial',
-      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Filial*',
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -128,11 +124,11 @@ export default function CadastroFornecedor() {
       maxLength: 4,
       onSearch: () => setShowModalFilial(true)
     },
-    { name: 'cnpj', label: <span>CNPJ<span style={{ color: 'red' }}>*</span></span>, value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 18 },
-    { name: 'razao_social', label: <span>Razão Social<span style={{ color: 'red' }}>*</span></span>, value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 20 },
-    { name: 'nome_fantasia', label: <span>Nome Fantasia<span style={{ color: 'red' }}>*</span></span>, value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 12 },
-    { name: 'codigo', label: <span>Código<span style={{ color: 'red' }}>*</span></span>, value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 10 },
-    { name: 'ativo', label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>, value: form.ativo, onChange: handleChange, type: 'checkbox' },
+    { name: 'cnpj', label: 'CNPJ*', value: form.cnpj, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 18 },
+    { name: 'razao_social', label: 'Razão Social*', value: form.razao_social, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 20 },
+    { name: 'nome_fantasia', label: 'Nome Fantasia*', value: form.nome_fantasia, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 12 },
+    { name: 'codigo', label: 'Código*', value: form.codigo, onChange: handleChange, type: 'text', autoComplete: 'off', maxLength: 10 },
+    { name: 'ativo', label: 'Ativo*', value: form.ativo, onChange: handleChange, type: 'checkbox' },
   ];
 
   const handleSubmit = async (e: { preventDefault: () => void }) => {
@@ -153,7 +149,7 @@ export default function CadastroFornecedor() {
     const resultado = await apiClient.post('/fornecedor/', dadosParaEnvio);
     if (resultado.success) {
       alert('✅ Fornecedor cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Fornecedor: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);

@@ -104,7 +104,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 
     if (resultado.success) {
       alert('✅ Empresa cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Empresa: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);

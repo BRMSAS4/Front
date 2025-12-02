@@ -84,7 +84,7 @@ export default function AmarraEtiqueta() {
           textAlign: "center",
         }}
       >
-        Amarração de Usuário com Impressora
+        Amarração de Usuário com Impressora2
       </h2>
       <form onSubmit={handleSubmit}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -93,7 +93,7 @@ export default function AmarraEtiqueta() {
               <>
                 <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
                 <span style={{ color: 'red' }}>*</span>
-              </>
+              </>''
             }
             name="empresa"
             value={form.empresa}

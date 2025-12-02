@@ -1,18 +1,14 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { apiClient } from '@/services/api/apiClient';
 import { apiGet } from '@/services/api/apiGet';
 import { useUserContext } from '@/contexts/UserContext';
 import { addNotification } from '@/components/Notificacao/notification';
-import { ReactNotifications } from 'react-notifications-component';
 
 import SelectModal from '@/components/GetApi/ModalGet';
-import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
-import CheckboxForm from '@/components/Form/CheckboxForm';
 import FormCad from '@/components/Form/FormCad';
 import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
 
@@ -37,7 +33,6 @@ interface BloqueioForm {
 }
 
 export default function CadastroBloqueioProduto() {
-  const { tema } = useTheme();
   const router = useRouter();
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
@@ -58,6 +53,11 @@ export default function CadastroBloqueioProduto() {
   const [showModalFilial, setShowModalFilial] = useState(false);
 
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
+
+  const [paginaAtual, setPaginaAtual] = useState(1); // Estado para a página atual
+  const itensPorPagina = 20; // Máximo de 20 itens por página
+
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const colunasRelatorio: Coluna[] = [
     { chave: 'empresa_codigo', titulo: 'Empresa' },
@@ -103,6 +103,8 @@ export default function CadastroBloqueioProduto() {
   }, [form.empresa]);
 
   const carregarRelatorio = async () => {
+    setLoading(true); // Indica que o carregamento começou
+
     try {
       const query = new URLSearchParams();
       if (filtros.empresa) query.append('empresa', filtros.empresa);
@@ -119,6 +121,8 @@ export default function CadastroBloqueioProduto() {
     } catch (error) {
       console.error('Erro ao carregar relatório:', error);
       addNotification('danger', 'Erro', 'Erro ao carregar relatório de bloqueios.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -206,12 +210,7 @@ export default function CadastroBloqueioProduto() {
     },
     {
       name: 'codigo',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Código</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Código *',
       value: form.codigo,
       onChange: handleChange,
       type: 'text',
@@ -219,12 +218,7 @@ export default function CadastroBloqueioProduto() {
     },
     {
       name: 'descricao',
-      label: (
-        <>
-          <span style={{ fontWeight: 'bold', color: '#000' }}>Descrição</span>{' '}
-          <span style={{ color: 'red' }}>*</span>
-        </>
-      ),
+      label: 'Descrição *',
       value: form.descricao,
       onChange: handleChange,
       type: 'text',
@@ -238,6 +232,30 @@ export default function CadastroBloqueioProduto() {
       return valor ? 'Sim' : 'Não';
     }
     return valor;
+  };
+
+  // Calcula o total de páginas
+  const totalPaginas = Math.ceil(dadosRelatorio.length / itensPorPagina);
+
+  // Dados paginados
+  const dadosPaginados = dadosRelatorio.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina);
+
+  const handlePaginaAnterior = () => {
+    if (paginaAtual > 1) {
+      setPaginaAtual(paginaAtual - 1);
+    }
+  };
+
+  const handleProximaPagina = () => {
+    if (paginaAtual < totalPaginas) {
+      setPaginaAtual(paginaAtual + 1);
+    }
+  };
+
+  const handlePaginaEspecifica = (pagina: number) => {
+    if (pagina >= 1 && pagina <= totalPaginas) {
+      setPaginaAtual(pagina);
+    }
   };
 
   return (
@@ -295,7 +313,14 @@ export default function CadastroBloqueioProduto() {
           />
         </div>
       </FormCad>
-
+        {/* Loader */}
+        {loading && (
+          <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+            <div className="spinner-border" role="status">
+              <span className="sr-only">Loading...</span>
+            </div>
+          </div>
+        )}
       {/* Filtros para o relatório */}
       <div style={{ marginTop: '1rem' }}>
         <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -312,7 +337,7 @@ export default function CadastroBloqueioProduto() {
         <h2 style={{ marginBottom: '0.5rem', fontSize: '1.2rem' }}>Relatório de Bloqueios</h2>
         <TabelaGenerica
           colunas={colunasRelatorio}
-          dados={dadosRelatorio.length > 0 ? dadosRelatorio : [Object.fromEntries(colunasRelatorio.map(col => [col.chave, '']))]}
+          dados={dadosPaginados.length > 0 ? dadosPaginados : [Object.fromEntries(colunasRelatorio.map(col => [col.chave, '']))]}
           desativarEdicao={true}
           desativarExclusao={true}
           apiEndpoint={''}
@@ -320,6 +345,45 @@ export default function CadastroBloqueioProduto() {
           onDeletar={() => {}}
           renderCampo={renderCampo}
         />
+
+        {/* Mensagem de "Nenhum dado encontrado" */}
+        {dadosRelatorio.length === 0 && (
+          <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '1rem', color: '#666' }}>
+            Nenhum dado encontrado.
+          </div>
+        )}
+
+        {/* Paginação */}
+        <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+          <ul className="pagination">
+            {/* Botão "Previous" */}
+            <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+              <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
+            </li>
+
+            {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+            {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+              const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+              const page = startPage + i;
+              if (page > totalPaginas) return null; // Não exibe páginas além do total
+              return (
+                <li
+                  key={page}
+                  className={`page-item ${paginaAtual === page ? 'active' : ''}`}
+                >
+                  <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>
+                    {page}
+                  </button>
+                </li>
+              );
+            })}
+
+            {/* Botão "Next" */}
+            <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
+              <button className="page-link" onClick={handleProximaPagina}>Next</button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </>
   );

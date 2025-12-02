@@ -99,7 +99,7 @@ const RelExpedicao: React.FC = () => {
   // Removido controle de paginação
 
   const handleConsulta = async (paginaAtual: number = 1) => {
-    setLoading(true);
+    setLoading(true); // Indica que o carregamento começou
     try {
       if (!empresa || !filial) {
         addNotification('warning', 'Atenção', 'Preencha os campos de empresa e filial para consultar.');
@@ -118,7 +118,6 @@ const RelExpedicao: React.FC = () => {
             addNotification('danger', 'Erro na consulta', `❌ Erro na consulta: ${resultado.error.message || 'Erro desconhecido'}`);
           }
         }
-        setLoading(false);
         return;
       }
 
@@ -127,13 +126,11 @@ const RelExpedicao: React.FC = () => {
       if (!Array.isArray(json)) {
         addNotification('danger', 'Erro', 'A resposta da API não é um array.');
         addNotification('danger', 'Resposta inesperada da API:', JSON.stringify(json));
-        setLoading(false);
         return;
       }
 
       json = json.map(item => ({
         ...item,
-        // Mantém ativo como boolean para não quebrar o tipo Dado
         data_insert: formatarData(String(item.data_insert)),
         data_update: formatarData(String(item.data_update)),
         saida: formatarData(item.saida),
@@ -146,7 +143,7 @@ const RelExpedicao: React.FC = () => {
       console.error('Erro ao buscar dados:', error);
       addNotification('danger', 'Erro ao buscar dados', 'Verifique o console para mais detalhes.');
     } finally {
-      setLoading(false);
+      setLoading(false); // Finaliza o carregamento
       setIsNavigating(false); // Finaliza a navegação
     }
   };
@@ -456,10 +453,14 @@ const RelExpedicao: React.FC = () => {
             </div>
         </div>
       
-      {loading && <div>Carregando dados da expedição...</div>}
       {error && <div style={{ color: 'red' }}>{error}</div>}
-
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       <div style={{ marginTop: '1rem', overflowX: 'auto', background: '#fff', borderRadius: '12px', padding: '1rem' }}>
         <TabelaGenerica
           colunas={[
@@ -506,20 +507,24 @@ const RelExpedicao: React.FC = () => {
         <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
           <ul className="pagination">
             <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
-              <button className="page-link" onClick={handlePaginaAnterior}>Anterior</button>
+              <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
             </li>
 
-            {Array.from({ length: totalPaginas }, (_, index) => (
-              <li key={index + 1} className={`page-item ${paginaAtual === index + 1 ? 'active' : ''}`}>
-                <button className="page-link" onClick={() => handlePaginaEspecifica(index + 1)}>{index + 1}</button>
-              </li>
-            ))}
+            {Array.from({ length: Math.min(5, totalPaginas) }, (_, index) => {
+              const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+              const page = startPage + index;
+              if (page > totalPaginas) return null; // Não exibe páginas além do total
+              return (
+                <li key={page} className={`page-item ${paginaAtual === page ? 'active' : ''}`}>
+                  <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>{page}</button>
+                </li>
+              );
+            })}
 
             <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
               <button className="page-link" onClick={handleProximaPagina}>Próxima</button>
             </li>
           </ul>
-
         </nav>
       </div>
   

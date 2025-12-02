@@ -113,11 +113,11 @@ export default function CadPerfil() {
     e.preventDefault();
     const resultado = await apiClient.post('/perfil-group-user/', form );
 
-    //console.log(form)
+    ////(form)
 
     if (resultado.success) {
       addNotification('success', 'Sucesso', '✅ Perfil cadastrado com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       addNotification('danger', 'Erro', `❌ Erro ao cadastrar Perfil: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -133,7 +133,7 @@ export default function CadPerfil() {
         borderRadius: '8px',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         padding: '1.5rem',
-        maxWidth: '900px',
+        //maxWidth: '900px',
         margin: '2rem auto',
         fontFamily: 'Arial, sans-serif',
       }}
@@ -143,7 +143,7 @@ export default function CadPerfil() {
         fontWeight: 'bold',
         color: '#333',
         marginBottom: '1.5rem',
-        textAlign: 'center',
+        //textAlign: 'center',
       }}>
         Amarração Grupo x Usuário
       </h3>
@@ -325,7 +325,7 @@ export default function CadPerfil() {
       <div style={{ textAlign: 'right' }}>
         <BotaoPadrao
           label="Salvar"
-          type="submit"
+          tipo="verde"
           style={{
             background: '#1976d2',
             color: '#fff',

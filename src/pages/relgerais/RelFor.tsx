@@ -46,6 +46,7 @@ export default function RelFor(): JSX.Element {
   const router = useRouter();
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const { empresaSelecionada, filialSelecionada } = useUserContext();
   const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
@@ -123,49 +124,56 @@ export default function RelFor(): JSX.Element {
       return;
     }
 
-    const endpoint = `/fornecedor/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
-    const resultado = await apiClient.get(endpoint);
+    setLoading(true); // Indica que o carregamento começou
 
-    if (!resultado.success) {
-      addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
-      console.error('Detalhe do erro:', resultado.detail);
-      return;
+    try {
+      const endpoint = `/fornecedor/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
+      const resultado = await apiClient.get(endpoint);
+
+      if (!resultado.success) {
+        addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
+        console.error('Detalhe do erro:', resultado.detail);
+        return;
+      }
+
+      const json: any[] = resultado.data.results;
+
+      if (!Array.isArray(json)) {
+        addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
+        console.error('Resposta inesperada da API:', json);
+        return;
+      }
+
+      let dadosMapeados = json.map((item) => ({
+        for_empresa: item.empresa_codigo ?? '',
+        for_filial: item.filial_codigo ?? '',
+        for_codigo: item.codigo ?? '',
+        for_razao_social: item.razao_social ?? item.empresa_razao_social ?? '',
+        for_nome_fantasia: item.nome_fantasia ?? item.empresa_nome_fantasia ?? '',
+        for_cnpj: item.cnpj ?? '',
+        for_ativo: item.ativo ? 'Sim' : 'Não',
+        for_data_insert: formatarData(item.data_insert ?? ''),
+        for_data_update: formatarData(item.data_update ?? ''),
+      }));
+
+      // Aplica filtro por fornecedor
+      if (filtroFornecedor.trim()) {
+        dadosMapeados = dadosMapeados.filter(item =>
+          String(item.for_codigo ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase()) ||
+          String(item.for_razao_social ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase()) ||
+          String(item.for_nome_fantasia ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase())
+        );
+      }
+
+      setDados(dadosMapeados);
+      setPaginaAtual(pagina);
+      setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
+    } catch (error) {
+      console.error('Erro ao consultar API:', error);
+      addNotification('danger', 'Erro', 'Erro ao consultar os dados. Tente novamente.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
-
-    const json: any[] = resultado.data.results;
-
-    if (!Array.isArray(json)) {
-      addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
-      console.error('Resposta inesperada da API:', json);
-      return;
-    }
-
-    let dadosMapeados = json.map((item) => ({
-      for_empresa: item.empresa_codigo ?? '',
-      for_filial: item.filial_codigo ?? '',
-      for_codigo: item.codigo ?? '',
-      for_razao_social: item.razao_social ?? item.empresa_razao_social ?? '',
-      for_nome_fantasia: item.nome_fantasia ?? item.empresa_nome_fantasia ?? '',
-      for_cnpj: item.cnpj ?? '',
-      for_ativo: item.ativo ? 'Sim' : 'Não',
-      for_data_insert: formatarData(item.data_insert ?? ''),
-      for_data_update: formatarData(item.data_update ?? ''),
-    }));
-
-    // Aplica filtro por fornecedor
-    if (filtroFornecedor.trim()) {
-      dadosMapeados = dadosMapeados.filter(item =>
-        String(item.for_codigo ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase()) ||
-        String(item.for_razao_social ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase()) ||
-        String(item.for_nome_fantasia ?? '').toLowerCase().includes(filtroFornecedor.toLowerCase())
-      );
-    }
-
-    setDados(dadosMapeados);
-    setPaginaAtual(pagina);
-    setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
-    console.log('🔎 Resultado da API:', dadosMapeados);
-    //alert('Consulta feita com sucesso!');
   };
 
   const formatarData = (data: string): string => {
@@ -349,6 +357,13 @@ export default function RelFor(): JSX.Element {
         boxShadow: '0 2px 12px #0001',
         padding: '1rem'
       }}>
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
         <TabelaGenerica
           colunas={colunasTabela}
           dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}

@@ -18,6 +18,7 @@ interface Grupo {
 }
 
 interface Usuario {
+  id: string;
   empresa: string;
   filial: string;
   username: string;
@@ -181,12 +182,10 @@ export default function RelUser() {
             <option value="usuarios">Usuários</option>
           </select>
           <InputForm
-            label={
-              <>
-                <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
-                <span style={{ color: 'red' }}>*</span>
-              </>
-            }
+            label={<>
+              <span style={{ fontWeight: 'bold', color: '#000' }}>Empresa</span>{' '}
+              <span style={{ color: 'red' }}>*</span>
+            </>}
             name="empresa"
             value={empresa}
             onChange={e => setEmpresa(e.target.value)}
@@ -198,8 +197,7 @@ export default function RelUser() {
               border: '1px solid #b0bec5',
               fontSize: '1rem',
               width: 100,
-            }}
-          />
+            }} placeholder={undefined} flex={undefined} estiloColunas={undefined}          />
           {showModalEmpresa && (
             <SelectModal
               title="Selecionar Empresa"
@@ -214,12 +212,10 @@ export default function RelUser() {
             />
           )}
           <InputForm
-            label={
-              <>
-                <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
-                <span style={{ color: 'red' }}>*</span>
-              </>
-            }
+            label={<>
+              <span style={{ fontWeight: 'bold', color: '#000' }}>Filial</span>{' '}
+              <span style={{ color: 'red' }}>*</span>
+            </>}
             name="filial"
             value={filial}
             onChange={e => setFilial(e.target.value)}
@@ -230,15 +226,14 @@ export default function RelUser() {
                 return;
               }
               setShowModalFilial(true);
-            }}
+            } }
             style={{
               padding: '0.4rem 0.7rem',
               borderRadius: '6px',
               border: '1px solid #b0bec5',
               fontSize: '1rem',
               width: 100,
-            }}
-          />
+            }} placeholder={undefined} flex={undefined} estiloColunas={undefined}          />
           {showModalFilial && (
             <SelectModal
               title="Selecionar Filial"
@@ -266,24 +261,22 @@ export default function RelUser() {
                 border: '1px solid #b0bec5',
                 fontSize: '1rem',
                 width: 140
-              }}
-            />
+              }} placeholder={undefined} estiloColunas={undefined} onSearch={undefined}            />
           ) : (
             <InputForm
-              label="Filtro Usuário"
-              name="filtroUsuario"
-              value={filtroUsuario}
-              onChange={e => setFiltroUsuario(e.target.value)}
-              maxLength={20}
-              flex={undefined}
-              style={{
-                padding: '0.4rem 0.7rem',
-                borderRadius: '6px',
-                border: '1px solid #b0bec5',
-                fontSize: '1rem',
-                width: 140
-              }}
-            />
+                label="Filtro Usuário"
+                name="filtroUsuario"
+                value={filtroUsuario}
+                onChange={e => setFiltroUsuario(e.target.value)}
+                maxLength={20}
+                flex={undefined}
+                style={{
+                  padding: '0.4rem 0.7rem',
+                  borderRadius: '6px',
+                  border: '1px solid #b0bec5',
+                  fontSize: '1rem',
+                  width: 140
+                }} placeholder={undefined} estiloColunas={undefined} onSearch={undefined}            />
           )}
           <BotaoPadrao
             onClick={handleConsulta}

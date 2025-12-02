@@ -50,6 +50,47 @@ export default function CadPicking() {
   const [showModalNivel, setShowModalNivel] = useState(false);
 
   const [dadosRelatorio, setDadosRelatorio] = useState<any[]>([]);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [offset, setOffset] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(1); // Total de páginas baseado na API
+  const itensPorPagina = 20;
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
+
+  // Função para carregar os dados do relatório com offset
+  const carregarRelatorio = async () => {
+    setLoading(true); // Indica que o carregamento começou
+
+    try {
+      const query = new URLSearchParams();
+      if (form.empresa) query.append('empresa', form.empresa);
+      if (form.filial) query.append('filial', form.filial);
+      if (form.armazem) query.append('armazem', form.armazem);
+      query.append('limit', itensPorPagina.toString());
+      query.append('offset', offset.toString()); // Adiciona o offset
+
+      const resultado = await fetch(
+        `http://209.97.151.222:8003/api/v1/picking/?${query.toString()}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+          },
+        }
+      );
+
+      if (resultado.ok) {
+        const data = await resultado.json();
+        setDadosRelatorio(data.results || []);
+        setTotalPaginas(Math.ceil(data.count / itensPorPagina)); // Atualiza o total de páginas com base no count da API
+      } else {
+        addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar relatório:', error);
+      addNotification('danger', 'Erro', 'Erro ao carregar relatório de Picking.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -97,7 +138,7 @@ export default function CadPicking() {
       }
 
       //const payload = { ...form, ativo: true };//campo ativo sempre
-      console.log("Enviando dados:", form);
+      //("Enviando dados:", form);
 
       const response = await fetch("http://209.97.151.222:8003/api/v1/picking/", {
         method: "POST",
@@ -116,7 +157,7 @@ export default function CadPicking() {
 					armazem: form.armazem,
 					picking: 'PCKG' + form.rua + form.bloco + form.nivel + form.codigo,
 				};
-        console.log('passou aqui')
+        //('passou aqui')
 				const impressao = await fetch("http://209.97.151.222:8003/api/v1/setup-printer/printing/picking/", {
 				method: "POST",
 				headers: {
@@ -179,34 +220,6 @@ export default function CadPicking() {
     { chave: 'bloco_codigo', titulo: 'Bloco' },
     { chave: 'nivel_codigo', titulo: 'Nível' },
   ];
-
-  // Função para carregar os dados do relatório
-  const carregarRelatorio = async () => {
-    try {
-      const query = new URLSearchParams();
-      if (form.empresa) query.append('empresa', form.empresa);
-      if (form.filial) query.append('filial', form.filial);
-
-      const resultado = await fetch(
-        `http://209.97.151.222:8003/api/v1/picking/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}`,
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
-          },
-        }
-      );
-
-      if (resultado.ok) {
-        const data = await resultado.json();
-        setDadosRelatorio(data.results || []);
-      } else {
-        addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
-      }
-    } catch (error) {
-      console.error('Erro ao carregar relatório:', error);
-      addNotification('danger', 'Erro', 'Erro ao carregar relatório de Picking.');
-    }
-  };
 
   const fields: Field[] = [
     {
@@ -274,6 +287,30 @@ export default function CadPicking() {
       maxLength: 3,
     },
   ];
+
+  const handlePaginaAnterior = () => {
+    if (paginaAtual > 1) {
+      setPaginaAtual(paginaAtual - 1);
+      setOffset((paginaAtual - 2) * itensPorPagina);
+      carregarRelatorio();
+    }
+  };
+
+  const handleProximaPagina = () => {
+    if (paginaAtual < totalPaginas) {
+      setPaginaAtual(paginaAtual + 1);
+      setOffset(paginaAtual * itensPorPagina);
+      carregarRelatorio();
+    }
+  };
+
+  const handlePaginaEspecifica = (pagina: number) => {
+    if (pagina >= 1 && pagina <= totalPaginas) {
+      setPaginaAtual(pagina);
+      setOffset((pagina - 1) * itensPorPagina);
+      carregarRelatorio();
+    }
+  };
 
   return (
     <>
@@ -481,7 +518,13 @@ export default function CadPicking() {
           onClose={() => setShowModalFilial(false)}
         />
       )}
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {/* Botão de consulta */}
       <div style={{ marginTop: '1rem' }}>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -500,7 +543,6 @@ export default function CadPicking() {
             <BotaoPadrao
               label="Filtrar"
               onClick={carregarRelatorio}
-              tipo="verde"
             />
         </div>
       </div>
@@ -517,6 +559,35 @@ export default function CadPicking() {
           onEditar={() => {}}
           onDeletar={() => {}}
         />
+
+        {/* Paginação */}
+        {totalPaginas > 1 && (
+          <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+            <ul className="pagination">
+              {/* Botão "Previous" */}
+              <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+                <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
+              </li>
+
+              {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+              {Array.from({ length: Math.min(5, totalPaginas) }, (_, index) => {
+                const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+                const page = startPage + index;
+                if (page > totalPaginas) return null; // Não exibe páginas além do total
+                return (
+                  <li key={page} className={`page-item ${paginaAtual === page ? 'active' : ''}`}>
+                    <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>{page}</button>
+                  </li>
+                );
+              })}
+
+              {/* Botão "Next" */}
+              <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
+                <button className="page-link" onClick={handleProximaPagina}>Next</button>
+              </li>
+            </ul>
+          </nav>
+        )}
       </div>
     </>
   );

@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, FormEvent, SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -107,7 +106,6 @@ function UsuarioSelect({ empresa, filial, onSelectUsuario }: any) {
 
 
 export default function LibPed() {
-  const { tema } = useTheme();
   const router = useRouter();
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
@@ -377,7 +375,6 @@ export default function LibPed() {
                       </td>
                     );
                   }
-
                   return <td key={String(coluna)}>{String((dado as any)[coluna] ?? '')}</td>;
                 })}
               </tr>

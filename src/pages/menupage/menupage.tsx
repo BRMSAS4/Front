@@ -2,12 +2,14 @@
 //import 'bootstrap/dist/css/bootstrap.min.css';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
+
 
 import Head from 'next/head';
 import styles from '@/styles/UserDropdown.module.css';
 import UserDropdown from '@/components/UserDropdown/UserDropdown';
+import empresaretorno from '../index';
+import filialretorno from '../index';
 
 import CadastroUsuario from '../usuarios/CadastroUsuario';
 import CadastroArmazem from '../estoque/cadarm';
@@ -25,6 +27,8 @@ import RelOsItens from '../os/RelOsItens';
 import RelMissoes from '../missoes/RelMissoes';
 import RelKardex from '../relgerais/RelKardex';
 import RelPallet from '../relgerais/RelPallet';
+import ReimpPackList from '../relgerais/ReimpPackList';
+import InvPlano from '../estoque/invplano';
 import ConsultaProduto from '../relgerais/RelPro';
 import CadastroEmpresa from '../cadastros/cademp';
 import CadastroFilial from '../cadastros/cadfil';
@@ -44,30 +48,35 @@ import CadZona from '../estoque/cadzona';
 import CadTpZona from '../estoque/cadtpzona';
 import CadPicking from '../estoque/cadpicking';
 import CadImpressaoEtiquetas from '../conferencia/cadimp';
+import CadastroRua from '../estoque/cadrua';
+import CadastroBloco from '../estoque/cadbloco';
+import CadastroEnderecoNivel from '../estoque/cadendnivel';
 
 import HelperImpConsulta from '../conferencia/helperimp';
 import LibPed from '../missoes/libped';
 import LibMissoes from '../missoes/LibMissoes';
 import ImpressaoEtiquetas from '../conferencia/impressao';
-import UsuarioXEtiqueta from '../usuarios/usuarioxetiqueta';
+//import AmarraEtiqueta from '../usuarios/usuarioxetiqueta';
 import CadPalete from '../estoque/cadpalete';
 import BotaoOffcanvas from '@/components/Button/BotaoOffcanvas';
-import  SidebarMenu  from '@/components/SidebarMenu/SidebarMenu';
+import SidebarMenu  from '@/components/SidebarMenu/SidebarMenu';
 import RelExpedicao from '../expedicao/consulexped';
 import ConsultaImpressora from '../impressao/consimp';
 import CadastroGrupoUsuario from '../usuarios/perfilgroup';
 import RelZona from '../relgerais/RelZona';
+import RelPicking from '../relgerais/RelPicking';
 import CadastroEtiqueta from '../conferencia/cadetiq';
 import AmarraEtiqueta from '../impressao/amarraetiq';
 import RelatorioOrdemProd from '../recebimento/relop';
 import ImportarInventario from '../inventario/impinventario';
+import AmarraPickProd from '../estoque/amarrapickprod';
 import RelEnd from '../estoque/RelEnd';
-import Apa from '../estoque/teste';
+import Apa from '../estoque/headmapest';
 //import { addNotification } from '@/components/Notificacao/notification';
 //import RelTeste from '../relatorios/RelTeste'; // Certifique-se de que o caminho está correto
 
 type Pagina =
-  | 'teste'
+  | 'headmapest'
   | 'reluz'
   | 'relend'
   | 'relrec'
@@ -95,6 +104,7 @@ type Pagina =
   | 'cadtpzona'
   | 'cadpicking'
   | 'cadimp'
+  | 'cadbloco'
   | 'relusuarios'
   | 'relcli'
   | 'reltra'
@@ -110,24 +120,30 @@ type Pagina =
   | 'impressao'
   | 'cadetiq'
   | 'cadgpperf'
+  | 'cadrua'
+  | 'cadbloco'
   | 'libped'
   | 'helperimp'
-  | 'usuarioxetiqueta'
   | 'consimp'
   | 'consulexped'
   | 'perfilgroup'
   | 'relzona'
   | 'cadpalete'
+  | 'cadendnivel'
   | 'amarraetiq'
   | 'relop'
+  | 'invplano'
   | 'notification'
   | 'impinventario'
   | 'relpallet'
+  | 'relpicking'
+  | 'relend'
+  | 'relreimp'
+  | 'amarrapickprod'
   | 'relkardex';
 
 export default function PainelPrincipal() {
   const [paginaAtual, setPaginaAtual] = useState<Pagina>('');
-  const { tema } = useTheme();
   const router = useRouter();
 
   useEffect(() => {
@@ -192,6 +208,9 @@ export default function PainelPrincipal() {
       case 'cadtpzona': return <CadTpZona />;
       case 'cadpicking': return <CadPicking />;
       case 'cadimp': return <CadImpressaoEtiquetas />;
+      case 'cadrua': return <CadastroRua />;
+      case 'cadbloco': return <CadastroBloco />;
+      case 'amarrapickprod': return <AmarraPickProd />;
       case 'relusuarios': return <RelUser />;
       case 'relcli': return <RelCli />;
       case 'reltra': return <RelTra />;
@@ -201,6 +220,7 @@ export default function PainelPrincipal() {
       case 'relmissoes': return <RelMissoes />;
       case 'relos': return <RelOs />;
       case 'relositens': return <RelOsItens />;
+      case 'invplano': return <InvPlano />;
       case 'cadped': return <CadastroPedido />;
       case 'relrec': return <RelRec />;
       case 'libped': return <LibPed />;
@@ -209,8 +229,8 @@ export default function PainelPrincipal() {
       case 'cadetiq': return <CadastroEtiqueta />;
       case 'cadgpperf': return <CadPerfil />;
       case 'helperimp': return <HelperImpConsulta />;
-      case 'usuarioxetiqueta': return <UsuarioXEtiqueta />;
-      case 'teste': return <Apa />;
+      //case 'usuarioxetiqueta': return <AmarraEtiqueta />;
+      case 'headmapest': return <Apa />;
       case 'amarraetiq': return <AmarraEtiqueta />;
       case 'perfilgroup': return <CadastroGrupoUsuario />;
       case 'consulexped': return <RelExpedicao />;
@@ -220,7 +240,11 @@ export default function PainelPrincipal() {
       case 'relzona': return <RelZona />;
       case 'relkardex': return <RelKardex />;
       case 'relpallet': return <RelPallet />;
-      case 'relend': return <RelEnd />;
+      case 'relpicking': return <RelPicking />;
+      case 'relreimp': return <ReimpPackList />;
+      case 'relend': return <RelEnd endpoint="/api/missoes/" />;
+     // case 'relend': return <RelEnd />;
+      case 'cadendnivel': return <CadastroEnderecoNivel />;
       default: {undefined};
     }
   };
@@ -229,6 +253,7 @@ export default function PainelPrincipal() {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>BRMS WMS</title>
       </Head>
 
       <div style={{

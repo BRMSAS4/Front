@@ -1,7 +1,6 @@
 'use client';
 import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -14,6 +13,7 @@ import * as XLSX from 'xlsx';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import SelectModal from '@/components/GetApi/ModalGet';
+import React from 'react';
 
 
 interface Empresa {
@@ -37,6 +37,8 @@ interface Dado {
     observacao?: string;
     ativo: string;
     status: string;
+    data_insert?: string; // Novo campo para data de inserção
+    expandir?: string; // Adicionada para corresponder ao uso em ordemColunas
 }
 
 interface FormData {
@@ -51,9 +53,19 @@ interface FormData {
   codigo?: string; // Novo filtro
 }
 
+const estiloItemTH = {
+  backgroundColor: '#c7e3ff',
+  border: '1px solid #000',
+  padding: '0.4rem',
+};
+
+const estiloItemTD = {
+  border: '1px solid #ccc',
+  padding: '0.4rem',
+};
+
 
 export default function LibPed() {
-  const { tema } = useTheme();
   const router = useRouter();
 
   const { empresaSelecionada, filialSelecionada } = useUserContext();
@@ -62,6 +74,8 @@ export default function LibPed() {
 
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
+  const [showModalArmazem, setShowModalArmazem] = useState(false);
+  const [linhasAbertas, setLinhasAbertas] = useState<{ [codigo: string]: boolean }>({});
 
   const [form, setForm] = useState<FormData>({
     empresa: '',
@@ -83,6 +97,8 @@ export default function LibPed() {
     'observacao',
     'ativo',
     'status',
+    'data_insert', 
+    'expandir'// Adicionada a nova coluna
     ];
 
     const nomesColunas: { [key: string]: string } = {
@@ -95,6 +111,8 @@ export default function LibPed() {
         ativo: 'ativo',
         status: 'status',
         selecionado: 'Selecionado',
+        data_insert: 'Data de Inclusão', // Nome da nova coluna
+        expandir: '',
     };
 
   // Atualiza form com empresa e filial do contexto quando mudam
@@ -139,67 +157,105 @@ export default function LibPed() {
       ...prev,
       [name]: checked, // Atualizar o estado com o valor booleano
     }));
+    // //(prev,  'teste'); // Removido porque 'prev' não está disponível aqui
   };
+
+
+  // Função para formatar a data
+  const formatarData = (data: string) => {
+    if (!data) return '';
+    const d = new Date(data);
+    if (isNaN(d.getTime())) return data;
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const ano = d.getFullYear();
+    const horas = String(d.getHours()).padStart(2, '0');
+    const minutos = String(d.getMinutes()).padStart(2, '0');
+    const segundos = String(d.getSeconds()).padStart(2, '0');
+    return `${dia}/${mes}/${ano} ${horas}:${minutos}:${segundos}`;
+  };
+
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const handleConsulta = async () => {
     try {
-      const { empresa, filial, pedido, armazem, status, data, codigo } = form;
+        const { empresa, filial, pedido, armazem, status, data, codigo } = form;
 
-      if (!empresa || !filial || !armazem) {
-        addNotification('warning', 'Erro', 'Selecione empresa, filial e armazém antes de consultar.');
-        return;
-      }
+        setLoading(true); // Indica que o carregamento começou
 
-      const endpoint = `/pedido/?empresa=${empresa}&filial=${filial}&tipo=${pedido}`;
-      const resultado = await apiClient.get(endpoint);
+        // Monta os query params dinamicamente
+        const queryParams = new URLSearchParams();
+        queryParams.append('empresa', empresa);
+        queryParams.append('filial', filial);
+        if (pedido) queryParams.append('tipo', pedido);
+        if (armazem) queryParams.append('armazem', armazem);
+        if (codigo) queryParams.append('codigo', codigo);
+        if (status) queryParams.append('status', status); // Adiciona "status" apenas se não estiver vazio
 
-      if (!resultado.success) {
-        addNotification('danger', 'Erro na consulta', resultado.error);
-        console.error('Detalhe do erro:', resultado.detail);
-        return;
-      }
+        const endpoint = `/pedido/?${queryParams.toString()}`; // Constrói a URL com os query params
 
-      const json = resultado.data.results;
+        const resultado = await apiClient.get(endpoint);
 
-      if (!Array.isArray(json)) {
-        addNotification('danger', 'Erro', 'A resposta da API não é um array.');
-        console.error('Resposta inesperada da API:', json);
-        return;
-      }
+        if (!resultado.success) {
+            addNotification('danger', 'Erro na consulta', resultado.error);
+            console.error('Detalhe do erro:', resultado.detail);
+            return;
+        }
 
-      const dadosFormatados: Dado[] = json.map((item: any) => ({
-        cliente: item.cliente,
-        armazem: form.armazem,
-        tipo: item.tipo,
-        codigo: item.codigo,
-        observacao: item.observacao,
-        ativo: item.ativo ? 'Ativo' : 'Inativo',
-        status: item.status,
-        selecionado: false,
-        filial: form.filial,
-        empresa: form.empresa,
-      }));
+        let json = resultado.data.results;
 
-      const dadosFiltrados = dadosFormatados.filter((dado) =>
-        pedido.trim() === '' ? true : dado.tipo.includes(pedido.trim())
-      );
+        // Verifica se o retorno é um único objeto (caso de filtro por código)
+        if (codigo && !Array.isArray(json)) {
+            json = [resultado.data]; // Transforma o objeto em um array
+        }
 
-      setDados(dadosFiltrados);
+        if (!Array.isArray(json)) {
+            addNotification('danger', 'Erro', 'A resposta da API não é um array.');
+            console.error('Resposta inesperada da API:', json);
+            return;
+        }
+
+        const dadosFormatados: Dado[] = json.map((item: any) => ({
+            cliente: item.cliente,
+            armazem: item.armazem || form.armazem, // Garante que o armazém do retorno seja usado, ou o do formulário
+            tipo: item.tipo,
+            codigo: item.codigo,
+            observacao: item.observacao,
+            ativo: item.ativo ? 'Ativo' : 'Inativo',
+            status: item.status,
+            data_insert: formatarData(item.data_insert), // Formata a data de inserção
+            selecionado: false,
+            filial: form.filial,
+            empresa: form.empresa,
+            expandir: '', // Necessário para a coluna de expansão
+            itens: item.items || [], // Adiciona os itens do pedido
+        }));
+
+        setDados(dadosFormatados);
+
+        // Se o código foi filtrado, força a exibição na primeira página
+        if (codigo) {
+            setPaginaAtual(1);
+        }
     } catch (error) {
-      console.error('Erro ao consultar API:', error);
-      addNotification('danger', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
+        console.error('Erro ao consultar API:', error);
+        addNotification('danger', 'Erro', 'Erro ao consultar API. Veja o console para detalhes.');
+    } finally {
+        setLoading(false); // Finaliza o carregamento
     }
-  }; // ← fechamento final aqui
+}; // ← fechamento final aqui
 
   const finalizarPedido = async () => {
     const selecionados = dados.filter(d => d.selecionado);
+
+    ////('Itens selecionados:', selecionados); // Adicionado // para exibir os itens selecionados
 
     const dadosfinais = {
       ...form,
       pedido: selecionados.map(d => d.codigo),
     };
 
-    if (selecionados.length === 0) {
+    if (selecionados.length === 0){
       addNotification('warning', 'Erro', 'Selecione pelo menos um pedido para liberar.');
       return;
     }
@@ -223,8 +279,10 @@ export default function LibPed() {
     const exportarParaExcel = () => {
     const dadosSelecionados = dados.filter((d) => d.selecionado);
 
+    //(dadosSelecionados); 
+
     if (dadosSelecionados.length === 0) {
-        alert('Nenhum item selecionado para exportar.');
+        addNotification('warning', 'Erro', 'Nenhum item selecionado para exportar.');
         return;
     }
 
@@ -252,6 +310,7 @@ export default function LibPed() {
   };
 
   const fetchAnaliseData = async () => {
+    //(form.analise);
     try {
       const response = await apiClient.get('/analise/data'); // Substituir pelo endpoint correto
       setAnaliseData(response.data);
@@ -272,7 +331,66 @@ export default function LibPed() {
   const itensPorPagina = 20; // Alterado para exibir 20 itens por página
   const totalPaginas = Math.ceil(dados.length / itensPorPagina);
 
-return (
+  const handleExpandirPedido = async (codigo: string) => {
+    try {
+        const { empresa, filial } = form;
+
+        if (!form.empresa || !form.filial) {
+            addNotification('warning', 'Erro', 'Selecione empresa e filial antes de expandir o pedido.');
+            return;
+        }
+
+        // Verifica se a linha já está aberta
+        if (linhasAbertas[codigo]) {
+            setLinhasAbertas((prev) => ({
+                ...prev,
+                [codigo]: false,
+            }));
+            return; // Impede execução adicional
+        }
+
+        const endpoint = `/pedido/${codigo}/?empresa=${empresa}&filial=${filial}`;
+        const resultado = await apiClient.get(endpoint);
+
+        if (!resultado.success) {
+            addNotification('danger', 'Erro na consulta', resultado.error);
+            console.error('Detalhe do erro:', resultado.detail);
+            return; // Impede execução adicional
+        }
+
+        const pedidoAtualizado = resultado.data;
+
+        // Atualiza o estado para incluir os itens retornados
+        setDados((prevDados) =>
+            prevDados.map((pedido) =>
+                pedido.codigo === codigo
+                    ? { 
+                        ...pedido, 
+                        itens: pedidoAtualizado.itens.map((item: any) => ({
+                            descricao: item.descricao,
+                            marca: item.marca,
+                            produto: item.produto,
+                            ean: item.ean,
+                            preco_sugerido: parseFloat(item.preco_sugerido), // Converte para número
+                            quantidade: parseInt(item.quantidade, 10), // Converte para número
+                        })) || [], 
+                        hidden: false 
+                    }
+                    : { ...pedido, hidden: true } // Esconde os outros pedidos
+            )
+        );
+
+        setLinhasAbertas((prev) => ({
+            ...prev,
+            [codigo]: true,
+        }));
+    } catch (error) {
+        console.error('Erro ao consultar itens do pedido:', error);
+        addNotification('danger', 'Erro', 'Erro ao consultar itens do pedido. Veja o console para detalhes.');
+    }
+};
+
+  return (
     <form
       onSubmit={handleSubmit}
       style={{
@@ -327,7 +445,7 @@ return (
             {showModalEmpresa && (
               <SelectModal
                 title="Selecionar Empresa"
-                url="https://app-wms.brms.com.br/api/v1/empresa/"
+                url="http://209.97.151.222:8003/api/v1/empresa/"
                 displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(empresa: Empresa) => {
                   setForm({ ...form, empresa: empresa.codigo, filial: '' });
@@ -349,7 +467,7 @@ return (
               onChange={handleChange}
               maxLength={4}
               onSearch={() => {
-                if (!form.empresa) return addNotification({ title: 'Atenção', message: 'Selecione primeiro uma empresa!', type: 'warning' });
+                if (!form.empresa) return addNotification('warning', 'Atenção', 'Selecione primeiro uma empresa!');
                 setShowModalFilial(true);
               } }
               flex={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
@@ -357,7 +475,7 @@ return (
             {showModalFilial && (
               <SelectModal
                 title="Selecionar Filial"
-                url={`https://app-wms.brms.com.br/api/v1/filial/?empresa=${form.empresa}`}
+                url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${form.empresa}`}
                 displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
                 onSelect={(filial: Filial) => {
                   setForm({ ...form, filial: filial.codigo });
@@ -377,11 +495,24 @@ return (
               name="armazem"
               value={form.armazem}
               onChange={handleChange}
+              onSearch={() => setShowModalArmazem(true)}
               flex={undefined}
-              maxLength={5}
+              maxLength={5} placeholder={undefined} style={undefined} estiloColunas={undefined}               />
+            </div>
+            {/* Novo campo: Código */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <label style={{ fontWeight: 'bold', color: '#000' }}>
+                Código:
+              </label>
+              <InputForm
+              label=""
+              name="codigo"
+              value={form.codigo || ''}
+              onChange={handleChange}
+              flex={undefined}
+              maxLength={6}
               onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
             </div>
-
             {/* Tipo Pedido */}
             <InputForm
             label="Tipo Pedido:"
@@ -389,7 +520,7 @@ return (
             value={form.pedido}
             onChange={handleChange}
             flex={undefined}
-            maxLength={5}
+            maxLength={10}
             onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}            />
 
             <InputForm
@@ -432,21 +563,6 @@ return (
               onChange={handleChange}
               flex={undefined}
               maxLength={undefined}
-              onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
-            </div>
-
-            {/* Novo campo: Código */}
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontWeight: 'bold', color: '#000' }}>
-                Código:
-              </label>
-              <InputForm
-              label=""
-              name="codigo"
-              value={form.codigo || ''}
-              onChange={handleChange}
-              flex={undefined}
-              maxLength={6}
               onSearch={undefined} placeholder={undefined} style={undefined} estiloColunas={undefined}              />
             </div>
             
@@ -511,7 +627,7 @@ return (
                         status: 'PENDENTE',
                       };
                       const resposta = await apiClient.patch(endpoint, payload);
-                      console.log('Desbloqueio:', endpoint, payload, resposta);
+                      //('Desbloqueio:', endpoint, payload, resposta);
                     }
                     addNotification('success', 'Sucesso', 'Pedidos desbloqueados com sucesso!');
                     await handleConsulta();
@@ -531,7 +647,13 @@ return (
           </div>
         </div>
       </div>
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {/* TABELAS LADO A LADO */}
       <div
         className="row mt-4"
@@ -565,68 +687,155 @@ return (
               <thead>
                 <tr>
                   {ordemColunas.map((coluna, index) => (
-                    <th
-                      key={index}
-                      style={{
-                        padding: '0.5rem',
-                        backgroundColor: '#bee3f8',
-                        border: '1px solid #000',
-                        color: '#000',
-                      }}
-                    >
-                      {coluna === 'selecionado' ? (
-                        <input
-                          type="checkbox"
-                          checked={dados.length > 0 && dados.every(d => d.selecionado)}
-                          indeterminate={dados.some(d => d.selecionado) && !dados.every(d => d.selecionado) ? "indeterminate" : undefined}
-                          onChange={e => {
-                            const todosSelecionados = dados.every(d => d.selecionado);
-                            setDados(dados.map(d => ({ ...d, selecionado: !todosSelecionados })));
-                          }}
-                          style={{ cursor: 'pointer' }}
-                        />
-                      ) : nomesColunas[coluna]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {dados.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina).map((item, index) => (
-                  <tr
+                  <th
                     key={index}
                     style={{
-                      backgroundColor: index % 2 === 0 ? '#f9f9f9' : '#ffffff',
-                      borderBottom: '1px solid #ddd',
+                      padding: '0.5rem',
+                      backgroundColor: '#bee3f8',
+                      border: '1px solid #000',
                       color: '#000',
+                      textAlign: 'center'
                     }}
                   >
-                    {ordemColunas.map((coluna, idx) => (
-                      <td
-                        key={idx}
+                    {coluna === 'selecionado' ? (
+                      <input
+                        type="checkbox"
+                        checked={dados.length > 0 && dados.every(d => d.selecionado)}
+                        indeterminate={
+                          dados.some(d => d.selecionado) &&
+                          !dados.every(d => d.selecionado)
+                            ? 'indeterminate'
+                            : undefined
+                        }
+                        onChange={() => {
+                          const todosSelecionados = dados.every(d => d.selecionado);
+                          setDados(dados.map(d => ({ ...d, selecionado: !todosSelecionados })));
+                        }}
+                        style={{ cursor: 'pointer' }}
+                      />
+                    ) : coluna === 'expandir' ? (
+                      '+'   // ESTE É O ÍCONE DO HEADER
+                    ) : (
+                      nomesColunas[coluna] // TODAS AS OUTRAS COLUNAS
+                    )}
+                  </th>
+                ))}
+
+                </tr>
+              </thead>
+            <tbody>
+              {dados
+                .slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina)
+                .map((item, index) => {
+                  const globalIndex = (paginaAtual - 1) * itensPorPagina + index;
+
+                  return (
+                    <React.Fragment key={globalIndex}>
+                      {/* Linha principal */}
+                      <tr
                         style={{
-                          padding: '0.5rem',
-                          borderRight: '1px solid #ccc',
-                          textAlign: 'left',
+                          backgroundColor: index % 2 === 0 ? '#f9f9f9' : '#ffffff',
+                          borderBottom: '1px solid #ddd',
+                          color: '#000',
                         }}
                       >
-                        {coluna === 'selecionado' ? (
-                          <input
-                            type="checkbox"
-                            checked={item.selecionado ?? false}
-                            onChange={() => {
-                              const novosDados = [...dados];
-                              novosDados[index].selecionado = !novosDados[index].selecionado;
-                              setDados(novosDados);
+                        {ordemColunas.map((coluna, idx) => (
+                          <td
+                            key={idx}
+                            style={{
+                              padding: '0.5rem',
+                              borderRight: '1px solid #ccc',
+                              textAlign: 'left',
+                              ...(coluna === 'status' && item[coluna] === 'PENDENTE'
+                                ? { backgroundColor: '#fff3cd' }
+                                : coluna === 'status' && item[coluna] === 'LIBERADO'
+                                ? { backgroundColor: '#d4edda' }
+                                : {}),
                             }}
-                          />
-                        ) : (
-                          String(item[coluna] ?? '')
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
+                          >
+                            {/* COLUNA EXPANDIR */}
+                            {coluna === 'expandir' ? (
+                              <input
+                                type="checkbox"
+                                checked={linhasAbertas[item.codigo] || false}
+                                onChange={() => handleExpandirPedido(item.codigo)} // Alterado de onClick para onChange
+                                style={{
+                                  cursor: 'pointer',
+                                  transform: 'scale(1.2)',
+                                }}
+                              />
+                            ) : coluna === 'selecionado' ? (
+                              /* Checkbox */
+                              <input
+                                type="checkbox"
+                                checked={item.selecionado ?? false}
+                                onChange={() => {
+                                  const novos = [...dados];
+                                  novos[globalIndex].selecionado =
+                                    !novos[globalIndex].selecionado;
+                                  setDados(novos);
+                                }}
+                              />
+                            ) : (
+                              /* Colunas padrões */
+                              String(item[coluna] ?? '')
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+
+                      {/* LINHA EXPANDIDA → aparece somente quando clicar no + */}
+                      {linhasAbertas[item.codigo] && (
+                        <tr>
+                          <td
+                            colSpan={ordemColunas.length}
+                            style={{
+                              background: '#eef7ff',
+                              borderBottom: '1px solid #ccc',
+                              padding: '1rem',
+                            }}
+                          >
+                            {/* TABELA INTERNA DE ITENS */}
+                            <strong>Itens do pedido {item.codigo}</strong>
+
+                            {Array.isArray(item.itens) && item.itens.length > 0 ? (
+                              <table
+                                style={{
+                                  width: '100%',
+                                  marginTop: '0.8rem',
+                                  borderCollapse: 'collapse',
+                                }}
+                              >
+                                <thead>
+                                  <tr>
+                                    <th style={estiloItemTH}>Produto</th>
+                                    <th style={estiloItemTH}>Descrição</th>
+                                    <th style={estiloItemTH}>Quantidade</th>
+                                    <th style={estiloItemTH}>Preço</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {item.itens.map((it, i) => (
+                                    <tr key={i}>
+                                      <td style={estiloItemTD}>{it.produto}</td>
+                                      <td style={estiloItemTD}>{it.descricao}</td>
+                                      <td style={estiloItemTD}>{it.quantidade}</td>
+                                      <td style={estiloItemTD}>{it.preco_sugerido}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : (
+                              <p style={{ marginTop: '0.5rem' }}>Nenhum item encontrado.</p>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+            </tbody>
+
             </table>
           </div>
 
@@ -636,9 +845,11 @@ return (
               <li className={`page-item${paginaAtual === 1 ? ' disabled' : ''}`}>
                 <button
                   className="page-link"
-                  onClick={() => setPaginaAtual((prev) => Math.max(prev - 1, 1))}
+                  onClick={() => {
+                    setPaginaAtual((prev) => Math.max(prev - 1, 1));
+                  }}
                 >
-                  Anterior
+                  Previous
                 </button>
               </li>
               {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
@@ -647,7 +858,9 @@ return (
                   <li key={pagina} className={`page-item${paginaAtual === pagina ? ' active' : ''}`}>
                     <button
                       className="page-link"
-                      onClick={() => setPaginaAtual(pagina)}
+                      onClick={() => {
+                        setPaginaAtual(pagina);
+                      }}
                     >
                       {pagina}
                     </button>
@@ -662,7 +875,9 @@ return (
                   <li className={`page-item${paginaAtual === totalPaginas ? ' active' : ''}`}>
                     <button
                       className="page-link"
-                      onClick={() => setPaginaAtual(totalPaginas)}
+                      onClick={() => {
+                        setPaginaAtual(totalPaginas);
+                      }}
                     >
                       {totalPaginas}
                     </button>
@@ -672,9 +887,11 @@ return (
               <li className={`page-item${paginaAtual === totalPaginas ? ' disabled' : ''}`}>
                 <button
                   className="page-link"
-                  onClick={() => setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas))}
+                  onClick={() => {
+                    setPaginaAtual((prev) => Math.min(prev + 1, totalPaginas));
+                  }}
                 >
-                  Próximo
+                  Next
                 </button>
               </li>
             </ul>
@@ -743,7 +960,7 @@ return (
                 fontWeight: 700,
                 marginBottom: '1rem'
               }}>
-                Pedidos Bloqueados
+                Pedidos Bloqueados Log:
               </h2>
               <div style={{ overflowX: 'auto', borderRadius: '5px', border: '1px solid #1976d2' }}>
                 <table className="tabela-liberacao" style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -770,6 +987,20 @@ return (
                   </tbody>
                 </table>
               </div>
+            {showModalArmazem && (
+                    <SelectModal
+                      title="Selecionar Armazém"
+                      url={`http://209.97.151.222:8003/api/v1/armazem/?empresa=${form.empresa}&filial=${form.filial}`} // URL da API para buscar armazéns
+                      displayField={(item) =>
+                        `${(item as { codigo: string; descricao: string }).codigo} - ${(item as { codigo: string; descricao: string }).descricao}`
+                      } // Define como exibir os itens
+                      onSelect={(armazem: { codigo: string; descricao: string }) => {
+                        setForm((prev) => ({ ...prev, armazem: armazem.codigo })); // Atualiza o campo com o valor selecionado
+                        setShowModalArmazem(false); // Fecha o modal
+                      }}
+                      onClose={() => setShowModalArmazem(false)} // Fecha o modal
+                    />
+                  )}
             </>
           )}
         </div>

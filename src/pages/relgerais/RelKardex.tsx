@@ -300,7 +300,7 @@ const RelKardex: React.FC = () => {
           type="date"
           flex={undefined} placeholder={undefined} maxLength={undefined} style={undefined} estiloColunas={undefined} onSearch={undefined}        />
     
-        <BotaoPadrao type="submit" label="Consultar" onClick={undefined} />
+        <BotaoPadrao type="submit" label="Consultar" onClick={undefined} tipo='verde' />
         <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
       </div>
 
@@ -324,7 +324,7 @@ const RelKardex: React.FC = () => {
                 onClick={handlePaginaAnterior}
                 disabled={paginaAtual === 1}
               >
-                Anterior
+                Previous
               </button>
             </li>
             {renderizarPaginas()}

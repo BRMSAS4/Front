@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent, JSX } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/services/api/apiClient';
 import { refreshTokenIfNeeded } from '@/services/auth';
@@ -39,7 +38,6 @@ interface ProdutoForm {
 }
 
 export default function CadastroProduto(): JSX.Element {
-  const { tema } = useTheme();
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
@@ -118,10 +116,10 @@ export default function CadastroProduto(): JSX.Element {
 
     //const dadosParaEnvio = { form };
     const resultado = await apiClient.post('/produto/', form);
-    console.log(form);
+    //(form);
     if (resultado.success) {
       alert('✅ Produto cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Produto: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -131,7 +129,7 @@ export default function CadastroProduto(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Empresa*',
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -141,7 +139,7 @@ export default function CadastroProduto(): JSX.Element {
     },
     {
       name: 'filial',
-      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Filial*',
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -149,15 +147,15 @@ export default function CadastroProduto(): JSX.Element {
       maxLength: 4,
       onSearch: () => setShowModalFilial(true),
     },
-    { name: 'codigo', label: <span>Código<span style={{ color: 'red' }}>*</span></span>, value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
-    { name: 'descricao', label: <span>Descrição<span style={{ color: 'red' }}>*</span></span>, value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
-    { name: 'unidade_medida', label: <span>Unidade de Medida<span style={{ color: 'red' }}>*</span></span>, value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'peso_bruto', label: <span>Peso Bruto (kg)<span style={{ color: 'red' }}>*</span></span>, value: form.peso_bruto, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'peso_liquido', label: <span>Peso Líquido (kg)<span style={{ color: 'red' }}>*</span></span>, value: form.peso_liquido, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'altura', label: <span>Altura (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.altura, onChange: handleChange, type: 'text', maxLength: 2 },
-    { name: 'largura', label: <span>Largura (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.largura, onChange: handleChange, type: 'text', maxLength: 10 },
-    { name: 'comprimento', label: <span>Comprimento (cm)<span style={{ color: 'red' }}>*</span></span>, value: form.comprimento, onChange: handleChange, type: 'text', maxLength: 10 },
-    { name: 'ativo', label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>, value: form.ativo, onChange: handleChange, type: 'checkbox' },
+    { name: 'codigo', label: 'Código*', value: form.codigo, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'descricao', label: 'Descrição*', value: form.descricao, onChange: handleChange, type: 'text', maxLength: 20 },
+    { name: 'unidade_medida', label: 'Unidade de Medida*', value: form.unidade_medida, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_bruto', label: 'Peso Bruto (kg)*', value: form.peso_bruto, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'peso_liquido', label: 'Peso Líquido (kg)*', value: form.peso_liquido, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'altura', label: 'Altura (cm)*', value: form.altura, onChange: handleChange, type: 'text', maxLength: 2 },
+    { name: 'largura', label: 'Largura (cm)*', value: form.largura, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'comprimento', label: 'Comprimento (cm)*', value: form.comprimento, onChange: handleChange, type: 'text', maxLength: 10 },
+    { name: 'ativo', label: 'Ativo*', value: form.ativo, onChange: handleChange, type: 'checkbox' },
   ];
 
   return (

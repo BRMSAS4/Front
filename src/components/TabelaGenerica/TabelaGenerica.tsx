@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { FaEdit, FaTrash, FaPrint, FaSearch } from "react-icons/fa";
 import { JSX } from "react/jsx-runtime";
 import SelectModal from "@/components/GetApi/ModalGet";
+import addNotification from "../Notificacao/notification";
 
 export interface Coluna {
   chave: string;
@@ -54,17 +55,42 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
   const [empresaImpressao, setEmpresaImpressao] = useState("");
   const [filialImpressao, setFilialImpressao] = useState("");
   const [itemImpressao, setItemImpressao] = useState<any | null>(null);
-  const [quantidadeImpressao, setQuantidadeImpressao] = useState("");
+  const [itemCodigoImpressao, setItemCodigoImpressao] = useState<any | null>(null);
+  const [itemAmazemaImpressao, setItemAmazemaImpressao] = useState<any | null>(null);
+  const [itemskuImpressao, setItemskuImpressao] = useState<any | null>(null);
+  const [itemPickingImpressao, setItemPickingImpressao] = useState<any | null>(null);
+  const [itemNumeroPalletImpressao, setItemNumeroPalletImpressao] = useState<any | null>(null);
+  const [itemCodigoOs, setItemCodigoOs] = useState<any | null>(null);
+  const [itemVolOs, setItemVolOs] = useState<any | null>(null);
+  const [itemEnderecoImpressao, setItemEnderecoImpressao] = useState<any | null>(null);
+  //const [itemPickingImpressao, setItemPickingImpressao] = useState<any | null>(null);
+  const [quantidadeImpressao, setQuantidadeImpressao] = useState("1");
   const [metodoImpressao, setMetodoImpressao] = useState<string>(""); // Adicionado estado para metodoImpressao
 
   const handleAbrirImpressao = (item: any) => {
-  console.log("Item para impressão:", item);
-  setItemImpressao(item);
-  setEmpresaImpressao(item.empresa); // vem do form de consulta (props)
-  setFilialImpressao(item.filial);   // vem do form de consulta (props)
-  setMetodoImpressao(item.metodo); // vem do form de consulta (props)
-  setQuantidadeImpressao("");
-  setShowModalImpressao(true);
+    //("Item para impressão:", item);
+    setItemImpressao(item);
+    setEmpresaImpressao(item.empresa || item.empresa_codigo); // vem do form de consulta (props)
+    setFilialImpressao(item.filial || item.filial_codigo);   // vem do form de consulta (props)
+    
+
+    // Valida se o método está presente no item antes de definir
+    if (!item.metodo) {
+      addNotification("warning", "Aviso", "O método de impressão não foi definido para este item.");
+      return;
+    }
+
+    setMetodoImpressao(item.metodo); // vem do form de consulta (props)
+    setItemCodigoImpressao(item.numero); // vem do form de consulta (props)
+    setItemAmazemaImpressao(item.armazem); // vem do form de consulta (props)
+    setItemskuImpressao(item.codigo); // vem do form de consulta (props)
+    setItemPickingImpressao(item.picking); // vem do form de consulta (props)
+    setItemNumeroPalletImpressao(item.numero); // vem do form de consulta (props)
+    setItemCodigoOs(item.codigo); // vem do form de consulta (props)
+    setItemVolOs(item.volume); // vem do form de consulta (props)
+    setItemEnderecoImpressao(item.endereco); // vem do form de consulta (props)
+    setQuantidadeImpressao("1");
+    setShowModalImpressao(true);
   };
 
   const handleImprimir = async () => {
@@ -74,16 +100,32 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
       }
 
       const qtd = quantidadeImpressao ? Number(quantidadeImpressao) : 0;
-      await apiClient.post(`http://209.97.151.222:8003/api/v1/setup-printer/printing/${metodoImpressao}/`, {
+      const payload = {
         empresa: empresaImpressao,
         filial: filialImpressao,
-        sku: itemImpressao?.codigo, // ajuste o campo conforme o nome correto do produto
-        qtd
-      });
+        ...(metodoImpressao === 'uz'
+          ? { uz: itemCodigoImpressao } // Use 'uz' field for 'uz' method
+          : metodoImpressao === 'produto'
+          ? { empresa: empresaImpressao, filial: filialImpressao, armazem: '0001', sku: itemskuImpressao, qtd } // Adjusted for 'produto' method
+          : metodoImpressao === 'picking'
+          ? { empresa: empresaImpressao, filial: filialImpressao, armazem: '0001', picking: itemPickingImpressao } // New case for 'picking' method
+          : metodoImpressao === 'pallet_separacao'
+          ? { empresa: empresaImpressao, filial: filialImpressao, numero: itemNumeroPalletImpressao, qtd } // New case for 'pallet_separacao' method
+          : metodoImpressao === 'packing_list'
+          ? { empresa: empresaImpressao, filial: filialImpressao, os: itemCodigoOs, volume: itemVolOs } // New case for 'packing_list' method
+          : metodoImpressao === 'endereco'
+          ? { empresa: empresaImpressao, filial: filialImpressao, armazem: itemAmazemaImpressao, endereco: itemEnderecoImpressao } // New case for 'endereco' method
+          : {}),
+        };
 
-      alert("Impressão enviada com sucesso!");
+      //('Payload being sent:', payload);
+
+      await apiClient.post(`/setup-printer/printing/${metodoImpressao}/`, payload);
+
+
+      addNotification("success", "Sucesso", "Impressão enviada com sucesso!");
     } catch (error) {
-      alert("Erro ao enviar impressão.");
+      addNotification("danger", "Erro", "Erro ao enviar impressão.");
       console.error(error);
     }
     setShowModalImpressao(false);
@@ -114,7 +156,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
     onEditar(formEdit); // Corrigido para enviar o objeto editado
     fecharModalEdicao();
   };
-  console.log(apiEndpoint)
+  //(apiEndpoint)
   const gerarRelatorio = async () => {
     if (!apiEndpoint) {
       console.error("O endpoint da API não foi fornecido.");
@@ -123,7 +165,7 @@ const TabelaGenerica: React.FC<TabelaGenericaProps> = ({
     }
 
     try {
-      console.log("Chamando o endpoint:", apiEndpoint); // Log para verificar o valor
+      //("Chamando o endpoint:", apiEndpoint); // Log para verificar o valor
       const response = await apiClient.post(apiEndpoint, { fonte });
       setRelatorio(JSON.stringify(response.data, null, 2)); // Formata a resposta como JSON
     } catch (error) {

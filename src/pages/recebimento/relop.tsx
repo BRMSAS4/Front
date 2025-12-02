@@ -11,6 +11,7 @@ import * as XLSX from 'xlsx';
 
 interface Item {
   produto: string;
+  descricao: string;
   quantidade_a_receber: number;
   quantidade_recebida: number;
   uz: string;
@@ -53,6 +54,16 @@ export default function RelatorioOrdemProd() {
   const [itens, setItens] = useState<Item[]>([]);
   const [ordemSelecionada, setOrdemSelecionada] = useState<OrdemProducao | null>(null);
   const [selecionados, setSelecionados] = useState<number[]>([]); // Estado para armazenar as OPs selecionadas
+  const [paginaAtual, setPaginaAtual] = useState(1); // Estado para a página atual
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
+
+  const itensPorPagina = 20; // Máximo de 20 itens por página
+
+  // Calcula o total de páginas
+  const totalPaginas = Math.ceil(ordens.length / itensPorPagina);
+
+  // Dados paginados
+  const ordensPaginadas = ordens.slice((paginaAtual - 1) * itensPorPagina, paginaAtual * itensPorPagina);
 
   useEffect(() => {
     setEmpresa(empresaSelecionada || '');
@@ -74,22 +85,31 @@ export default function RelatorioOrdemProd() {
       return;
     }
 
-    let endpoint = '/producao/';
-    if (codigo) endpoint += `${codigo}/?empresa=${empresa}&filial=${filial}`;
-    else endpoint += `?empresa=${empresa}&filial=${filial}`;
+    setLoading(true); // Indica que o carregamento começou
 
-    const resultado = await apiClient.get(endpoint);
-    
-    if (!resultado.success) {
-      addNotification('danger', 'Erro', 'Erro ao consultar OP: ' + resultado.error);
-      return;
+    try {
+      let endpoint = '/producao/';
+      if (codigo) endpoint += `${codigo}/?empresa=${empresa}&filial=${filial}`;
+      else endpoint += `?empresa=${empresa}&filial=${filial}`;
+
+      const resultado = await apiClient.get(endpoint);
+
+      if (!resultado.success) {
+        addNotification('danger', 'Erro', 'Erro ao consultar OP: ' + resultado.error);
+        return;
+      }
+
+      if (codigo) setOrdens([resultado.data]);
+      else setOrdens(resultado.data.results || []);
+
+      setItens([]);
+      setOrdemSelecionada(null);
+    } catch (error) {
+      console.error('Erro ao consultar ordens:', error);
+      addNotification('danger', 'Erro', 'Erro ao consultar ordens. Veja o console para mais detalhes.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
-
-    if (codigo) setOrdens([resultado.data]);
-    else setOrdens(resultado.data.results || []);
-
-    setItens([]);
-    setOrdemSelecionada(null);
   };
 
   // === CONSULTA ITENS DE UMA OP ===
@@ -212,6 +232,24 @@ export default function RelatorioOrdemProd() {
     // ...existing export logic...
   };
 
+  const handlePaginaAnterior = () => {
+    if (paginaAtual > 1) {
+      setPaginaAtual(paginaAtual - 1);
+    }
+  };
+
+  const handleProximaPagina = () => {
+    if (paginaAtual < totalPaginas) {
+      setPaginaAtual(paginaAtual + 1);
+    }
+  };
+
+  const handlePaginaEspecifica = (pagina: number) => {
+    if (pagina >= 1 && pagina <= totalPaginas) {
+      setPaginaAtual(pagina);
+    }
+  };
+
   return (
     <div
       style={{
@@ -274,7 +312,13 @@ export default function RelatorioOrdemProd() {
         <BotaoPadrao type="button" label="Consultar" onClick={handleSubmit} tipo="verde" />
         <BotaoPadrao type="button" label="Exportar Excel" onClick={exportarParaExcel} />
       </div>
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {/* === LISTAGEM DE OPS === */}
       {ordens.length > 0 && (
         <div
@@ -309,13 +353,13 @@ export default function RelatorioOrdemProd() {
               </tr>
             </thead>
             <tbody>
-              {ordens.map((o) => (
+              {ordensPaginadas.map((o) => (
                 <tr
                   key={o.id}
                   style={{
-                    background: ordemSelecionada?.id === o.id ? '#0d47a1' : '#fff', // Azul apenas para a OP selecionada
-                    color: ordemSelecionada?.id === o.id ? '#fff' : undefined, // Texto branco para a OP selecionada
-                    transition: 'background 0.2s, color 0.2s', // Transição suave
+                    background: ordemSelecionada?.id === o.id ? '#0d47a1' : '#fff',
+                    color: ordemSelecionada?.id === o.id ? '#fff' : undefined,
+                    transition: 'background 0.2s, color 0.2s',
                   }}
                 >
                   <td style={{ padding: '8px', border: '1px solid #b0bec5', textAlign: 'center' }}>
@@ -379,6 +423,7 @@ export default function RelatorioOrdemProd() {
             <thead>
               <tr style={{ background: '#e3f2fd' }}>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Produto</th>
+                <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Descrição</th>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Qtd. a Receber</th>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>Qtd. Recebida</th>
                 <th style={{ padding: '10px', border: '1px solid #b0bec5' }}>UZ</th>
@@ -388,6 +433,7 @@ export default function RelatorioOrdemProd() {
               {itens.map((item, index) => (
                 <tr key={index}>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.produto}</td>
+                  <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.descricao}</td>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.quantidade_a_receber}</td>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.quantidade_recebida}</td>
                   <td style={{ padding: '8px', border: '1px solid #b0bec5' }}>{item.uz}</td>
@@ -396,34 +442,57 @@ export default function RelatorioOrdemProd() {
             </tbody>
           </table>
         </div>
+        
       )}
+       {/* Paginação */}
+          <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+            <ul className="pagination">
+              {/* Botão "Previous" */}
+              <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
+                <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
+              </li>
 
-      {showModalEmpresa && (
-              <SelectModal
-                title="Selecionar Empresa"
-                url="http://209.97.151.222:8003/api/v1/empresa/"
-                displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
-                onSelect={(empresaObj: Empresa) => {
-                  setEmpresa(empresaObj.codigo);
-                  setFilial('');
-                  setShowModalEmpresa(false);
-                }}
-                onClose={() => setShowModalEmpresa(false)}
-              />
+              {/* Mostra até 5 páginas */}
+              {Array.from({ length: Math.min(5, totalPaginas) }, (_, index) => {
+                const page = index + 1;
+                return (
+                  <li key={page} className={`page-item ${paginaAtual === page ? 'active' : ''}`}>
+                    <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>{page}</button>
+                  </li>
+                );
+              })}
+
+              {/* Botão "Next" */}
+              <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
+                <button className="page-link" onClick={handleProximaPagina}>Next</button>
+              </li>
+            </ul>
+          </nav>
+          {showModalEmpresa && (
+                  <SelectModal
+                    title="Selecionar Empresa"
+                    url="http://209.97.151.222:8003/api/v1/empresa/"
+                    displayField={(item: Empresa) => `${item.codigo} - ${item.nome_fantasia}`}
+                    onSelect={(empresaObj: Empresa) => {
+                      setEmpresa(empresaObj.codigo);
+                      setFilial('');
+                      setShowModalEmpresa(false);
+                    }}
+                    onClose={() => setShowModalEmpresa(false)}
+                  />
+                )}
+                {showModalFilial && (
+                  <SelectModal
+                    title="Selecionar Filial"
+                    url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${empresa}`}
+                    displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
+                    onSelect={(filialObj: Filial) => {
+                      setFilial(filialObj.codigo);
+                      setShowModalFilial(false);
+                    }}
+                    onClose={() => setShowModalFilial(false)}
+                  />
             )}
-            {showModalFilial && (
-              <SelectModal
-                title="Selecionar Filial"
-                url={`http://209.97.151.222:8003/api/v1/filial/?empresa=${empresa}`}
-                displayField={(item: Filial) => `${item.codigo} - ${item.nome_fantasia}`}
-                onSelect={(filialObj: Filial) => {
-                  setFilial(filialObj.codigo);
-                  setShowModalFilial(false);
-                }}
-                onClose={() => setShowModalFilial(false)}
-              />
-        )}
-
     </div>
   );
 }

@@ -68,15 +68,14 @@ const FormCad: React.FC<FormCadProps> = ({ fields, onSubmit, mensagem, tipoMsg, 
                 <div key={field.name}>
                   {/* Renderiza InputForm para campos de texto */}
                   <InputForm
-                    label={field.label}
-                    name={field.name}
-                    value={field.type === 'date' ? formatarData(field.value as string) : field.value}
-                    onChange={field.onChange}
-                    type={field.type || 'text'}
-                    maxLength={(field as any).maxLength}
-                    onSearch={(field as any).onSearch}
-                    flex={(field as any).flex}
-                  />
+                      label={field.label}
+                      name={field.name}
+                      value={field.type === 'date' ? formatarData(field.value as string) : field.value}
+                      onChange={field.onChange}
+                      type={field.type || 'text'}
+                      maxLength={(field as any).maxLength}
+                      onSearch={(field as any).onSearch}
+                      flex={(field as any).flex} placeholder={undefined} style={undefined} estiloColunas={undefined}                  />
                 </div>
               )
             ))}

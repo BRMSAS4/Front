@@ -1,15 +1,12 @@
 'use client';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
 import { apiClient } from '@/services/api/apiClient';
 import { useUserContext } from '@/contexts/UserContext';
 
-import { apiGet } from '@/services/api/apiGet';
 import SelectModal from '@/components/GetApi/ModalGet';
-import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';
 import FormCad from '@/components/Form/FormCad';
 
@@ -38,7 +35,6 @@ interface FormTransportadora {
 
 export default function CadastroTransportadora(): JSX.Element {
 
-  const { tema } = useTheme();
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
 
@@ -134,7 +130,7 @@ export default function CadastroTransportadora(): JSX.Element {
 
     if (resultado.success) {
       alert('✅ Transportadora cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Transportadora: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -145,7 +141,7 @@ export default function CadastroTransportadora(): JSX.Element {
   const fields = [
     {
       name: 'empresa',
-      label: <span>Empresa<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Empresa*',
       value: form.empresa,
       onChange: handleChange,
       type: 'text',
@@ -154,7 +150,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'filial',
-      label: <span>Filial<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Filial*',
       value: form.filial,
       onChange: handleChange,
       type: 'text',
@@ -163,7 +159,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'cnpj',
-      label: <span>CNPJ<span style={{ color: 'red' }}>*</span></span>,
+      label: 'CNPJ*',
       value: form.cnpj,
       onChange: handleChange,
       type: 'text',
@@ -171,7 +167,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'razao_social',
-      label: <span>Razão Social<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Razão Social*',
       value: form.razao_social,
       onChange: handleChange,
       type: 'text',
@@ -179,7 +175,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'nome_fantasia',
-      label: <span>Nome Fantasia<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Nome Fantasia*',
       value: form.nome_fantasia,
       onChange: handleChange,
       type: 'text',
@@ -187,7 +183,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'codigo',
-      label: <span>Código<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Código*',
       value: form.codigo,
       onChange: handleChange,
       type: 'text',
@@ -195,7 +191,7 @@ export default function CadastroTransportadora(): JSX.Element {
     },
     {
       name: 'ativo',
-      label: <span>Ativo<span style={{ color: 'red' }}>*</span></span>,
+      label: 'Ativo*',
       value: form.ativo,
       onChange: handleChange,
       type: 'checkbox',

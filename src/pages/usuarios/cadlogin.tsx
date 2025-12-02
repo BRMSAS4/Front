@@ -11,7 +11,6 @@ export default function RegisterForm() {
   const [password, setPassword] = useState<string>('');
   const router = useRouter();
 
-
   useEffect(() => {
     const validarToken = async () => {
       const token = await refreshTokenIfNeeded();
@@ -32,7 +31,7 @@ export default function RegisterForm() {
 
     if (resultado.success) {
       alert('✅ Login cadastrada com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       alert(`❌ Erro ao cadastrar Login: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);

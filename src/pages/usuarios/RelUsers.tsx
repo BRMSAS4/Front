@@ -4,7 +4,7 @@ import { apiClient } from '@/services/api/apiClient';
 import { Button, Modal } from 'react-bootstrap';
 import { useUserContext } from '@/contexts/UserContext';
 import * as XLSX from 'xlsx';
-import ButtonPadrao from '@/components/ButtonPadrao';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 interface Grupo {
   filial: string;
@@ -118,8 +118,10 @@ export default function Relatorio() {
         </select>
         <input type="text" placeholder="Empresa" value={empresa} onChange={e => setEmpresa(e.target.value)} />
         <input type="text" placeholder="Filial" value={filial} onChange={e => setFilial(e.target.value)} />
-        <ButtonPadrao onClick={handleConsulta}>Consultar</ButtonPadrao>
-        {dados.length > 0 && <ButtonPadrao onClick={exportarExcel} tipo='azul'>Exportar Excel</ButtonPadrao>}
+        <BotaoPadrao onClick={handleConsulta} label="Consultar" />
+        {dados.length > 0 && (
+          <BotaoPadrao label="Exportar Excel" onClick={exportarExcel} tipo='azul' />
+        )}
       </div>
 
       <table className="table table-bordered table-striped">

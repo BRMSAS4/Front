@@ -1,20 +1,16 @@
 'use client';
 import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
-import { format } from 'date-fns'
 import { useUserContext } from '@/contexts/UserContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
-import { JSX } from 'react/jsx-runtime';
 import { addNotification } from '@/components/Notificacao/notification';
+import TabelaGenerica, { Coluna, CampoExtraEdicao } from '@/components/TabelaGenerica/TabelaGenerica';
 
 import SelectModal from '@/components/GetApi/ModalGet';
 import * as XLSX from 'xlsx';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';  
-import TabelaGenerica, { Coluna, CampoExtraEdicao } from '@/components/TabelaGenerica/TabelaGenerica';
-
 
 interface Dado {  
   [key: string]: string | number | boolean | null | undefined; // Ajustado para aceitar undefined
@@ -40,9 +36,8 @@ export default function RelPro() {
   const [isNavigating, setIsNavigating] = useState(false);
   const registrosPorPagina = 20;
  
-  const { tema } = useTheme();
   const router = useRouter();
-  const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const { empresaSelecionada, filialSelecionada } = useUserContext();
 
@@ -50,8 +45,6 @@ export default function RelPro() {
 
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
-
-
 
   const colunasTabela: Coluna[] = [
     { chave: 'codigo', titulo: 'Código Produto' },
@@ -63,8 +56,8 @@ export default function RelPro() {
     { chave: 'largura', titulo: 'Largura' },
     { chave: 'comprimento', titulo: 'Comprimento' },
     { chave: 'ativo', titulo: 'Ativo' },
-    { chave: 'data_insert', titulo: 'Data Inclusão' },
-    { chave: 'data_update', titulo: 'Data Edição' },
+    //{ chave: 'data_insert', titulo: 'Data Inclusão' },
+    //{ chave: 'data_update', titulo: 'Data Edição' },
   ];
 
   const [form, setForm] = useState({
@@ -127,11 +120,6 @@ export default function RelPro() {
       ...prev,
       [name]: value,
     }));
-
-    setLimites(prev => ({
-        ...prev,
-        [name]: maxLength !== -1 && value.length >= maxLength,
-      }));
     };
 
 
@@ -147,6 +135,7 @@ export default function RelPro() {
   };
 
     const handleConsulta = async (pagina: number = 1) => {
+      setLoading(true); // Indica que o carregamento começou
       try {
         const { empresa, filial } = form;
         const offset = (pagina - 1) * registrosPorPagina;
@@ -154,9 +143,10 @@ export default function RelPro() {
         if (filtroProduto.trim()) {
           const endpoint = `/produto/${filtroProduto}/?empresa=${empresa}&filial=${filial}`;
           const resultado = await apiClient.get(endpoint);
-
+          
           if (!resultado.data) {
             addNotification('warning', 'Produto não encontrado', '❌ Produto não encontrado.');
+            setLoading(false); // Finaliza o carregamento
             return;
           }
 
@@ -166,6 +156,7 @@ export default function RelPro() {
             ...item,
             metodo: 'produto', // Adicionado campo 'metodo' com valor 'produto'
             ativo: item.ativo ? 'Sim' : 'Não',
+            codigo: item.codigo || filtroProduto, // Corrigido para garantir que o código não fique vazio
             data_insert: item.data_insert ? formatarData(String(item.data_insert)) : '',
             data_update: item.data_update ? formatarData(String(item.data_update)) : '',
           })));
@@ -177,14 +168,18 @@ export default function RelPro() {
 
           if (!resultado.data?.results) {
             addNotification('warning', 'Nenhum produto encontrado', '❌ Nenhum produto encontrado.');
+            setLoading(false); // Finaliza o carregamento
             return;
           }
-
           const json: Dado[] = resultado.data.results;
 
           setDados(json.map(item => ({
             ...item,
             metodo: 'produto', // Adicionado campo 'metodo' com valor 'produto'
+            armazem: '0001',
+            empresa: form.empresa, // Adicionado campo 'empresa' com valor da empresa
+            filial: form.filial, // Adicionado campo 'filial' com valor da filial
+            codigo: item.codigo || filtroProduto, // Corrigido para garantir que o código não fique vazio
             ativo: item.ativo ? 'Sim' : 'Não',
             data_insert: item.data_insert ? formatarData(String(item.data_insert)) : '',
             data_update: item.data_update ? formatarData(String(item.data_update)) : '',
@@ -195,6 +190,8 @@ export default function RelPro() {
       } catch (error) {
         console.error('Erro ao buscar dados:', error);
         addNotification('danger', 'Erro ao buscar dados', 'Verifique o console para mais detalhes.');
+      } finally {
+        setLoading(false); // Finaliza o carregamento, mesmo em caso de erro
       }
     };
 
@@ -312,8 +309,8 @@ export default function RelPro() {
       const endpoint = `/variacao/?empresa=${empresa}&filial=${filial}&produto=${codigo}`;
       const resultado = await apiClient.get(endpoint);
 
-      console.log('Endpoint Código de Barras:', endpoint);
-      console.log('Resultado Código de Barras:', resultado);
+      //('Endpoint Código de Barras:', endpoint);
+      //('Resultado Código de Barras:', resultado);
 
       if (resultado.success && resultado.data.results && resultado.data.results.length > 0) {
         // Mostra apenas o primeiro código de barras encontrado
@@ -334,7 +331,7 @@ export default function RelPro() {
     e.preventDefault();
     if (!isNavigating) {
       handleConsulta();
-      console.log('itemEditando no submit:', itemEditando);
+      //('itemEditando no submit:', itemEditando);
       if (itemEditando && itemEditando.codigo !== undefined && itemEditando.codigo !== null) {
         buscarCodigoBarras(form.empresa, form.filial, String(itemEditando.codigo));
       } else {
@@ -344,7 +341,7 @@ export default function RelPro() {
   };
 
   const colunas = dados.length > 0 ? Object.keys(dados[0]) : [];
-  //console.log(dados)
+  ////(dados)
 
   const camposExtrasEdicao: CampoExtraEdicao[] = [
     {
@@ -498,22 +495,29 @@ export default function RelPro() {
               width: '100%',
               maxWidth: '100%',
               minWidth: 0
-            }}>
+            }}>        
+              {loading && (
+              <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+                <div className="spinner-border" role="status">
+                  <span className="sr-only">Loading...</span>
+                </div>
+              </div>
+              )}
               <div style={{ width: '100%', overflowX: 'auto' }}>
                 <TabelaGenerica
                   colunas={colunasTabela}
                   dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
                   desativarEdicao={true}
                   desativarExclusao={true}
-                  apiEndpoint={''}  
                   habilitarImpressao={true}
+                  apiEndpoint={''}  
                   onEditar={async (item: any) => {
                     setItemEditando(item);
                     await buscarCodigoBarras(form.empresa, form.filial, String(item.codigo));
                     await handleAlterar(item); // Adiciona a funcionalidade de alteração
                   }}
                   onDeletar={async (item: any) => {
-                    console.log('Deletar item:', item);
+                    //('Deletar item:', item);
                     await handleDeletar(item); // Adiciona a funcionalidade de exclusão
                   }}
                   camposNaoEditaveis={['empresa', 'filial', 'codigo', 'unidade_medida', 'data_insert', 'data_update']}
@@ -524,18 +528,26 @@ export default function RelPro() {
               {/* Atualizar a navegação de páginas para exibir até 5 páginas com botão "..." */}
               <nav aria-label="Page navigation example" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
                 <ul className="pagination">
+                  {/* "Previous" */}
                   <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={handlePaginaAnterior}>Anterior</button>
+                    <button className="page-link" onClick={handlePaginaAnterior}>Previous</button>
                   </li>
 
-                  {Array.from({ length: totalPaginas }, (_, index) => (
-                    <li key={index + 1} className={`page-item ${paginaAtual === index + 1 ? 'active' : ''}`}>
-                      <button className="page-link" onClick={() => handlePaginaEspecifica(index + 1)}>{index + 1}</button>
-                    </li>
-                  ))}
+                  {/* Mostra até 5 páginas, ajustando o intervalo conforme necessário */}
+                  {Array.from({ length: Math.min(5, totalPaginas) }, (_, index) => {
+                    const startPage = Math.max(1, paginaAtual - 2); // Define o início do intervalo
+                    const page = startPage + index;
+                    if (page > totalPaginas) return null; // Não exibe páginas além do total
+                    return (
+                      <li key={page} className={`page-item ${paginaAtual === page ? 'active' : ''}`}>
+                        <button className="page-link" onClick={() => handlePaginaEspecifica(page)}>{page}</button>
+                      </li>
+                    );
+                  })}
 
+                  {/* "Next" */}
                   <li className={`page-item ${paginaAtual === totalPaginas ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={handleProximaPagina}>Próxima</button>
+                    <button className="page-link" onClick={handleProximaPagina}>Next</button>
                   </li>
                 </ul>
               </nav>

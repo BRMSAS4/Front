@@ -1,7 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
 import { refreshTokenIfNeeded } from '@/services/auth';
 import { JSX } from 'react/jsx-runtime';
 import { useUserContext } from '@/contexts/UserContext';
@@ -52,7 +51,6 @@ const renderCampo = (coluna: Coluna, valor: any) => {
 };
 
 export default function CadastroTipo(): JSX.Element {
-  const { tema } = useTheme();
 
   const router = useRouter();
   const [limites, setLimiteAtingido] = useState<{ [key: string]: boolean }>({});
@@ -76,6 +74,10 @@ export default function CadastroTipo(): JSX.Element {
   });
 
   const [dadosRelatorio, setDadosRelatorio] = useState<Record<string, any>[]>([]);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [totalPaginas, setTotalPaginas] = useState(1);
+  const itensPorPagina = 20;
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   useEffect(() => {
     const validarToken = async () => {
@@ -117,7 +119,7 @@ export default function CadastroTipo(): JSX.Element {
       return;
     }
 
-    console.log('Dados do Tipo de Endereço:', form);
+    //('Dados do Tipo de Endereço:', form);
 
     try {
       const token = localStorage.getItem('accessToken');
@@ -140,7 +142,7 @@ export default function CadastroTipo(): JSX.Element {
 
       } else {
         addNotification('danger', 'Erro', `Erro ao cadastrar o tipo de endereço: ${data.error || 'Verifique os dados.'}`);
-        console.log('Resposta da API:', data);
+        //('Resposta da API:', data);
       }
     } catch (error) {
       console.error('Erro na requisição:', error);
@@ -211,23 +213,34 @@ export default function CadastroTipo(): JSX.Element {
     { name: 'fixo', label: 'Fixo', value: form.fixo, onChange: handleChange, type: 'checkbox' },
   ];
 
-  const carregarRelatorio = async () => {
+  // Função para carregar os dados do relatório com paginação
+  const carregarRelatorio = async (pagina = 1) => {
+    setLoading(true); // Indica que o carregamento começou
+
     try {
       const query = new URLSearchParams();
       if (form.empresa) query.append('empresa', form.empresa);
       if (form.filial) query.append('filial', form.filial);
+      query.append('limit', itensPorPagina.toString());
+      query.append('offset', ((pagina - 1) * itensPorPagina).toString());
 
-      const resultado = await apiGet<{ results: any[] }>(
+      const resultado = await apiGet<{ results: any[]; count: number }>(
         `http://209.97.151.222:8003/api/v1/endereco-tipo/?${query.toString()}`
       );
+
       if (resultado?.results) {
         setDadosRelatorio(resultado.results);
+        setTotalPaginas(Math.ceil(resultado.count / itensPorPagina));
+        setPaginaAtual(pagina);
       } else {
+        setDadosRelatorio([]);
         addNotification('warning', 'Atenção', 'Nenhum dado encontrado para o relatório.');
       }
     } catch (error) {
       console.error('Erro ao carregar relatório:', error);
       addNotification('danger', 'Erro', 'Erro ao carregar relatório de tipos de endereço.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
   };
 
@@ -316,7 +329,13 @@ export default function CadastroTipo(): JSX.Element {
           />
         </div>
       </FormCad>
-
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
       {/* Botão de consulta */}
       <div style={{ marginTop: '1rem' }}>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -341,6 +360,58 @@ export default function CadastroTipo(): JSX.Element {
           onDeletar={() => {}}
           renderCampo={renderCampo}
         />
+      </div>
+
+      {/* Navegação de páginas */}
+      <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center' }}>
+        <nav aria-label="Page navigation example">
+          <ul className="pagination">
+            {/* "Previous" visível até a primeira página */}
+            <li className={`page-item${paginaAtual === 1 ? " disabled" : ""}`}>
+              <button
+                className="page-link"
+                type="button"
+                disabled={paginaAtual === 1}
+                onClick={() => carregarRelatorio(Math.max(paginaAtual - 1, 1))}
+              >
+                Previous
+              </button>
+            </li>
+            {/* Mostra apenas as primeiras 5 páginas */}
+            {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+              const page = i + 1;
+              return (
+                <li
+                  key={page}
+                  className={`page-item${paginaAtual === page ? " active" : ""}`}
+                >
+                  <button
+                    className="page-link"
+                    type="button"
+                    onClick={() => carregarRelatorio(page)}
+                  >
+                    {page}
+                  </button>
+                </li>
+              );
+            })}
+            {/* "Next" para navegar após a última página */}
+            <li
+              className={`page-item${
+                paginaAtual === totalPaginas ? " disabled" : ""
+              }`}
+            >
+              <button
+                className="page-link"
+                type="button"
+                disabled={paginaAtual === totalPaginas}
+                onClick={() => carregarRelatorio(paginaAtual + 1)}
+              >
+                Next
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
     </>
   );

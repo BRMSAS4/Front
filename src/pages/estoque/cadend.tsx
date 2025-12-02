@@ -67,9 +67,9 @@ export default function CadastroEndereco() {
 	};
 
 	const verificarOuCadastrarRua = async () => {
-		console.log("Iniciando verificação da rua:", form.rua); // Log para depuração
+		//("Iniciando verificação da rua:", form.rua); // Log para depuração
 		if (!form.rua) {
-			console.log("Rua vazia, nenhuma ação será realizada.");
+			//("Rua vazia, nenhuma ação será realizada.");
 			setRuaErro(false); // Reseta o erro caso o campo esteja vazio
 			return;
 		}
@@ -93,10 +93,10 @@ export default function CadastroEndereco() {
 			);
 
 			if (response.ok) {
-				console.log("Rua já existe:", form.rua); // Log para depuração
+				//("Rua já existe:", form.rua); // Log para depuração
 				setRuaErro(false); // Remove o erro se a rua for encontrada
 			} else {
-				console.log("Rua não encontrada:", form.rua); // Log para depuração
+				//("Rua não encontrada:", form.rua); // Log para depuração
 				setRuaErro(true); // Define o erro se a rua não for encontrada
 
 				let confirmacao = false;
@@ -153,7 +153,7 @@ export default function CadastroEndereco() {
 			);
 
 			if (response.ok) {
-				console.log("Bloco já existe:", form.bloco); // Log para depuração
+				//("Bloco já existe:", form.bloco); // Log para depuração
 				setBlocoErro(false); // Remove o erro se o bloco for encontrado
 			} else {
 				setBlocoErro(true); // Define o erro se o bloco não for encontrado
@@ -210,7 +210,7 @@ export default function CadastroEndereco() {
 			);
 
 			if (response.ok) {
-				console.log("Nível já existe:", form.nivel); // Log para depuração
+				//("Nível já existe:", form.nivel); // Log para depuração
 				setNivelErro(false); // Remove o erro se o nível for encontrado
 			} else {
 				setNivelErro(true); // Define o erro se o nível não for encontrado
@@ -325,21 +325,21 @@ export default function CadastroEndereco() {
 
 	useEffect(() => {
 		if (form.bloco && form.bloco.length === 3) {
-			console.log("Valor do bloco alterado, chamando verificarOuCadastrarBloco."); // Log para depuração
+			//("Valor do bloco alterado, chamando verificarOuCadastrarBloco."); // Log para depuração
 			verificarOuCadastrarBloco();
 		}
 	}, [form.bloco]); // Monitora mudanças no valor do campo "bloco"
 
 	useEffect(() => {
 		if (form.rua && form.rua.length === 3) {
-			console.log("Valor da rua alterado, chamando verificarOuCadastrarRua."); // Log para depuração
+			//("Valor da rua alterado, chamando verificarOuCadastrarRua."); // Log para depuração
 			verificarOuCadastrarRua();
 		}
 	}, [form.rua]); // Monitora mudanças no valor do campo "rua"
 
 	useEffect(() => {
 		if (form.nivel && form.nivel.length === 3) {
-			console.log("Valor do nível alterado, chamando verificarOuCadastrarNivel."); // Log para depuração
+			//("Valor do nível alterado, chamando verificarOuCadastrarNivel."); // Log para depuração
 			verificarOuCadastrarNivel();
 		}
 	}, [form.nivel]); // Monitora mudanças no valor do campo "nivel"
@@ -439,7 +439,7 @@ export default function CadastroEndereco() {
 					}}
 					onBlur={() => {
 						if (form.rua.length === 3) {
-							console.log("Terceiro caractere digitado, chamando verificarOuCadastrarRua."); // Log para depuração
+							//("Terceiro caractere digitado, chamando verificarOuCadastrarRua."); // Log para depuração
 							verificarOuCadastrarRua(); // Chama a função apenas quando o terceiro caractere for digitado
 						}
 					}}
@@ -473,7 +473,7 @@ export default function CadastroEndereco() {
 					onChange={handleChange}
 					maxLength={3}
 					onBlur={() => {
-						console.log("Saindo do campo nível, chamando verificarOuCadastrarNivel."); // Log para depuração
+						//("Saindo do campo nível, chamando verificarOuCadastrarNivel."); // Log para depuração
 						verificarOuCadastrarNivel(); // Chama a função ao sair do campo
 					}} // Chama a função ao sair do campo
 					onSearch={() => setShowModalNivel(true)} // Abre o modal para consulta
@@ -610,6 +610,18 @@ export default function CadastroEndereco() {
 					}}
 					onClose={() => setShowModalNivel(false)}
 				/>
+			)}
+			 {showModalTipo && (
+					  <SelectModal
+						title="Selecionar Tipo"
+						url={`http://209.97.151.222:8003/api/v1/endereco-tipo/?empresa=${form.empresa}&filial=${form.filial}`}
+						displayField={(item: any) => `${item.codigo} - ${item.descricao}`}
+						onSelect={(tipo: any) => {
+						  setForm((prev) => ({ ...prev, tipo_bloqueio: tipo.codigo }));
+						  setShowModalTipo(false);
+						}}
+						onClose={() => setShowModalTipo(false)}
+					  />
 			)}
 		</FormCad>
 	);

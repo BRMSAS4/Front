@@ -16,7 +16,15 @@ interface Filial {
   nome_fantasia: string;
 }
 
-const camposPorTipo = {
+type TipoEtiqueta = "picking" | "endereco" | "packinglist" | "uz" | "pallet";
+
+interface CampoEtiqueta {
+  name: string;
+  label: string;
+  type: string;
+}
+
+const camposPorTipo: Record<TipoEtiqueta, CampoEtiqueta[]> = {
   picking: [
     { name: "empresa", label: "Empresa", type: "inputform" },
     { name: "filial", label: "Filial", type: "inputform" },
@@ -46,18 +54,14 @@ const camposPorTipo = {
   uz: [
     { name: "empresa", label: "Empresa", type: "inputform" },
     { name: "filial", label: "Filial", type: "inputform" },
-    { name: "numero", label: "Número", type: "text" },
+    { name: "numero", label: "Número", type: "text" }
   ],
-  pallet: [
-    { name: "empresa", label: "Empresa", type: "inputform" },
-    { name: "filial", label: "Filial", type: "inputform" },
-    { name: "numero", label: "Número", type: "text" },
-  ],
+  pallet: []
 };
 
 export default function ImpressaoEtiquetas() {
   const { empresaSelecionada, filialSelecionada } = useUserContext();
-  const [tipo, setTipo] = useState("picking");
+  const [tipo, setTipo] = useState<TipoEtiqueta>("picking");
   const [form, setForm] = useState<{ [key: string]: string }>({});
 
   // Gatilha empresa e filial do contexto ao montar ou mudar
@@ -110,7 +114,7 @@ export default function ImpressaoEtiquetas() {
         <label style={{ fontWeight: "bold", color: "#070707" }}>Tipo de Etiqueta:</label>
         <select
           value={tipo}
-          onChange={e => { setTipo(e.target.value); setForm({}); }}
+          onChange={e => { setTipo(e.target.value as TipoEtiqueta); setForm({}); }}
           style={{
             marginLeft: 8,
             padding: "0.4rem 0.7rem",
@@ -137,26 +141,23 @@ export default function ImpressaoEtiquetas() {
               onChange={handleChange}
               maxLength={campo.name === "empresa" ? 2 : campo.name === "filial" ? 4 : 128}
               flex={undefined}
-              onSearch={
-                campo.name === "empresa"
-                  ? () => setShowModalEmpresa(true)
-                  : campo.name === "filial"
+              onSearch={campo.name === "empresa"
+                ? () => setShowModalEmpresa(true)
+                : campo.name === "filial"
                   ? () => {
-                      if (!form.empresa) {
-                        alert("Selecione primeiro uma empresa!");
-                        return;
-                      }
-                      setShowModalFilial(true);
+                    if (!form.empresa) {
+                      alert("Selecione primeiro uma empresa!");
+                      return;
                     }
-                  : undefined
-              }
+                    setShowModalFilial(true);
+                  }
+                  : undefined}
               style={{
                 padding: '0.4rem 0.7rem',
                 borderRadius: '6px',
                 border: '1px solid #b0bec5',
                 fontSize: '1rem'
-              }}
-            />
+              }} placeholder={undefined} estiloColunas={undefined}            />
           ))}
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "1rem", marginTop: 24 }}>
@@ -165,26 +166,12 @@ export default function ImpressaoEtiquetas() {
             type="button"
             onClick={() => setForm({})}
             tipo="vermelho"
-            style={{
-              minWidth: '80px',
-              height: '32px',
-              fontSize: '0.95rem',
-              padding: '0 12px',
-              borderRadius: '6px'
-            }}
           />
           <BotaoPadrao
             label="Imprimir"
             type="submit"
             onClick={undefined}
             tipo="verde"
-            style={{
-              minWidth: '90px',
-              height: '32px',
-              fontSize: '0.95rem',
-              padding: '0 12px',
-              borderRadius: '6px'
-            }}
           />
         </div>
       </form>

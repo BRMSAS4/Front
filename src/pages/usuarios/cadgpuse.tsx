@@ -127,12 +127,12 @@ export default function CadAmarracao() {
         Array.isArray(form.perfil) ? form.perfil[0] : ''
       ),
     };
-    console.log(payload, 'teste form');
+    //(payload, 'teste form');
     const resultado = await apiClient.post('/perfil-group-acesso/', payload);
 
     if (resultado.success) {
       addNotification('success', 'Sucesso', '✅ Perfil cadastrado com sucesso!');
-      console.log('Resposta da API:', resultado.data);
+      //('Resposta da API:', resultado.data);
     } else {
       addNotification('danger', 'Erro ao cadastrar Perfil', `❌ Erro ao cadastrar Perfil: ${resultado.error}`);
       console.error('Detalhe do erro:', resultado.detail);
@@ -148,7 +148,7 @@ export default function CadAmarracao() {
         borderRadius: '8px',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         padding: '1.5rem',
-        maxWidth: '900px',
+        //maxWidth: '900px',
         margin: '2rem auto',
         fontFamily: 'Arial, sans-serif',
       }}
@@ -158,7 +158,7 @@ export default function CadAmarracao() {
         fontWeight: 'bold',
         color: '#333',
         marginBottom: '1.5rem',
-        textAlign: 'center',
+        //textAlign: 'center',
       }}>
         Amarração de Perfis a Grupos
       </h3>
@@ -224,7 +224,6 @@ export default function CadAmarracao() {
         />
         <BotaoPadrao
           label="Buscar Grupos"
-          type="button"
           onClick={buscarGrupos}
           style={{
             flex: '1 1 150px',
@@ -340,7 +339,7 @@ export default function CadAmarracao() {
       <div style={{ textAlign: 'right' }}>
         <BotaoPadrao
           label="Salvar"
-          type="submit"
+          tipo="verde"
           style={{
             background: '#1976d2',
             color: '#fff',

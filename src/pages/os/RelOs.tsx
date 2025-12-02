@@ -7,6 +7,7 @@ import { apiClient } from '@/services/api/apiClient';
 import { format } from 'date-fns';
 import SelectModal from '@/components/GetApi/ModalGet';
 import { addNotification } from '@/components/Notificacao/notification';
+import BotaoPadrao from '@/components/Button/BotaoPadrao';
 
 export default function RelOs() {
   const { empresaSelecionada, filialSelecionada } = useUserContext();
@@ -19,6 +20,7 @@ export default function RelOs() {
     codigo: '',
     data_inicial: '',
     data_final: '',
+    conferente: '', // Adicionado para evitar erro de propriedade inexistente
   });
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
@@ -49,8 +51,6 @@ export default function RelOs() {
       return;
     }
 
-    console.log('Formulário enviado com:', { empresa: form.empresa, filial: form.filial, codigo: form.codigo });
-
     try {
       const resultado = await apiClient.get(
         `/ordem-separacao/${form.codigo}/volumes/?empresa=${form.empresa}&filial=${form.filial}&armazem=${form.armazem}`
@@ -67,18 +67,59 @@ export default function RelOs() {
         item.produtos.map((produto: any) => ({
           volume: item.volume,
           quantidade_total: item.quantidade_total,
-          data_inicial: format(new Date(item.data_inicial), 'dd/MM/yyyy'),
-          data_final: format(new Date(item.data_final), 'dd/MM/yyyy'),//'dd/MM/yyyy HH:mm:ss'
+          data_inicial: format(new Date(item.data_inicial), 'dd/MM/yyyy HH:mm:ss'),
+          data_final: format(new Date(item.data_final), 'dd/MM/yyyy HH:mm:ss'),
           produto_codigo: produto.produto,
           produto_descricao: produto.descricao,
           quantidade: produto.quantidade,
+          nome: resultado.data?.conferente?.nome || '', // Adiciona o nome do conferente
+          email: resultado.data?.conferente?.email || '', // Adiciona o e-mail do conferente
         }))
       );
 
       setDados(dadosTabela);
+
+      // Adiciona o nome e e-mail do conferente ao formulário
+      if (resultado.data?.conferente?.nome) {
+        setForm((prev) => ({
+          ...prev,
+          conferente: resultado.data.conferente.nome,
+          conferente_email: resultado.data.conferente.email,
+        }));
+      }
     } catch (error) {
       console.error('Erro ao consultar API:', error);
       addNotification('danger', 'Erro ao consultar API', 'Veja o console para detalhes.');
+    }
+  };
+
+  const handleimprimir = async () => {
+    const { empresa, filial, codigo, armazem } = form;
+
+    // Validações para campos obrigatórios
+    if (!empresa || !filial || !codigo || !armazem) {
+      addNotification('danger', 'Erro', 'Preencha todos os campos obrigatórios antes de imprimir.');
+      return;
+    }
+
+    const payload = {
+      empresa,
+      filial,
+      os: codigo,
+      volume: "1", // Volume fixo como "1", pode ser ajustado conforme necessário
+    };
+
+    try {
+      const resultado = await apiClient.post('/setup-printer/printing/packing_list/', payload);
+
+      if (resultado.success) {
+        addNotification('success', 'Sucesso', 'Impressão enviada com sucesso!');
+      } else {
+        addNotification('danger', 'Erro', `Erro ao enviar impressão: ${resultado.error}`);
+      }
+    } catch (error) {
+      console.error('Erro ao enviar impressão:', error);
+      addNotification('danger', 'Erro', 'Erro inesperado ao enviar impressão.');
     }
   };
 
@@ -167,11 +208,13 @@ export default function RelOs() {
     { chave: 'produto_codigo', titulo: 'Código do Produto' },
     { chave: 'produto_descricao', titulo: 'Descrição do Produto' },
     { chave: 'quantidade', titulo: 'Quantidade' },
+    { chave: 'nome', titulo: 'Nome do Conferente' }, // Adicionado campo "Nome"
+    { chave: 'email', titulo: 'E-mail do Conferente' }, // Adicionado campo "E-mail"
   ];
 
   const exportarParaExcel = () => {
     if (dados.length === 0) {
-      addNotification('Nenhum dado disponível para exportar.', 'error');
+      addNotification('warning', 'Atenção', 'Nenhum dado disponível para exportar.');
       return;
     }
 
@@ -189,7 +232,7 @@ export default function RelOs() {
       tipoUso="relatorio"
       titulo="Relatório de Conferência de OS-Volumes"
     >
-      {/* SelectModal para Empresa */}
+    
       {showModalEmpresa && (
         <SelectModal
           title="Selecionar Empresa"
@@ -216,33 +259,61 @@ export default function RelOs() {
           onClose={() => setShowModalFilial(false)}
         />
       )}
-
       <div style={{ marginTop: '2rem', overflowX: 'auto', width: '100%' }}>
+        <BotaoPadrao
+            label="Imp Etiq Volume"
+            type="submit"
+            onClick={handleimprimir}
+            tipo="verde"
+            style={{ width: '1rem', gap: '1rem' }}
+        />
+
+        <div style={{ marginBottom: '1rem' }}></div> {/* Espaço adicionado */}
+
         <TabelaGenerica
-          colunas={colunasTabela}
-          dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
+          colunas={[
+            ...colunasTabela,
+            { chave: 'diferenca', titulo: 'Diferença' } // Adiciona a coluna de diferença
+          ]}
+          dados={
+            dados.length > 0
+              ? dados.map((item) => ({
+                  ...item,
+                  diferenca: item.quantidade_total - item.quantidade, // Calcula a diferença
+                }))
+              : [Object.fromEntries(colunasTabela.map((col) => [col.chave, '']))]
+          }
           onEditar={() => {}}
           onDeletar={() => {}}
           desativarEdicao={true}
           desativarExclusao={true}
           apiEndpoint={''}
         />
+
+        {/* Linha final com totais */}
+        {dados.length > 0 && (
+          <div style={{ marginTop: '1rem', fontWeight: 'bold', textAlign: 'right' }}>
+            <span>OS Quantidade: {dados.reduce((sum, item) => sum + item.quantidade, 0)}</span>
+            <br />
+            <span>Quantidade Bipada: {dados.reduce((sum, item) => sum + item.quantidade_total, 0)}</span>
+            <br />
+            <span>Total Diferença: {dados.reduce((sum, item) => sum + (item.quantidade_total - item.quantidade), 0)}</span>
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1rem' }}>
-          <button
-            onClick={(e) => {
+          <BotaoPadrao
+            label="Consultar"
+            onClick={(e: unknown) => {
               e.preventDefault();
               handleSubmit(e as unknown as React.FormEvent<HTMLFormElement>);
             }}
-            style={{ padding: '0.5rem 1rem', backgroundColor: '#007bff', color: '#fff5f5', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-          >
-            Consultar
-          </button>
-          <button
+            tipo="verde"
+          />
+          <BotaoPadrao
+            label="Exportar para Excel"
             onClick={exportarParaExcel}
-            style={{ padding: '0.5rem 1rem', backgroundColor: '#28a745', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-          >
-            Exportar para Excel
-          </button>
+          />
         </div>
       </div>
     </FormCad>

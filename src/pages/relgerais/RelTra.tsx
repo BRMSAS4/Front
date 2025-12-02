@@ -1,20 +1,18 @@
 'use client';
 import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/contexts/ThemeContext';
 import { apiClient } from '@/services/api/apiClient';
 import { addNotification } from '@/components/Notificacao/notification';
 import { useUserContext } from '@/contexts/UserContext';
-
-import * as XLSX from 'xlsx';
-
+import { JSX } from 'react/jsx-runtime';
+import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
 import { refreshTokenIfNeeded } from '@/services/auth';
 
+import * as XLSX from 'xlsx';
 import SelectModal from '@/components/GetApi/ModalGet';
 import InputForm from '@/components/Form/InputForm';
 import BotaoPadrao from '@/components/Button/BotaoPadrao';  
-import { JSX } from 'react/jsx-runtime';
-import TabelaGenerica, { Coluna } from '@/components/TabelaGenerica/TabelaGenerica';
+
 
 interface Dado {  
   [key: string]: string | number | boolean | null;
@@ -34,11 +32,10 @@ interface Filial {
 
 
 export default function RelCli(): JSX.Element {
-  const { tema } = useTheme();
   const router = useRouter();
-  const [limites, setLimites] = useState<{ [key: string]: boolean }>({});
   const [showModalEmpresa, setShowModalEmpresa] = useState(false);
   const [showModalFilial, setShowModalFilial] = useState(false);
+  const [loading, setLoading] = useState(false); // Estado para controlar o carregamento
 
   const [dados, setDados] = useState<Dado[]>([]);
 
@@ -115,48 +112,55 @@ export default function RelCli(): JSX.Element {
       return;
     }
 
-    const endpoint = `/transportadora/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
-    const resultado = await apiClient.get(endpoint);
+    setLoading(true); // Indica que o carregamento começou
 
-    if (!resultado.success) {
-      addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
-      console.error('Detalhe do erro:', resultado.detail);
-      return;
+    try {
+      const endpoint = `/transportadora/?empresa=${empresa}&filial=${filial}&limit=${registrosPorPagina}&offset=${(pagina - 1) * registrosPorPagina}`;
+      const resultado = await apiClient.get(endpoint);
+
+      if (!resultado.success) {
+        addNotification('warning', 'Atenção', `❌ Erro na consulta: ${resultado.error}`);
+        console.error('Detalhe do erro:', resultado.detail);
+        return;
+      }
+
+      const json: any[] = resultado.data.results;
+
+      if (!Array.isArray(json)) {
+        addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
+        console.error('Resposta inesperada da API:', json);
+        return;
+      }
+
+      // Mapeia os dados da API para o formato esperado pela tabela
+      let dadosMapeados = json.map((item) => ({
+        tra_empresa: item.empresa ?? '',
+        tra_filial: item.filial ?? '',
+        tra_codigo: item.codigo ?? '',
+        tra_razao_social: item.razao_social ?? '',
+        tra_nome_fantasia: item.nome_fantasia ?? '',
+        tra_cnpj: item.cnpj ?? '',
+        tra_ativo: item.ativo ? 'Sim' : 'Não',
+        tra_data_insert: formatarData(item.data_insert ?? ''),
+        tra_data_update: formatarData(item.data_update ?? ''),
+      }));
+
+      // Aplica filtro por código da transportadora
+      if (filtroCodigo.trim()) {
+        dadosMapeados = dadosMapeados.filter(item =>
+          String(item.tra_codigo ?? '').toLowerCase().includes(filtroCodigo.toLowerCase())
+        );
+      }
+
+      setDados(dadosMapeados);
+      setPaginaAtual(pagina);
+      setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
+    } catch (error) {
+      console.error('Erro ao consultar API:', error);
+      addNotification('danger', 'Erro', 'Erro ao consultar os dados. Tente novamente.');
+    } finally {
+      setLoading(false); // Finaliza o carregamento
     }
-
-    const json: any[] = resultado.data.results;
-
-    if (!Array.isArray(json)) {
-      addNotification('warning', 'Atenção', 'A resposta da API não é um array.');
-      console.error('Resposta inesperada da API:', json);
-      return;
-    }
-
-    // Mapeia os dados da API para o formato esperado pela tabela
-    let dadosMapeados = json.map((item) => ({
-      tra_empresa: item.empresa ?? '',
-      tra_filial: item.filial ?? '',
-      tra_codigo: item.codigo ?? '',
-      tra_razao_social: item.razao_social ?? '',
-      tra_nome_fantasia: item.nome_fantasia ?? '',
-      tra_cnpj: item.cnpj ?? '',
-      tra_ativo: item.ativo ? 'Sim' : 'Não',
-      tra_data_insert: formatarData(item.data_insert ?? ''),
-      tra_data_update: formatarData(item.data_update ?? ''),
-    }));
-
-    // Aplica filtro por código da transportadora
-    if (filtroCodigo.trim()) {
-      dadosMapeados = dadosMapeados.filter(item =>
-        String(item.tra_codigo ?? '').toLowerCase().includes(filtroCodigo.toLowerCase())
-      );
-    }
-
-    setDados(dadosMapeados);
-    setPaginaAtual(pagina);
-    setTotalPaginas(Math.ceil(resultado.data.count / registrosPorPagina));
-    //console.log('🔎 Resultado da API:', dadosMapeados);
-    //alert('Consulta feita com sucesso!');
   };
 
   const formatarData = (data: string): string => {
@@ -237,7 +241,7 @@ export default function RelCli(): JSX.Element {
         }
     } catch (err) {
         console.error('Erro inesperado ao enviar alteração:', err);
-        addNotification('error', 'Erro inesperado', 'Erro inesperado ao enviar alteração.');
+        addNotification('warning', 'Erro inesperado', 'Erro inesperado ao enviar alteração.');
     }
 };
 
@@ -272,8 +276,25 @@ const handleDeletar = async (item: Dado) => {
   const renderizarPaginas = () => {
     const paginas = [];
     const maxPaginasVisiveis = 5;
-    const inicio = Math.max(1, paginaAtual - Math.floor(maxPaginasVisiveis / 2));
+    const inicio = Math.max(1, Math.min(paginaAtual - Math.floor(maxPaginasVisiveis / 2), totalPaginas - maxPaginasVisiveis + 1));
     const fim = Math.min(totalPaginas, inicio + maxPaginasVisiveis - 1);
+
+    if (inicio > 1) {
+      paginas.push(
+        <li key="inicio" className="page-item">
+          <button className="page-link" onClick={() => handleConsulta(1)}>
+            1
+          </button>
+        </li>
+      );
+      if (inicio > 2) {
+        paginas.push(
+          <li key="inicio-ellipsis" className="page-item disabled">
+            <span className="page-link">...</span>
+          </li>
+        );
+      }
+    }
 
     for (let i = inicio; i <= fim; i++) {
       paginas.push(
@@ -285,24 +306,15 @@ const handleDeletar = async (item: Dado) => {
       );
     }
 
-    if (inicio > 1) {
-      paginas.unshift(
-        <li key="inicio" className="page-item">
-          <button className="page-link" onClick={() => handleConsulta(1)}>
-            1
-          </button>
-        </li>,
-        <li key="inicio-ellipsis" className="page-item disabled">
-          <span className="page-link">...</span>
-        </li>
-      );
-    }
-
     if (fim < totalPaginas) {
+      if (fim < totalPaginas - 1) {
+        paginas.push(
+          <li key="fim-ellipsis" className="page-item disabled">
+            <span className="page-link">...</span>
+          </li>
+        );
+      }
       paginas.push(
-        <li key="fim-ellipsis" className="page-item disabled">
-          <span className="page-link">...</span>
-        </li>,
         <li key="fim" className="page-item">
           <button className="page-link" onClick={() => handleConsulta(totalPaginas)}>
             {totalPaginas}
@@ -441,6 +453,13 @@ const handleDeletar = async (item: Dado) => {
         boxShadow: '0 2px 12px #0001',
         padding: '1rem'
       }}>
+      {loading && (
+        <div className="d-flex justify-content-center" style={{ marginTop: '1rem' }}>
+          <div className="spinner-border" role="status">
+            <span className="sr-only">Loading...</span>
+          </div>
+        </div>
+      )}
         <TabelaGenerica
           colunas={colunasTabela}
           dados={dados.length > 0 ? dados : [Object.fromEntries(colunasTabela.map(col => [col.chave, '']))]}
@@ -451,7 +470,7 @@ const handleDeletar = async (item: Dado) => {
           camposNaoEditaveis={['tra_empresa', 'tra_filial', 'tra_codigo']}
           linhaStyle={{ fontSize: '0.90rem', padding: '0.2rem 0.5rem', height: '26px' }}
         />
-        <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
+        <nav aria-label="Page navigation example" style={{ marginTop: '2rem', display: 'flex'}}>
           <ul className="pagination">
             <li className={`page-item ${paginaAtual === 1 ? 'disabled' : ''}`}>
               <button
